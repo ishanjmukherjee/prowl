@@ -42,8 +42,12 @@
   GET /analytics/summary?range=day|week|month|all&internal=1 the numbers it
   shows (see analytics.summarize), under the same password. internal=1
   counts the site's own testing too.
-- GET /p/NUMBER serves the frontend's page with the project's title and a
-  description in its head, for link previews.
+- GET /p/NUMBER serves the frontend's page with the project's title, a
+  description and its canonical address in its head, for link previews and
+  search engines, and the project written out in its body for readers that
+  run no scripts (see prerender).
+- GET /sitemap.xml lists the home page and every project's page (see
+  prerender.sitemap).
 - GET / serves the frontend's page with the number of projects in the index
   in its head, which the page's opening sentence gives.
 - GET /.well-known/llms.txt serves /llms.txt, which says how to use the
@@ -86,6 +90,7 @@ from fastapi.staticfiles import StaticFiles
 
 import analytics
 import feedback
+import prerender
 import querylog
 import search
 from pipeline.disciplines import AREAS, IDS
@@ -98,7 +103,7 @@ DESCRIPTION_CHARS = 200
 CANONICAL_HOST = "prowl.nu"
 REDIRECTED_HOSTS = {"www.prowl.nu", "web-production-b5a13.up.railway.app"}
 CAUSES = ("load", "type", "name", "complete", "filter", "page", "back")
-NAMES_MAX_AGE = 24 * 60 * 60
+INDEX_MAX_AGE = 24 * 60 * 60  # what changes only with the index may be kept a day
 MAX_REPORT = 2000  # bytes of a browser's report; they run to about 200
 
 
@@ -112,6 +117,7 @@ async def lifespan(app: FastAPI):
     # written and compressed once.
     names = json.dumps({"names": index.people.completions}, separators=(",", ":")).encode()
     app.state.names = (names, gzip.compress(names))
+    app.state.sitemap = prerender.sitemap([p["share"] for p in index.projects])
     app.state.log = querylog.QueryLog()
     app.state.feedback = feedback.Feedback()
     yield
@@ -131,8 +137,8 @@ async def canonical_host(request: Request, call_next):
 @app.exception_handler(StarletteHTTPException)
 async def not_found(request: Request, exc: StarletteHTTPException) -> Response:
     """Answers as FastAPI does, but a 404 also says where Prowl's data is,
-    for agents and scripts that guess at addresses (/sitemap.xml,
-    /api/projects)."""
+    for agents and scripts that guess at addresses (/api/projects,
+    /search)."""
     if exc.status_code != 404:
         return await http_exception_handler(request, exc)
     see = "Prowl's data is served as JSON at /api/search; /llms.txt says how to use it."
@@ -188,7 +194,7 @@ def search_projects(
 @app.get("/api/names")
 def names(request: Request) -> Response:
     plain, packed = app.state.names
-    headers = {"Cache-Control": f"public, max-age={NAMES_MAX_AGE}", "Vary": "Accept-Encoding"}
+    headers = {"Cache-Control": f"public, max-age={INDEX_MAX_AGE}", "Vary": "Accept-Encoding"}
     if "gzip" in request.headers.get("accept-encoding", ""):
         return Response(packed, media_type="application/json", headers=headers | {"Content-Encoding": "gzip"})
     return Response(plain, media_type="application/json", headers=headers)
@@ -326,6 +332,11 @@ def analytics_summary(request: Request, span: Annotated[Literal["day", "week", "
     return JSONResponse(counted, headers=PRIVATE)
 
 
+@app.get("/sitemap.xml", include_in_schema=False)
+def sitemap() -> Response:
+    return Response(app.state.sitemap, media_type="application/xml", headers={"Cache-Control": f"public, max-age={INDEX_MAX_AGE}"})
+
+
 @app.get("/api/health")
 def health() -> dict:
     return {"ok": True}
@@ -340,25 +351,28 @@ if FRONTEND_DIR.exists():
         if p is None:
             return HTMLResponse(page, status_code=404)
         r = search.public(p)
-        # As the frontend shows a project whose sources print no title.
-        name = r["title"] or (f"Untitled Project: {r['made_title']}" if r["made_title"] else "Untitled Project")
+        name = prerender.title(r)
         title, desc = escape(f"{name} — {SITE}"), escape(description(r))
+        # A project reached by another of its numbers names its own page.
+        canonical = prerender.url(r["share"])
         head = (
+            f'<link rel="canonical" href="{canonical}" />'
             f'<meta name="description" content="{desc}" />'
             f'<meta property="og:title" content="{escape(name)}" />'
+            f'<meta property="og:url" content="{canonical}" />'
             f'<meta property="og:description" content="{desc}" />'
             f'<meta property="og:site_name" content="{SITE}" />'
             f'<meta property="og:type" content="article" />'
             '<meta name="twitter:card" content="summary" />'
         )
-        own = f'<p class="no-script">This project as JSON: <a href="/api/project/{number}">/api/project/{number}</a>.</p>'
+        body = prerender.project(r, [search.public(s) for s in app.state.index.similar(p)])
         return HTMLResponse(
-            page.replace(f"<title>{SITE}</title>", f"<title>{title}</title>{head}").replace('<div id="root">', f'<div id="root">{own}', 1)
+            page.replace(f"<title>{SITE}</title>", f"<title>{title}</title>{head}").replace('<div id="root">', f'<div id="root">{body}', 1)
         )
 
     @app.get("/", response_class=HTMLResponse)
     def search_page() -> HTMLResponse:
-        held = f'<meta name="projects" content="{len(app.state.index.projects)}" />'
+        held = f'<meta name="projects" content="{len(app.state.index.projects)}" /><link rel="canonical" href="{prerender.ORIGIN}/" />'
         return HTMLResponse(page.replace("<title>", f"{held}<title>", 1))
 
     # Agents also look for it here.
