@@ -67,7 +67,7 @@ The site's name in the header is drawn, not set in a typeface. `design/wordmark/
 
 ## Roadmap
 
-- [x] Exact search with single or double quotes around a phrase.
+- [x] Exact search with double quotes around a phrase, straight or curly as phones type them. Single quotes are not quote marks to search, since most are apostrophes (O'Brien, don't).
 - [x] Stop expanding acronyms that an abstract coins for itself, or that mean something else to most people who type them.
   - A card's `acronyms` say what one project means by its letters, and search used to expand them in every query. expo-2022-087 writes "antibiotic resistance (AR)", so "ar" became antibiotic resistance; one card's SEC made "sec filings" a search for the Super Elongation Complex, and one card's MARS made "mars rover" one for Multivariate Adaptive Regression Splines. A vote between cards could not catch this, since most keys rest on a single card.
   - Now the cards only propose. Each key is judged once for the whole site, by reading what the cards propose for it beside how the site's titles and abstracts write the same letters, under the brief in `prompts/acronym.md`. `data/generated/acronyms.jsonl` holds the verdicts and is all that search reads (`backend/pipeline/acronyms.py`).
