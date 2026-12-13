@@ -4,10 +4,24 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="alternate" type="text/markdown" href="/llms.txt" title="Prowl's data, for agents and scripts" />
     <title>Prowl</title>
+    <!-- The note in #root is for readers that run no scripts. A browser that
+         does hides it, so it doesn't show before the page draws over it. -->
+    <style>
+      @media (scripting: enabled) {
+        .no-script { display: none; }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <p class="no-script">
+        Prowl searches Northwestern undergraduate research projects. This page is drawn by JavaScript.
+        For the data, read <a href="/llms.txt">/llms.txt</a>, which describes the JSON search API at
+        <a href="/api/search">/api/search</a>.
+      </p>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

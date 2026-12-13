@@ -46,8 +46,14 @@
   description in its head, for link previews.
 - GET / serves the frontend's page with the number of projects in the index
   in its head, which the page's opening sentence gives.
+- GET /.well-known/llms.txt serves /llms.txt, which says how to use the
+  API, where agents also look for it.
 - Everything else serves the built frontend from frontend/dist, when it
-  exists; in development the Vite dev server serves it instead.
+  exists; in development the Vite dev server serves it instead. Its page
+  links /llms.txt in its head and points to it in text that only a reader
+  running no scripts sees, and a project's page points to its JSON too.
+
+A 404 also says where Prowl's data is, for agents that guess at addresses.
 
 Searches, project page loads and those reports go to the query log (see
 querylog), with the X-Visit, X-Seq, X-Shown, X-Cause and X-Internal headers
@@ -72,8 +78,10 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.exception_handlers import http_exception_handler
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.concurrency import run_in_threadpool
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.staticfiles import StaticFiles
 
 import analytics
@@ -118,6 +126,17 @@ async def canonical_host(request: Request, call_next):
     if request.headers.get("host", "").split(":")[0].lower() in REDIRECTED_HOSTS:
         return RedirectResponse(str(request.url.replace(scheme="https", netloc=CANONICAL_HOST)), status_code=301)
     return await call_next(request)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def not_found(request: Request, exc: StarletteHTTPException) -> Response:
+    """Answers as FastAPI does, but a 404 also says where Prowl's data is,
+    for agents and scripts that guess at addresses (/sitemap.xml,
+    /api/projects)."""
+    if exc.status_code != 404:
+        return await http_exception_handler(request, exc)
+    see = "Prowl's data is served as JSON at /api/search; /llms.txt says how to use it."
+    return JSONResponse({"detail": exc.detail, "see": see}, status_code=404, headers=exc.headers)
 
 
 def log(request: Request, kind: str, data: dict) -> None:
@@ -332,11 +351,19 @@ if FRONTEND_DIR.exists():
             f'<meta property="og:type" content="article" />'
             '<meta name="twitter:card" content="summary" />'
         )
-        return HTMLResponse(page.replace(f"<title>{SITE}</title>", f"<title>{title}</title>{head}"))
+        own = f'<p class="no-script">This project as JSON: <a href="/api/project/{number}">/api/project/{number}</a>.</p>'
+        return HTMLResponse(
+            page.replace(f"<title>{SITE}</title>", f"<title>{title}</title>{head}").replace('<div id="root">', f'<div id="root">{own}', 1)
+        )
 
     @app.get("/", response_class=HTMLResponse)
     def search_page() -> HTMLResponse:
         held = f'<meta name="projects" content="{len(app.state.index.projects)}" />'
         return HTMLResponse(page.replace("<title>", f"{held}<title>", 1))
+
+    # Agents also look for it here.
+    @app.get("/.well-known/llms.txt", include_in_schema=False)
+    def well_known_llms() -> FileResponse:
+        return FileResponse(FRONTEND_DIR / "llms.txt")
 
     app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True))
