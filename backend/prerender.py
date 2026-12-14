@@ -10,6 +10,9 @@ so it never shows a card's guesses as data. The app replaces it when it
 runs, and a browser running scripts hides it till then (.no-script in
 index.html), so a visitor never sees it.
 
+A reader that asks for Markdown (Accept: text/markdown) is sent the same
+page as Markdown instead, made from the HTML so that the two say the same.
+
 The sitemap lists the home page and every project's page, each under the
 number its own page goes by, so that a project reached by several numbers
 (a poster's listings each have one) is listed once.
@@ -17,6 +20,7 @@ number its own page goes by, so that a project reached by several numbers
 
 import re
 from html import escape
+from html.parser import HTMLParser
 
 from pipeline.disciplines import DISCIPLINES
 
@@ -147,6 +151,54 @@ def project(r: dict, similar: list[dict]) -> str:
         + (f"<h2>Similar projects</h2><ul>{like}</ul>" if like else "")
         + f'<p>This project as JSON: <a href="{api}">{api}</a>.</p></article>'
     )
+
+
+class Markdown(HTMLParser):
+    """Writes the few elements project() uses as Markdown: headings,
+    paragraphs, list items and links, the links made absolute."""
+
+    PREFIX = {"h1": "# ", "h2": "## ", "p": "", "li": "- "}
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.blocks: list[str] = []
+        self.text = ""
+        self.href: str | None = None
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in self.PREFIX:
+            self.text = ""
+        elif tag == "a":
+            href = dict(attrs).get("href") or ""
+            self.href = ORIGIN + href if href.startswith("/") else href
+            self.text += "["
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in self.PREFIX:
+            self.blocks.append(self.PREFIX[tag] + self.text.strip())
+        elif tag == "ul":
+            self.blocks[-1] += "\n"
+        elif tag == "a":
+            self.text += f"]({self.href})"
+            self.href = None
+
+    def handle_data(self, data: str) -> None:
+        self.text += data.replace("[", "\\[").replace("]", "\\]") if self.href else data
+
+    def markdown(self) -> str:
+        """Blocks are parted by a blank line, but a list's items only by a line break."""
+        out = ""
+        for b in self.blocks:
+            out += b + ("\n" if b.startswith("- ") else "\n\n")
+        return re.sub(r"\n{3,}", "\n\n", out).strip() + "\n"
+
+
+def project_markdown(r: dict, similar: list[dict]) -> str:
+    """A project's page as Markdown, for agents that ask for it."""
+    parser = Markdown()
+    parser.feed(project(r, similar))
+    parser.close()
+    return parser.markdown() + f"\nThis project's page is {url(r['share'])}. To search Prowl, read {ORIGIN}/llms.txt.\n"
 
 
 def sitemap(shares: list[int]) -> bytes:

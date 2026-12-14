@@ -50,6 +50,10 @@
   prerender.sitemap).
 - GET / serves the frontend's page with the number of projects in the index
   in its head, which the page's opening sentence gives.
+- GET / and GET /p/NUMBER answer a request that asks for Markdown before
+  HTML (Accept: text/markdown), as an agent's fetch can: / with /llms.txt,
+  and /p/NUMBER with the project as Markdown (see
+  prerender.project_markdown).
 - GET /.well-known/llms.txt serves /llms.txt, which says how to use the
   API, where agents also look for it.
 - Everything else serves the built frontend from frontend/dist, when it
@@ -345,12 +349,37 @@ def health() -> dict:
 if FRONTEND_DIR.exists():
     page = (FRONTEND_DIR / "index.html").read_text()
 
+    llms = (FRONTEND_DIR / "llms.txt").read_text()
+    # A page's answer depends on Accept, so caches keep the two apart.
+    VARY = {"Vary": "Accept"}
+
+    def wants_markdown(request: Request) -> bool:
+        """Whether the request asks for Markdown before HTML, as an agent's
+        fetch can (Accept: text/markdown). A browser never names it."""
+        q = {}
+        for part in request.headers.get("accept", "").split(","):
+            kind, *params = (x.strip() for x in part.split(";"))
+            weight = next((x[2:] for x in params if x.startswith("q=")), "1")
+            try:
+                q[kind.lower()] = float(weight)
+            except ValueError:
+                q[kind.lower()] = 0.0
+        return q.get("text/markdown", 0) > 0 and q["text/markdown"] >= q.get("text/html", 0)
+
+    def markdown(text: str, status_code: int = 200) -> Response:
+        return Response(text, status_code=status_code, media_type="text/markdown; charset=utf-8", headers=VARY)
+
     @app.get("/p/{number}", response_class=HTMLResponse)
-    def project_page(number: str) -> HTMLResponse:
+    def project_page(number: str, request: Request) -> Response:
         p = app.state.index.project(int(number)) if number.isdigit() else None
         if p is None:
-            return HTMLResponse(page, status_code=404)
+            if wants_markdown(request):
+                return markdown(f"# No such project\n\nNo project goes by {number}. To search Prowl, read {prerender.ORIGIN}/llms.txt.\n", 404)
+            return HTMLResponse(page, status_code=404, headers=VARY)
         r = search.public(p)
+        similar = [search.public(s) for s in app.state.index.similar(p)]
+        if wants_markdown(request):
+            return markdown(prerender.project_markdown(r, similar))
         name = prerender.title(r)
         title, desc = escape(f"{name} — {SITE}"), escape(description(r))
         # A project reached by another of its numbers names its own page.
@@ -365,15 +394,18 @@ if FRONTEND_DIR.exists():
             f'<meta property="og:type" content="article" />'
             '<meta name="twitter:card" content="summary" />'
         )
-        body = prerender.project(r, [search.public(s) for s in app.state.index.similar(p)])
+        body = prerender.project(r, similar)
         return HTMLResponse(
-            page.replace(f"<title>{SITE}</title>", f"<title>{title}</title>{head}").replace('<div id="root">', f'<div id="root">{body}', 1)
+            page.replace(f"<title>{SITE}</title>", f"<title>{title}</title>{head}").replace('<div id="root">', f'<div id="root">{body}', 1),
+            headers=VARY,
         )
 
     @app.get("/", response_class=HTMLResponse)
-    def search_page() -> HTMLResponse:
+    def search_page(request: Request) -> Response:
+        if wants_markdown(request):
+            return markdown(llms)
         held = f'<meta name="projects" content="{len(app.state.index.projects)}" /><link rel="canonical" href="{prerender.ORIGIN}/" />'
-        return HTMLResponse(page.replace("<title>", f"{held}<title>", 1))
+        return HTMLResponse(page.replace("<title>", f"{held}<title>", 1), headers=VARY)
 
     # Agents also look for it here.
     @app.get("/.well-known/llms.txt", include_in_schema=False)
