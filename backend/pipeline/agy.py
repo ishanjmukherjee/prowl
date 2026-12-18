@@ -257,7 +257,7 @@ def report(_args) -> None:
             if all(reset) and reset[0] != reset[1]:
                 continue
             used = before["quota"][key] - after["quota"][key]
-            took = sum(dollars(e) for e in runs if before["date"] <= e["date"] <= after["date"] and e["harness"].startswith("agy") == key.startswith("Gemini"))
+            took = sum(dollars(e) for e in runs if before["date"] <= e["date"] <= after["date"] and e["harness"].startswith("agy" if key.startswith("Gemini") else "claude-code") and (e["model"].startswith("gemini") or not key.startswith("Gemini")))
             print(f"{key}, {before['date']} to {after['date']}: ${took:.2f} took {used} points")
             spent += took
             points += max(used, 0)
