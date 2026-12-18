@@ -39,7 +39,8 @@ holds one line a grade: {topic, need, project, key, judge, grade}.
 
 Claude's safety filter declines a few batches of biology abstracts whatever
 is asked of them. Such a batch is not asked again. A screen batch goes to
-SCREEN_FALLBACK instead; a grade batch is left with the other judge's grades
+SCREEN_FALLBACK instead, for which a judge on the same harness leaves RESERVE
+percent of its five-hour limit until every topic is screened; a grade batch is left with the other judge's grades
 alone, and a line with no grade records that the judge declined.
 
 A project answers a topic (relevant) when every judge that graded it gave 2
@@ -141,6 +142,9 @@ REFUSAL = re.compile(r"can't help with this|/legal/aup", re.IGNORECASE)
 REFUSED = "refused"
 # Who screens a batch the screener's filter declines.
 SCREEN_FALLBACK = ("agy", "gemini-4-neon-medium", None)
+# Percent of its five-hour limit that a judge on the fallback's harness leaves
+# for those batches while any topic is still to be screened.
+RESERVE = 15
 
 
 def short(text: str) -> str:
@@ -246,8 +250,9 @@ class Halt(Exception):
 class Reader:
     """A model on a harness, its calls logged, that stops at its limit."""
 
-    def __init__(self, spec: tuple, task: str, file: Path, brief: str) -> None:
+    def __init__(self, spec: tuple, task: str, file: Path, brief: str, reserve: int = 0) -> None:
         self.harness, self.model, self.effort = spec
+        self.reserve = reserve
         self.task, self.file, self.brief = task, str(file.relative_to(agy.ROOT)), brief
         self.text = (agy.ROOT / brief).read_text()
         self.blob = agy.blob(agy.ROOT / brief)
@@ -271,7 +276,7 @@ class Reader:
     def check(self, left: dict, resets: dict) -> None:
         key = claude_code.FIVE_HOUR if self.harness == "claude" else AGY_FIVE_HOUR
         week = key.replace("Five Hour", "Weekly")
-        for name, floor in ((key, FLOOR[self.harness] + MARGIN), (week, WEEK_FLOOR)):
+        for name, floor in ((key, FLOOR[self.harness] + MARGIN + self.reserve), (week, WEEK_FLOOR)):
             if name in left and left[name] <= floor and not self.halted:
                 self.halted = f"{name} has {left[name]}% left (a run stops at {floor}%); it resets {resets.get(name, 'later')}"
 
@@ -320,7 +325,7 @@ class Reader:
             else:
                 with self.lock:
                     self.calls += 1
-                    due = self.calls % 20 == 0
+                    due = self.calls % 10 == 0
                 if due:
                     self.check(*agy.quota())
             if ok:
@@ -488,7 +493,8 @@ def grade(args) -> int:
     lock = threading.Lock()
     code = 0
     wanted = topics(args.topic)
-    pending = [t["id"] for t in wanted if (s := screened.get(t["id"])) is None or s["need"] != t["need_key"] or s["through"] < latest]
+    unscreened = [t["id"] for t in topics() if (s := screened.get(t["id"])) is None or s["need"] != t["need_key"] or s["through"] < latest]
+    pending = [t["id"] for t in wanted if t["id"] in unscreened]
     if pending:
         print(f"not screened, or not through the whole corpus, so left out: {' '.join(pending)}", flush=True)
     wanted = [t for t in wanted if t["id"] not in pending]
@@ -496,7 +502,8 @@ def grade(args) -> int:
 
     for name in args.judge or list(JUDGES):
         have = grades(corpus, declined=True)
-        reader = Reader(JUDGES[name], "eval-grade", GRADES, GRADE_BRIEF)
+        reserve = RESERVE if unscreened and JUDGES[name][0] == SCREEN_FALLBACK[0] else 0
+        reader = Reader(JUDGES[name], "eval-grade", GRADES, GRADE_BRIEF, reserve)
         work = []
         for t in wanted:
             todo = sorted(id for id in set(screened[t["id"]]["kept"]) | pools[t["id"]] if name not in have[t["id"]].get(id, {}) and confirms(name, t["id"], id, have[t["id"]].get(id, {})))
