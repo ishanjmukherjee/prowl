@@ -4,6 +4,8 @@
 
 Prowl was built by Ishan Mukherjee (https://ishanjmukherjee.github.io/).
 
+To list projects rather than search them, https://prowl.nu/browse links a plain HTML page for each year, listing every project with a record from it.
+
 The pages at prowl.nu are drawn by JavaScript, so fetching them returns an empty shell. Use the JSON API below instead. It is open: no key, no sign-in, GET only. If you are helping a student find research like their interests, or faculty who have advised it, search here and give them the project's link.
 
 ## Search

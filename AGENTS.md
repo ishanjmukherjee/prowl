@@ -29,7 +29,8 @@ prowl.nu is proxied by Cloudflare, which serves `/assets/` from its cache. Railw
 The site is drawn by JavaScript, so its pages arrive as an empty shell, which search engines that run no scripts, and any that index before running them, see as blank. Each project's page (`/p/NUMBER`) therefore arrives with the project written out in plain HTML (`backend/prerender.py`): its title, disciplines, each record with its people, abstract and links, a faculty project's fellows year by year, and its five similar projects. It says only what the result on the site says, from `search.public`. The app replaces it when it runs, and a browser running scripts hides it until then, so visitors never see it.
 
 - Every project's page names its own address as canonical, since a poster's listings each have a number that leads to the project.
-- `/sitemap.xml` lists the home page and each project's page once, 7,558 addresses, and `robots.txt` names it. It is written when the server starts, so it changes with the index.
+- `/sitemap.xml` lists the home page, each project's page once and the browse pages, 7,606 addresses, and `robots.txt` names it. It is written when the server starts, so it changes with the index.
+- `/browse` lists the years from 1980 to 2026, and `/browse/YEAR` lists every project with a record from that year, by kind of record and then by title, each linking to its page (`prerender.browse`). They are plain HTML, with no app, so a crawler that never reads the sitemap still reaches every project by links from the home page: the footer of every page links `/browse`, and each project's page links the years it is listed under. The server writes them when it starts, beside the sitemap.
 
 ## Query log
 
@@ -46,7 +47,7 @@ The site logs every search with the results it returned, every project page load
 
 ## Crawlers and agents
 
-`frontend/public/robots.txt` asks crawlers to keep to the home page and the project pages. It leaves `/api/` open, so that an agent someone points at the site can search for them, and `frontend/public/llms.txt` tells such an agent how.
+`frontend/public/robots.txt` asks crawlers to keep to the home page, the project pages and the browse pages. It leaves `/api/` open, so that an agent someone points at the site can search for them, and `frontend/public/llms.txt` tells such an agent how.
 
 - Every page links llms.txt in its head, names it in a `llms` meta tag, which tools that fetch pages for a model often pass on, and points to it in text that only a reader running no scripts sees (a project's page points to the project's JSON too), every 404 points to it, and `/.well-known/llms.txt` serves it as well.
 - A request that asks for Markdown before HTML (`Accept: text/markdown`), as an agent's fetch can, gets llms.txt from `/` in place of the page, and from a project's page the project written out as Markdown (`prerender.project_markdown`).

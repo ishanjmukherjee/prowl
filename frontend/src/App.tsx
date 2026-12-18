@@ -539,11 +539,14 @@ function Wordmark() {
 }
 
 // Who built the site, under a rule at the foot of every page, for those who
-// want to find out more or have something to say about it.
+// want to find out more or have something to say about it, and the plain
+// pages that list every project by year (see prerender.browse).
 function Footer() {
   return (
     <footer className="credit">
       Built by <a href="https://ishanjmukherjee.github.io/">Ishan Mukherjee</a>
+      {'\u2002·\u2002'}
+      <a href="/browse">Browse by year</a>
     </footer>
   )
 }
