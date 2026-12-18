@@ -25,8 +25,8 @@ Provenance and token use go to data/provenance.jsonl, one line per event:
 
 Who wrote the current version of an id in a file is the last kept or hand
 line that names both, or failing one, the last run that answered it. `report` sums tokens and their list-price cost by task and
-model, and estimates the dollars of API use a five-hour window allows from
-the tokens spent between quota readings.
+model, and estimates the dollars of API use a five-hour window and a week
+allow from the tokens spent between quota readings.
 
 agy keeps its sign-in in the system keyring unless it sees an SSH session, in
 which case it uses ~/.gemini/antigravity-cli's token file; a shell without a
@@ -209,15 +209,14 @@ def report(_args) -> None:
         per = t["dollars"] / t["items"] if t["items"] else 0
         print(f"{task}\t{model}\t{t['calls']}\t{t['failed']}\t{t['items']}\t{t['input']}\t{t['cached']}\t{t['output']}\t{t['thinking']}\t{t['dollars']:.2f}\t{per:.4f}\t{t['seconds'] / t['calls']:.0f}")
 
-    # A five-hour window's worth: list-price dollars spent over a span of
-    # runs, over the points of the five-hour limit the span used up. Runs that
-    # overlap (one's quota readings inside another's) are pooled into one span.
+    # What a limit's window holds: list-price dollars spent over a span of
+    # runs, over the points of the limit the span used up. Runs that overlap
+    # (one's quota readings inside another's) are pooled into one span.
     # Readings are whole percents, so a span that used few points says little.
     # A span in which the window reset is left out, and use of the account
     # outside these runs, as by someone working at the same time, is counted
     # as theirs.
-    key = "Gemini Models Five Hour Limit"
-    quotas = sorted((e for e in entries if e["event"] == "quota" and key in e["quota"]), key=lambda e: e["date"])
+    quotas = sorted((e for e in entries if e["event"] == "quota"), key=lambda e: e["date"])
     spans, depth = [], 0
     for e in quotas:
         if e["when"] == "before":
@@ -227,17 +226,22 @@ def report(_args) -> None:
         elif depth:
             depth -= 1
             spans[-1][1] = e
-    spent, points = 0.0, 0
-    for before, after in spans:
-        if after is None or before.get("resets", {}).get(key) != after.get("resets", {}).get(key):
-            continue
-        used = before["quota"][key] - after["quota"][key]
-        dollars = sum(cost(e["model"], e["usage"]) for e in runs if before["date"] <= e["date"] <= after["date"])
-        print(f"span {before['date']} to {after['date']}: ${dollars:.2f} took {used} points")
-        spent += dollars
-        points += max(used, 0)
-    if points:
-        print(f"\nfive-hour window: ${spent:.2f} of list-price use took {points} points, so about ${spent / points * 100:.0f} per window")
+    for key, window in (("Gemini Models Five Hour Limit", "five-hour window"), ("Gemini Models Weekly Limit", "week")):
+        spent, points = 0.0, 0
+        print()
+        for before, after in spans:
+            if after is None or key not in before["quota"] or key not in after["quota"]:
+                continue
+            reset = before.get("resets", {}).get(key), after.get("resets", {}).get(key)
+            if all(reset) and reset[0] != reset[1]:
+                continue
+            used = before["quota"][key] - after["quota"][key]
+            dollars = sum(cost(e["model"], e["usage"]) for e in runs if before["date"] <= e["date"] <= after["date"])
+            print(f"{key}, {before['date']} to {after['date']}: ${dollars:.2f} took {used} points")
+            spent += dollars
+            points += max(used, 0)
+        if points:
+            print(f"{window}: ${spent:.2f} of list-price use took {points} points, so about ${spent / points * 100:.0f} a {window}")
 
 
 def main() -> None:
