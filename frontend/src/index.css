@@ -223,7 +223,12 @@ h1 a {
   padding: 8px 0 12px;
 }
 
+/* The search box's text, and the example and completion drawn over it. A
+   phone gets a smaller box, its text no smaller than 16px, below which iOS
+   zooms the page into a field when it is focused. */
 .searchbox {
+  --search-text: var(--text-title);
+  --search-pad: 14px;
   position: relative;
   display: flex;
   align-items: center;
@@ -273,8 +278,8 @@ h1 a {
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: var(--text-title);
-  padding: 14px 12px;
+  font-size: var(--search-text);
+  padding: var(--search-pad) 12px;
   min-width: 0;
 }
 
@@ -323,7 +328,7 @@ h1 a {
   right: 12px;
   top: 50%;
   transform: translateY(-50%);
-  font-size: var(--text-title);
+  font-size: var(--search-text);
   white-space: pre;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -357,12 +362,25 @@ h1 a {
   top: 50%;
   transform: translateY(-50%);
   color: var(--muted);
-  font-size: var(--text-title);
+  font-size: var(--search-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   pointer-events: none;
   animation: prompt 3.5s ease-in-out both;
+}
+
+@media (max-width: 560px) {
+  .searchbox {
+    --search-text: var(--text-body);
+    --search-pad: 9px;
+    padding: 0 12px;
+  }
+
+  .searchbox > svg {
+    width: 18px;
+    height: 18px;
+  }
 }
 
 .prompt.rest {
@@ -429,6 +447,10 @@ h1 a {
   }
 }
 
+/* The source chips and the years each keep to lines of their own: the
+   years at the right of the sources' line where both fit, or else on the
+   line below, at its start. Mixed on one line, a source chip read as part
+   of the years. */
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -444,25 +466,7 @@ h1 a {
 .sources {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--gap);
-}
-
-/* A phone has no room for the five in a line, so they wrap, and the years
-   follow the last of them: on its line where they fit, or else on the next,
-   at the right either way. */
-@media (max-width: 560px) {
-  .filters {
-    gap: 8px var(--gap);
-    justify-content: flex-start;
-  }
-
-  .sources {
-    display: contents;
-  }
-
-  .years {
-    margin-left: auto;
-  }
+  gap: 8px var(--gap);
 }
 
 .years {
