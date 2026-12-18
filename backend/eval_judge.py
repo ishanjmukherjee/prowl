@@ -1,0 +1,478 @@
+"""Relevance judgments for the ranking eval: which projects answer each topic's search.
+
+data/eval/topics.jsonl holds the topics, one searcher each:
+
+- id, and intent: what the searcher is after, which decides how eval_rank
+  scores the topic ("advisor", "prior work", "curiosity", "method" or
+  "constraint").
+- need: what they want, in a few sentences that also say what is only
+  marginal. Judges read this and nothing else of the topic.
+- queries: the same need typed several ways, by form: "keywords", a plain
+  "question", "intent" (with words such as "professors who" or "projects
+  on" that say what kind of result is wanted) and, for some, a "typo".
+
+The collection is small enough to read whole, so each topic is judged
+against every project and not only against what some ranking returned: a
+pool of rankings' top results leaves unjudged whatever a new ranking finds,
+and scores it as wrong. The reading is in two passes.
+
+screen: a small model (SCREENER) reads every project for a topic, in batches
+of SCREEN_BATCH, under prompts/eval_screen.md, and keeps any that might be
+relevant. It sees a project's title, sources and the start of its abstract,
+or for a project without one its card's gloss. data/eval/screen.jsonl holds
+one line a topic: {topic, need, through, kept}. A project the screen leaves
+out has grade 0.
+
+grade: each of JUDGES, two models of different families, grades 0 to 3 every
+project the screen kept, and the top POOL of the hybrid, BM25 and dense
+rankings for each of the topic's queries, under prompts/eval_grade.md, in
+batches of GRADE_BATCH. A judge sees what a result shows (the title, sources,
+advisors and abstract, cut at ABSTRACT characters) and never the card, which
+is what the ranking reads. data/eval/grades.jsonl holds one line a grade:
+{topic, need, project, key, judge, grade}.
+
+A project answers a topic (relevant) when every judge that graded it gave 2
+or 3; its gain, for measures that weigh results, is the judges' mean of
+grade - 1, floored at 0. So a 1, "marginal", counts for nothing, which is
+also where judges disagree most.
+
+What was read is recorded, so that a change costs only its own reading:
+
+- data/eval/corpus.jsonl lists each project as the judges saw it: {id, key,
+  since}. key is a hash of what a result shows of it, and since counts the
+  runs that found the corpus changed. A project that is new, or shows
+  something new, gets the next number.
+- A topic's through is the last since its screen has read, so after a source
+  is added only the new and changed projects are screened. A grade stands
+  while its project still has its key.
+- need is a hash of the topic's need. A topic whose need is rewritten is
+  screened and graded again from nothing; its queries can change freely.
+
+Each batch is one call to headless Claude Code (pipeline.claude_code) or
+Antigravity (pipeline.agy), logged to data/provenance.jsonl with its tokens
+and what it would cost at list prices. A run stops before a harness's
+five-hour limit has less than its FLOOR percent left, or when the limit
+refuses a call, and exits 3; what it has read is kept (finished screen
+batches in data/eval/work/, which git ignores), so the same command carries
+on after the limit resets.
+
+Usage: uv run python -m eval_judge screen [--topic ID ...] [--jobs 8]
+       uv run python -m eval_judge grade [--judge NAME ...] [--topic ID ...] [--jobs 4] [--no-pool]
+       uv run python -m eval_judge status
+"""
+
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import sys
+import threading
+import time
+from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import numpy as np
+
+from pipeline import agy, claude_code
+from pipeline.records import DATA_DIR
+
+EVAL = DATA_DIR / "eval"
+TOPICS = EVAL / "topics.jsonl"
+CORPUS = EVAL / "corpus.jsonl"
+SCREEN = EVAL / "screen.jsonl"
+GRADES = EVAL / "grades.jsonl"
+WORK = EVAL / "work"
+SCREEN_BRIEF = "prompts/eval_screen.md"
+GRADE_BRIEF = "prompts/eval_grade.md"
+
+SCREEN_BATCH = 40
+GRADE_BATCH = 20
+POOL = 20
+ABSTRACT = 1500
+SCREEN_TEXT = 350
+# (harness, model, effort). agy names the effort in the model.
+SCREENER = ("claude", "claude-haiku-5-5", "medium")
+JUDGES = {"claude": ("claude", "claude-sonnet-5-5", "medium"), "gemini": ("agy", "gemini-4-neon-medium", None)}
+# Percent of each harness's five-hour limit a run leaves unused. MARGIN is
+# taken off before that for the calls in flight when the reading comes in.
+FLOOR = {"claude": 20, "agy": 0}
+MARGIN = 2
+AGY_FIVE_HOUR = "Gemini Models Five Hour Limit"
+RELEVANT = 2
+
+
+def short(text: str) -> str:
+    return hashlib.sha1(text.encode()).hexdigest()[:10]
+
+
+def topics(only: list[str] | None = None) -> list[dict]:
+    rows = [json.loads(line) for line in TOPICS.open()]
+    for t in rows:
+        t["need_key"] = short(t["need"])
+    if only:
+        if unknown := set(only) - {t["id"] for t in rows}:
+            raise SystemExit(f"no such topic: {', '.join(sorted(unknown))}")
+        rows = [t for t in rows if t["id"] in only]
+    return rows
+
+
+def load(path: Path) -> list[dict]:
+    return [json.loads(line) for line in path.open()] if path.exists() else []
+
+
+def save(path: Path, rows: list[dict]) -> None:
+    path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+
+
+def shown(index) -> dict[str, dict]:
+    """Each project as the readers see it: {screen, judge, key}. judge is what
+    a result shows; screen is a line of it, with the card's gloss standing in
+    for an abstract the project lacks."""
+    from search import TAGS, public
+
+    out = {}
+    for p in index.projects:
+        r = public(p)
+        title = r["title"] or (f"Untitled project: {r['made_title']}" if r["made_title"] else "Untitled project")
+        bodies, advisors, others = [], [], []
+        for x in r["records"]:
+            advisors += x.get("advisors", [])
+            bodies += [x[k] for k in ("abstract", "description") if x.get(k)]
+            others += [x["title"]] if x.get("title") else []
+            for e in x.get("listings", []):
+                advisors += e["advisors"]
+                bodies += [e["abstract"]] if e["abstract"] else []
+                others += [e["title"]] if e["title"] else []
+        others = [t for t in dict.fromkeys(others) if t != r["title"]]
+        body = " ".join(max(bodies, key=len).split()) if bodies else ""
+        gloss = next((c["card"]["gloss"] for c in p["cards"] if c["card"].get("gloss")), "")
+        tags = ", ".join(sorted({f"{TAGS[x['source']]} {x['year']}" for x in r["records"]}))
+        judge = f"Title: {title}\n"
+        if others:
+            judge += f"Also titled: {'; '.join(others)[:400]}\n"
+        judge += f"Sources: {tags}\n"
+        if advisors:
+            judge += f"Advisor: {', '.join(dict.fromkeys(advisors))[:300]}\n"
+        judge += f"Abstract: {body[:ABSTRACT]}" if body else "(No abstract. The result shows only the title.)"
+        out[p["id"]] = {"screen": f"{title} ({tags}). {(body or gloss)[:SCREEN_TEXT]}", "judge": judge, "key": short(judge)}
+    return out
+
+
+def sync(texts: dict[str, dict]) -> list[dict]:
+    """data/eval/corpus.jsonl brought up to the projects as they are now: a
+    project that is new or shows something new takes the next since."""
+    old = {r["id"]: r for r in load(CORPUS)}
+    latest = max((r["since"] for r in old.values()), default=0)
+    rows = [old[id] if id in old and old[id]["key"] == t["key"] else {"id": id, "key": t["key"], "since": latest + 1} for id, t in sorted(texts.items())]
+    if rows != [old[id] for id in sorted(old)]:
+        save(CORPUS, rows)
+        print(f"corpus: {sum(r['since'] > latest for r in rows)} projects new or changed, {len(set(old) - set(texts))} gone", flush=True)
+    return rows
+
+
+def rankings(index, query: str, n: int) -> dict[str, list[str]]:
+    """The top n project ids for a query under each ranking: the site's own
+    ("hybrid") and its two halves alone."""
+    from search import tokenize
+
+    ids = [p["id"] for p in index.projects]
+    tokens = tokenize([query])[0]
+    bm25 = index.bm25.get_scores(tokens) if tokens else np.zeros(len(ids))
+    dense = index.dense_scores(index.expand(query))
+    return {
+        "hybrid": [p["id"] for p in index.search(query, n=n)[0]],
+        "bm25": [ids[i] for i in np.argsort(-bm25, kind="stable")[:n] if bm25[i] > 0],
+        "dense": [ids[i] for i in np.argsort(-dense, kind="stable")[:n] if dense[i] > -np.inf],
+    }
+
+
+class Halt(Exception):
+    pass
+
+
+class Reader:
+    """A model on a harness, its calls logged, that stops at its limit."""
+
+    def __init__(self, spec: tuple, task: str, file: Path, brief: str) -> None:
+        self.harness, self.model, self.effort = spec
+        self.task, self.file, self.brief = task, str(file.relative_to(agy.ROOT)), brief
+        self.text = (agy.ROOT / brief).read_text()
+        self.blob = agy.blob(agy.ROOT / brief)
+        self.tool = claude_code.harness() if self.harness == "claude" else agy.harness()
+        self.halted: str | None = None
+        self.calls = 0
+        self.lock = threading.Lock()
+
+    def quota(self, when: str) -> None:
+        """Log the harness's quota, and halt if its five-hour limit is at the floor."""
+        if self.harness == "claude":
+            r = claude_code.call("Answer with the word ok.", {"type": "object", "properties": {"answer": {"type": "string"}}, "required": ["answer"]}, "claude-haiku-5-5", "low")
+            left, resets = r.get("quota", {}), r.get("resets", {})
+            if r["status"] == "LIMIT":
+                self.halted = f"Claude Code's limit refused the call; it resets {resets.get(claude_code.FIVE_HOUR, 'later')}"
+        else:
+            left, resets = agy.quota()
+        agy.log({"event": "quota", "date": agy.now(), "when": when, "task": self.task, "quota": left, "resets": resets})
+        self.check(left, resets)
+
+    def check(self, left: dict, resets: dict) -> None:
+        key = claude_code.FIVE_HOUR if self.harness == "claude" else AGY_FIVE_HOUR
+        if key in left and left[key] <= FLOOR[self.harness] + MARGIN and not self.halted:
+            self.halted = f"{key} has {left[key]}% left (the floor is {FLOOR[self.harness]}%); it resets {resets.get(key, 'later')}"
+
+    def call(self, prompt: str, schema: dict, batch: str, ids: list[str], items: int, valid) -> dict | None:
+        """The answer to one batch, or None if it failed three times. valid
+        says whether an answer covers the batch. Raises Halt at the limit."""
+        for _ in range(3):
+            if self.halted:
+                raise Halt(self.halted)
+            start = time.time()
+            r = claude_code.call(prompt, schema, self.model, self.effort) if self.harness == "claude" else agy.call(prompt, schema, self.model)
+            answer = r.get("structured_output")
+            ok = r.get("status") == "SUCCESS" and answer is not None and valid(answer)
+            limit = r.get("status") == "LIMIT" or (self.harness == "agy" and not ok and re.search(r"quota|rate.?limit|exhausted|\b429\b", str(r.get("error")), re.IGNORECASE))
+            entry = {
+                "event": "run",
+                "date": agy.now(),
+                "task": self.task,
+                "file": self.file,
+                "batch": batch,
+                "ids": ids if ok else [],
+                "items": items if ok else 0,
+                "model": self.model,
+                "harness": self.tool,
+                "brief": self.brief,
+                "brief_blob": self.blob,
+                "conversation": r.get("conversation_id"),
+                "status": "ok" if ok else f"failed: {r.get('error') or 'the answer does not cover the batch'}"[:300],
+                "seconds": round(time.time() - start, 1),
+                "usage": r.get("usage", {}),
+            }
+            if self.effort:
+                entry["effort"] = self.effort
+            if "dollars" in r:
+                entry["dollars"] = r["dollars"]
+            agy.log(entry)
+            if limit:
+                self.halted = f"{self.tool}'s limit refused a call: {str(r.get('error'))[:120]}"
+                raise Halt(self.halted)
+            if self.harness == "claude":
+                self.check(r.get("quota", {}), r.get("resets", {}))
+            else:
+                with self.lock:
+                    self.calls += 1
+                    due = self.calls % 20 == 0
+                if due:
+                    self.check(*agy.quota())
+            if ok:
+                return answer
+        return None
+
+
+def screen_prompt(brief: str, topic: dict, lines: list[str]) -> str:
+    listing = "\n".join(f"[{n}] {line}" for n, line in enumerate(lines, 1))
+    return f"{brief}\n\n# The searcher\n\n{topic['need']}\n\n# Your batch\n\n{len(lines)} projects, numbered 1 to {len(lines)}.\n\n{listing}\n"
+
+
+def grade_prompt(brief: str, topic: dict, blocks: list[str]) -> str:
+    listing = "\n\n".join(f"[{n}]\n{block}" for n, block in enumerate(blocks, 1))
+    return f"{brief}\n\n# The searcher\n\n{topic['need']}\n\n# Your batch\n\n{len(blocks)} projects, numbered 1 to {len(blocks)}.\n\n{listing}\n"
+
+
+def run(reader: Reader, jobs: int, work: list, one) -> int:
+    """one(item) for every item of work, jobs at a time, until done or the
+    reader halts; the exit code."""
+    reader.quota("before")
+    failed = 0
+    if not reader.halted:
+        def guarded(item):
+            try:
+                return one(item)
+            except Halt:
+                return "halt"
+
+        with ThreadPoolExecutor(jobs) as pool:
+            for done in pool.map(guarded, work):
+                failed += done is False
+        reader.quota("after")
+    if failed:
+        print(f"{failed} batches failed three times; run again to retry them", flush=True)
+    if reader.halted:
+        print(f"stopped: {reader.halted}", flush=True)
+        return 3
+    return 1 if failed else 0
+
+
+def screen(args) -> int:
+    from search import Index
+
+    texts = shown(Index())
+    corpus = sync(texts)
+    latest = max(r["since"] for r in corpus)
+    done = {r["topic"]: r for r in load(SCREEN)}
+    schema = json.loads((agy.ROOT / "prompts/eval_screen.schema.json").read_text())
+    reader = Reader(SCREENER, "eval-screen", SCREEN, SCREEN_BRIEF)
+    lock = threading.Lock()
+
+    # A topic's batches: the projects its screen has not read, in corpus order.
+    work = []
+    for t in topics(args.topic):
+        was = done.get(t["id"])
+        through = was["through"] if was and was["need"] == t["need_key"] else 0
+        rows = [r for r in corpus if r["since"] > through]
+        if not rows:
+            continue
+        t["was"] = was if through else None
+        t["batches"] = [rows[i : i + SCREEN_BATCH] for i in range(0, len(rows), SCREEN_BATCH)]
+        t["left"] = len(t["batches"])
+        t["dir"] = WORK / "screen" / f"{t['id']}-{t['need_key']}"
+        t["dir"].mkdir(parents=True, exist_ok=True)
+        work += [(t, b) for b in t["batches"]]
+    print(f"{len(work)} batches to screen with {reader.model}", flush=True)
+    if not work:
+        return 0
+
+    def path(t: dict, batch: list[dict]) -> Path:
+        return t["dir"] / f"{short(' '.join(r['id'] + r['key'] for r in batch))}.json"
+
+    def finish(t: dict) -> None:
+        read = {r["id"] for b in t["batches"] for r in b}
+        kept = {id for b in t["batches"] for id in json.loads(path(t, b).read_text())}
+        # What an earlier screen kept stands, but for projects read again or gone.
+        if t["was"]:
+            kept |= {id for id in t["was"]["kept"] if id not in read and id in texts}
+        done[t["id"]] = {"topic": t["id"], "need": t["need_key"], "through": latest, "model": reader.model, "kept": sorted(kept)}
+        save(SCREEN, [done[k] for k in sorted(done)])
+        shutil.rmtree(t["dir"])
+        print(f"{t['id']}: kept {len(kept)} of {len(read)} read", flush=True)
+
+    def one(item) -> bool:
+        t, batch = item
+        out = path(t, batch)
+        if not out.exists():
+            prompt = screen_prompt(reader.text, t, [texts[r["id"]]["screen"] for r in batch])
+            answer = reader.call(prompt, schema, f"{t['id']}/{out.stem}", [t["id"]], len(batch), lambda a: all(isinstance(n, int) and 1 <= n <= len(batch) for n in a.get("relevant", [None])))
+            if answer is None:
+                return False
+            out.write_text(json.dumps(sorted({batch[n - 1]["id"] for n in answer["relevant"]})))
+        with lock:
+            t["left"] -= 1
+            if not t["left"]:
+                finish(t)
+        return True
+
+    return run(reader, args.jobs, work, one)
+
+
+def grades(corpus: list[dict] | None = None) -> dict[str, dict[str, dict[str, int]]]:
+    """topic -> project -> judge -> grade, for the grades that still stand:
+    of a topic's current need, a project as it now shows, and a judge in JUDGES."""
+    keys = {r["id"]: r["key"] for r in corpus or load(CORPUS)}
+    needs = {t["id"]: t["need_key"] for t in topics()}
+    out: dict = defaultdict(lambda: defaultdict(dict))
+    for g in load(GRADES):
+        if needs.get(g["topic"]) == g["need"] and keys.get(g["project"]) == g["key"] and g["judge"] in JUDGES:
+            out[g["topic"]][g["project"]][g["judge"]] = g["grade"]
+    return out
+
+
+def relevant(by_judge: dict[str, int]) -> bool:
+    return bool(by_judge) and min(by_judge.values()) >= RELEVANT
+
+
+def gain(by_judge: dict[str, int]) -> float:
+    return sum(max(g - 1, 0) for g in by_judge.values()) / len(by_judge) if by_judge else 0.0
+
+
+def grade(args) -> int:
+    from search import Index
+
+    index = Index()
+    texts = shown(index)
+    corpus = sync(texts)
+    keys = {r["id"]: r["key"] for r in corpus}
+    screened = {r["topic"]: r for r in load(SCREEN)}
+    latest = max(r["since"] for r in corpus)
+    schema = json.loads((agy.ROOT / "prompts/eval_grade.schema.json").read_text())
+    lock = threading.Lock()
+    code = 0
+    wanted = topics(args.topic)
+    pending = [t["id"] for t in wanted if (s := screened.get(t["id"])) is None or s["need"] != t["need_key"] or s["through"] < latest]
+    if pending:
+        print(f"not screened, or not through the whole corpus, so left out: {' '.join(pending)}", flush=True)
+    wanted = [t for t in wanted if t["id"] not in pending]
+    pools = {t["id"]: {id for q in t["queries"].values() for ranked in rankings(index, q, POOL).values() for id in ranked} if not args.no_pool else set() for t in wanted}
+
+    for name in args.judge or list(JUDGES):
+        have = grades(corpus)
+        reader = Reader(JUDGES[name], "eval-grade", GRADES, GRADE_BRIEF)
+        work = []
+        for t in wanted:
+            todo = sorted(id for id in set(screened[t["id"]]["kept"]) | pools[t["id"]] if name not in have[t["id"]].get(id, {}))
+            work += [(t, todo[i : i + GRADE_BATCH]) for i in range(0, len(todo), GRADE_BATCH)]
+        print(f"{name}: {len(work)} batches to grade with {reader.model}", flush=True)
+        if not work:
+            continue
+
+        def one(item, name=name, reader=reader) -> bool:
+            t, batch = item
+            prompt = grade_prompt(reader.text, t, [texts[id]["judge"] for id in batch])
+            answer = reader.call(
+                prompt, schema, f"{t['id']}/{short(' '.join(batch))}", [f"{t['id']}|{id}" for id in batch], len(batch),
+                lambda a: sorted(x.get("n") for x in a.get("grades", [])) == list(range(1, len(batch) + 1)) and all(x.get("grade") in (0, 1, 2, 3) for x in a["grades"]),
+            )
+            if answer is None:
+                return False
+            rows = [{"topic": t["id"], "need": t["need_key"], "project": batch[x["n"] - 1], "key": keys[batch[x["n"] - 1]], "judge": name, "grade": x["grade"]} for x in answer["grades"]]
+            with lock, GRADES.open("a") as f:
+                f.write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
+            return True
+
+        code = max(code, run(reader, args.jobs, work, one))
+    # One line a grade, the last given standing, in a fixed order.
+    last = {(g["topic"], g["project"], g["judge"], g["need"], g["key"]): g for g in load(GRADES)}
+    save(GRADES, [last[k] for k in sorted(last)])
+    return code
+
+
+def status(_args) -> int:
+    corpus = load(CORPUS)
+    latest = max((r["since"] for r in corpus), default=0)
+    screened = {r["topic"]: r for r in load(SCREEN)}
+    have = grades(corpus)
+    print(f"{len(corpus)} projects in the corpus as judged")
+    print(f"{'topic':6} {'intent':11} {'kept':>5} {'graded':>7} " + " ".join(f"{j:>7}" for j in JUDGES) + f" {'relevant':>8}  query")
+    counts = Counter()
+    for t in topics():
+        s = screened.get(t["id"])
+        state = "-" if s is None or s["need"] != t["need_key"] else str(len(s["kept"])) + ("" if s["through"] == latest else "*")
+        g = have[t["id"]]
+        by = [sum(j in x for x in g.values()) for j in JUDGES]
+        both = [x for x in g.values() if len(x) == len(JUDGES)]
+        counts["screened"] += state not in ("-",) and not state.endswith("*")
+        counts["graded"] += bool(both) and len(both) == len(g)
+        print(f"{t['id']:6} {t['intent']:11} {state:>5} {len(g):7} " + " ".join(f"{n:7}" for n in by) + f" {sum(relevant(x) for x in both):8}  {t['queries']['keywords']}")
+    print(f"{counts['screened']} of {len(topics())} topics screened through the corpus (* is not), {counts['graded']} graded by every judge")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = parser.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("screen")
+    s.add_argument("--topic", nargs="+")
+    s.add_argument("--jobs", type=int, default=8)
+    g = sub.add_parser("grade")
+    g.add_argument("--judge", nargs="+", choices=list(JUDGES))
+    g.add_argument("--topic", nargs="+")
+    g.add_argument("--jobs", type=int, default=4)
+    g.add_argument("--no-pool", action="store_true", help="grade only what the screen kept")
+    sub.add_parser("status")
+    args = parser.parse_args()
+    return {"screen": screen, "grade": grade, "status": status}[args.cmd](args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

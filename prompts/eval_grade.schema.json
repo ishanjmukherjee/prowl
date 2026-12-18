@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "properties": {
+    "grades": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "n": {"type": "integer"},
+          "grade": {"type": "integer", "enum": [0, 1, 2, 3]}
+        },
+        "required": ["n", "grade"]
+      }
+    }
+  },
+  "required": ["grades"]
+}

@@ -23,3 +23,9 @@ data/pdfs/expo/
 
 # Per-query ranks written by eval_names run
 data/eval/names_ranks.jsonl
+
+# Screen batches of an eval_judge run that a limit stopped
+data/eval/work/
+
+# Rankings saved by eval_rank to compare
+data/eval/runs/
