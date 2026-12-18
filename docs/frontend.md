@@ -1,0 +1,31 @@
+# Frontend
+
+The decisions behind how results and the controls around them look and behave. `frontend/src/App.tsx` says how.
+
+## Nothing moves under the reader
+
+Results update as a visitor types, so whatever is on screen must stay put: the discipline row keeps one line and its height whatever is chosen or offered, the list of all disciplines doesn't scroll the page while it is open, and the feedback question goes in below what is in view.
+
+## Disciplines
+
+- The disciplines on a result are plain grey words, not tags. A tag is what a source says of the project; the disciplines are Prowl's own filing, the one thing on a result that no source prints.
+- A count chip for an area less one discipline ("Social sciences, 9 of 10") was considered and left out: it needs a threshold at which chips fold into it, and chips would then change as they are clicked.
+- `frontend/src/disciplines.json` is a copy of the backend's list, which `pipeline.disciplines` refuses to run without, and an area's name in a link (`area=social-sciences`) is spelled by one rule in both `pipeline.disciplines` and the frontend. Change them together.
+
+## Links on results
+
+A link to a record's own document names its source and year ("NURJ 2015 post", "Thesis 2015") unless a section heading above it already does: "Paper" or "Post" alone didn't say what it led to. A link to a page listing many records always names the page ("SURG 2015 winners").
+
+## Feedback
+
+The question is put once, among the results, after the visitor has had something to judge: on coming back from a link out of a result, or after a query's results have been on screen for 20 seconds. Never on arrival or while typing. A browser that answered isn't asked again, and one that saw the question isn't asked for 12 weeks. Its answers are counted against the query log's `ask` and `dismiss` events.
+
+On a phone the form opens in the page, since over the page it would hide the results it is about.
+
+## Link previews and the wordmark
+
+`design/card/draw.py` draws the link preview (`card.png`) and the iPhone icon, and `design/wordmark/draw.py` the wordmark; their docstrings say how to run them and what was decided by eye. Redraw the card when the index passes the next hundred projects. Apple keeps a link's preview once fetched, so test a change with a link it hasn't seen (`prowl.nu/?v=2`). Judge the wordmark in the header at its real size, 40px tall on a desktop and 30px on a phone, not enlarged.
+
+## Footer
+
+"Built by Ishan Mukherjee" sits under a rule across the column, and its link to ishanjmukherjee.github.io opens in a new tab, so a visitor keeps their search. Flush left without the rule, it read as a stray caption.

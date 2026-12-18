@@ -1,0 +1,39 @@
+# Search
+
+The decisions behind how search reads a query and files projects. `backend/search.py`, `backend/people.py` and `backend/pipeline/` say how.
+
+## Quoted phrases
+
+Double quotes, straight or curly as phones type them, search for a phrase. Single quotes don't, since most are apostrophes (O'Brien, don't).
+
+## Acronyms
+
+A card's `acronyms` say what one project means by its letters. Search used to expand them in every query, so one abstract's "antibiotic resistance (AR)" made every "ar" a search for antibiotic resistance, and one card's MARS made "mars rover" a search for Multivariate Adaptive Regression Splines. A vote between cards couldn't catch this, since most keys rest on a single card.
+
+So the cards only propose. Each key is judged once for the whole site, under `prompts/acronym.md`, by reading what the cards propose beside how the site's titles and abstracts write the same letters, and search reads only those verdicts (`data/generated/acronyms.jsonl`). Keys of up to three characters were judged twice and are expanded only where both readings agree, so a few with a clear leading meaning stay as typed (RBC, CSF, API, BMI). An expansion no card proposes goes in `data/overrides.jsonl`.
+
+After new records are carded, `uv run python -m pipeline.acronyms` lists the keys to judge, and checks `data/eval/acronyms.jsonl`, queries that must gain an expansion or stay as typed. Until a key is judged it isn't expanded.
+
+## Names
+
+- When a query names a person, their projects come first, and the name that matched is marked on each, so a visitor sees why a project they didn't search for by topic came first, and which of several people with that name it is.
+- Every name on a result searches for that person, except a name of one word, an advisor some list names by surname alone. Following one isn't logged as a click on the result.
+- Thesis advisors that their lists name by surname alone are given first names in `data/overrides.jsonl` only where they are the only advisor of that surname in the data. Dacey, Kamal, Hu and Chen aren't, and stay as printed.
+- `data/eval/names.jsonl` predates name search over theses and NURJ papers, so many of its queries that no longer find their answer first find the same person's thesis or paper above it.
+
+## Disciplines
+
+Every project is filed under one to three of 37 disciplines, the main one first, by reading its records and cards under `prompts/discipline.md`. The list is shorter than Northwestern's majors, which split music into eight and leave out medicine and public health, where much of the lab work sits, and every discipline holds at least about a hundred projects.
+
+- Filing through the cards' fields was tried first and dropped: it gave more disciplines a project than direct readers did, a quarter of them ones neither reader gave ("statistics" on a political science thesis that runs regressions).
+- Readers agree on the main discipline far more than on the rest. A quarter of the projects were read twice and keep only the disciplines both readers gave; the rest were read once, so a second or third discipline there is one reader's call.
+- Of the departments the sources print for a filed project, 92% have their discipline among the project's and 86% as its main one. The rest are mostly work outside its department's field, which the brief says to file as the work.
+- A project whose records change after filing is pending, and has no discipline until read again: `uv run python -m pipeline.disciplines` exits 1 while any is, `--batches` writes them for readers and `--merge` adds the verdicts. The server refuses to start with any pending, so a deploy can't go out with unfiled projects.
+
+Choosing several disciplines keeps projects filed under any of them, those under all of them first. Visitors who chose two expected only the projects under both, but most pairs share few or none, so the rest still follow. No counts are shown, since a query ranks every project and how many match in a discipline says nothing about it.
+
+## Source and year filters
+
+A project matches if one of its records is from a chosen source and in the chosen years, so "Expo, 2024" keeps a 2023 SURG grant presented at Expo 2024, and "SURG, 2019" drops a 2018 grant written up in NURJ in 2019. The Grants filter (`source=surg`) keeps AY URG grants with the SURG grants, so both tags set it.
+
+The year menus read "Years: 1980 to 2026" until narrowed. "Any year to Any year" looked like two blank fields, and "Earliest to Latest" didn't say they were years; the search sites surveyed (the DSpace thesis repositories, the Internet Archive, Zenodo, INSPIRE, OSTI) mostly show a filter's open ends as its first and last years, under a label. Choosing 1980 or 2026 opens that end again, so the link carries no bound that filters nothing. The open ends aren't greyed, which would read as a placeholder or a disabled menu; an end that narrows is in the accent, as a chosen chip is.

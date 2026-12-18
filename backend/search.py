@@ -21,8 +21,8 @@ while a missing one costs little, since BM25 still matches the acronym as
 typed and the searcher can type the expansion.
 
 An empty query browses every project matching the filters in a fixed order.
-SURG (2007-2024) and the posters (2003-2026) cover different years, so a
-single newest-first list would open on two years of posters alone. Instead,
+Grants (SURG 2007-2024, AY URG 2006-2014) and the posters (2003-2026) cover
+different years, so a single newest-first list would open on two years of posters alone. Instead,
 grants (by latest grant year) and projects without a grant (by latest Expo
 or Symposium year, or for a thesis or paper alone its year) are each sorted newest first, shuffled within a year by a hash of the id, and
 merged in proportion to their sizes so both run out together. Filtered to one
@@ -133,7 +133,7 @@ stemmer = Stemmer.Stemmer("english")
 # The record sources each source filter keeps: Expo includes its predecessor,
 # the Undergraduate Research Symposium.
 TAGS = {"surg": "SURG", "ay_urg": "AY URG", "expo": "Expo", "symposium": "Symposium", "theses": "Thesis", "nurj": "NURJ", "leopold": "Leopold"}
-FILTERS = {"surg": ("surg",), "expo": ("expo", "symposium"), "theses": ("theses",), "nurj": ("nurj",), "leopold": ("leopold",)}
+FILTERS = {"surg": ("surg", "ay_urg"), "expo": ("expo", "symposium"), "theses": ("theses",), "nurj": ("nurj",), "leopold": ("leopold",)}
 
 
 def tokenize(texts: list[str]) -> list[list[str]]:
@@ -254,7 +254,11 @@ def public(p: dict) -> dict:
     {id, share, title, made_title, disciplines, records}: disciplines is
     the ids of those the project is filed under, the main one first (see
     pipeline.disciplines), and each record is {id, source, kind, year,
-    title, url} with, for a grant, its students and advisors; for a thesis or
+    title, url} with, for a grant, its students and advisors, and for an AY
+    URG grant also the kind of grant its list names it (grant: "Academic Year
+    URG", "Conference Travel Grant" or "Undergraduate Language Grant"), its
+    academic year, and note, the venue or purpose the list gives (None where
+    it gives neither); for a thesis or
     paper, its students, advisors, abstract (None where its source gives
     none) and pdf (the url of the PDF Prowl hosts for a NURJ paper or MMSS
     thesis, or None), and for a thesis its department, academic year and, for a
@@ -278,6 +282,9 @@ def public(p: dict) -> dict:
         out = {k: r[k] for k in ("id", "source", "kind", "year", "title", "url")}
         people = {"students": names(students(r)), "advisors": [advisor_name(a) for a in r["people"] if a["role"] == "advisor"]}
         if r["kind"] == "grant":
+            if r["source"] == "ay_urg":
+                extra = r["extra"]
+                out |= {"grant": extra["grant"], "academic_year": extra["academic_year"], "note": extra.get("venue") or extra.get("purpose")}
             return out | people
         if r["kind"] == "fellowship":
             extra = r["extra"]

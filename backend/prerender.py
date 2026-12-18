@@ -23,13 +23,16 @@ number its own page goes by, so that a project reached by several numbers
 (a poster's listings each have one) is listed once.
 """
 
+import json
 import re
 from html import escape
+from pathlib import Path
 from html.parser import HTMLParser
 
 from pipeline.disciplines import DISCIPLINES
 
 ORIGIN = "https://prowl.nu"
+AUTHOR, AUTHOR_URL = "Ishan Mukherjee", "https://ishanjmukherjee.github.io/"
 
 # The picture a shared link shows, for every page: the wordmark over a line
 # saying what the site holds (design/card/draw.py draws it).
@@ -92,7 +95,9 @@ def record(x: dict, shown: str) -> str:
     abstract and links."""
     tag = f"{TAG[x['source']]} {x['year']}"
     if x["kind"] == "grant":
-        return f"<section>{heading(f'{tag} grant', x['title'], shown)}{by(x['students'], x['advisors'], 'Awarded to')}{line(link(x['url'], 'Winners list'))}</section>"
+        what = f"{escape(x['grant'])}, {escape(x['academic_year'])}" if x["source"] == "ay_urg" else f"{tag} grant"
+        note = paragraph(x["note"][0].upper() + x["note"][1:]) if x.get("note") else ""
+        return f"<section>{heading(what, x['title'], shown)}{by(x['students'], x['advisors'], 'Awarded to')}{note}{line(link(x['url'], 'Winners list'))}</section>"
     if x["kind"] in ("thesis", "paper"):
         what = f"{escape(x['department'])} honors thesis" if x["kind"] == "thesis" else "NURJ paper"
         return (
@@ -158,12 +163,14 @@ def project(r: dict, similar: list[dict]) -> str:
     fellows = [x for x in r["records"] if x["kind"] == "fellowship"]
     like = "".join(f'<li><a href="/p/{s["share"]}">{escape(title(s))}</a></li>' for s in similar)
     api = f"/api/project/{r['share']}"
+    yearly = ", ".join(f'<a href="/browse/{y}">{y}</a>' for y in years(r))
     return (
         f'<article class="no-script"><h1>{escape(shown)}</h1>'
         f"{line(f'Filed under {escape(filed)}.' if filed else '')}"
         + "".join(record(x, shown) for x in r["records"] if x["kind"] != "fellowship")
         + (fellowships(fellows, shown) if fellows else "")
         + (f"<h2>Similar projects</h2><ul>{like}</ul>" if like else "")
+        + f'<p>More projects of {yearly}, or <a href="/browse">every year</a>.</p>'
         + f'<p>This project as JSON: <a href="{api}">{api}</a>.</p></article>'
     )
 
@@ -213,7 +220,10 @@ def project_markdown(r: dict, similar: list[dict]) -> str:
     parser = Markdown()
     parser.feed(project(r, similar))
     parser.close()
-    return parser.markdown() + f"\nThis project's page is {url(r['share'])}. To search Prowl, read {ORIGIN}/llms.txt.\n"
+    return parser.markdown() + (
+        f"\nThis project's page is {url(r['share'])}. To search Prowl, read {ORIGIN}/llms.txt. "
+        f"Prowl was built by {AUTHOR} ({AUTHOR_URL}).\n"
+    )
 
 
 def home(projects: list[dict]) -> str:
@@ -222,7 +232,7 @@ def home(projects: list[dict]) -> str:
     years = [r["year"] for p in projects for r in p["records"] if r.get("year")]
     desc = escape(
         f"Search {len(projects):,} Northwestern undergraduate research projects from {min(years)} to {max(years)}: "
-        "SURG grants, Expo posters, honors theses and NURJ papers, by topic, method, field or person."
+        "SURG and academic-year grants, Expo posters, honors theses, NURJ papers and Leopold fellowships, by topic, method, field or person."
     )
     return (
         f'<meta name="description" content="{desc}" />'
@@ -234,8 +244,141 @@ def home(projects: list[dict]) -> str:
     )
 
 
-def sitemap(shares: list[int]) -> bytes:
-    """The sitemap: the home page and the page of each project, by its own number."""
-    urls = [f"{ORIGIN}/", *(url(s) for s in shares)]
+# Browse by year: a plain page for each year listing every project with a
+# record from it, so that a crawler that starts at the home page reaches
+# every project by links alone, without the sitemap or the app.
+
+SEP = "\u2002·\u2002"  # between the links of a year's step
+WORDMARK = Path(__file__).resolve().parents[1] / "frontend" / "src" / "wordmark.json"
+# The parts of a year's page, in order, and the sources each holds. A project
+# goes under the first part one of its records from that year belongs to.
+PARTS = [
+    ("Research grants", ("surg", "ay_urg")),
+    ("Expo and Symposium posters", ("expo", "symposium")),
+    ("Honors theses", ("theses",)),
+    ("NURJ papers", ("nurj",)),
+    ("Leopold fellowships", ("leopold",)),
+]
+
+
+def years(r: dict) -> list[int]:
+    """The years a project has a record from, newest first."""
+    return sorted({x["year"] for x in r["records"]}, reverse=True)
+
+
+def tags(r: dict, year: int | None = None) -> str:
+    """A project's tags as a result shows them, each a link to its year's
+    page but those of the year being shown."""
+
+    def tag(look: str, label: str, y: int) -> str:
+        if y == year:
+            return f'<span class="tag {look}">{escape(label)}</span>'
+        return f'<a class="tag {look}" href="/browse/{y}">{escape(label)}</a>'
+
+    rs = r["records"]
+    out = [tag("surg", f"{TAG[x['source']]} {x['year']}", x["year"]) for x in rs if x["kind"] == "grant"]
+    out += [tag("expo", f"{TAG[s]} {y}", y) for s, y in dict.fromkeys((x["source"], x["year"]) for x in rs if x["kind"] == "poster")]
+    out += [tag("thesis", f"Thesis {y}", y) for y in dict.fromkeys(x["year"] for x in rs if x["kind"] == "thesis")]
+    out += [tag("nurj", f"NURJ {x['year']}", x["year"]) for x in rs if x["kind"] == "paper"]
+    fellowships = sorted(x["year"] for x in rs if x["kind"] == "fellowship")
+    if fellowships:
+        first, last = fellowships[0], fellowships[-1]
+        out.append(tag("leopold", f"Leopold {first}–{str(last + 1)[2:]}", first if year not in fellowships else year))
+    return f'<div class="tags">{"".join(out)}</div>'
+
+
+def once(people: list[str]) -> list[str]:
+    """Names with each person once, where a grant and its poster write one
+    name two ways ("Jason D. Weckstein", "Jason Weckstein"): by first and
+    last name, so a middle name or initial doesn't count."""
+    seen, out = set(), []
+    for n in people:
+        words = n.replace(".", "").casefold().split()
+        key = (words[0], words[-1]) if words else n
+        if key not in seen:
+            seen.add(key)
+            out.append(n)
+    return out
+
+
+def byline(r: dict) -> str:
+    """Who a project is by, as a result's byline says it."""
+    rs = r["records"]
+    people = [n for x in rs if x["kind"] != "fellowship" for n in x.get("students") or [n for e in x.get("listings", []) for n in e["presenters"]]]
+    advisors = [a for x in rs if x["kind"] != "fellowship" for a in x.get("advisors") or [a for e in x.get("listings", []) for a in e["advisors"]]]
+    people, advisors = once(people), once(advisors)
+    if people:
+        return names(people) + (f", advised by {names(advisors)}" if advisors else "")
+    faculty = list(dict.fromkeys(a for x in rs for a in x["advisors"]))
+    return f"Faculty project of {names(faculty)}, assisted by Leopold Fellows" if faculty else ""
+
+
+def entry(r: dict, year: int) -> str:
+    shown = title(r)
+    named = escape(shown) if r["title"] else f'<span class="untitled">{escape(shown)}</span>'
+    who = byline(r)
+    return (
+        f'<article class="result">{tags(r, year)}<h2><a href="/p/{r["share"]}">{named}</a></h2>'
+        + (f'<p class="people">{escape(who)}</p>' if who else "")
+        + "</article>"
+    )
+
+
+def chrome(heading: str, body: str) -> str:
+    """A browse page's header, heading, body and footer, as the app draws
+    its own: the wordmark linking home, and who built the site."""
+    mark = json.loads(WORDMARK.read_text())
+    wordmark = f'<svg class="wordmark" viewBox="0 0 {mark["width"]} {mark["height"]}" role="img" aria-label="Prowl"><path d="{mark["path"]}" fill-rule="evenodd" /></svg>'
+    return (
+        f'<div class="page browse"><header><h1><a href="/">{wordmark}</a></h1></header>'
+        f'<main><h2 class="heading">{heading}</h2>{body}</main>'
+        '<footer class="credit">Built by <a href="https://ishanjmukherjee.github.io/" target="_blank" rel="noopener">Ishan Mukherjee</a></footer></div>'
+    )
+
+
+def browse(projects: list[dict]) -> dict[str, tuple[str, str, str]]:
+    """Every browse page by its path: /browse, listing the years, and
+    /browse/YEAR for each, as (title, description, body)."""
+    by_year: dict[int, list[dict]] = {}
+    for r in projects:
+        for y in years(r):
+            by_year.setdefault(y, []).append(r)
+    all_years = sorted(by_year, reverse=True)
+    pages = {}
+    listed = "".join(f'<li><a href="/browse/{y}">{y}</a> <span>{len(by_year[y]):,}</span></li>' for y in all_years)
+    pages["/browse"] = (
+        "Browse by year",
+        f"Every Northwestern undergraduate research project in Prowl, {all_years[-1]} to {all_years[0]}, by year.",
+        chrome(
+            "Browse by year",
+            f'<p class="lede">Every project in Prowl, by the years its grants, posters, theses, papers and fellowships are from.</p><ul class="years">{listed}</ul>',
+        ),
+    )
+    for i, y in enumerate(all_years):
+        newer, older = (all_years[i - 1] if i else None), (all_years[i + 1] if i + 1 < len(all_years) else None)
+        step = SEP.join(
+            filter(None, [f'<a href="/browse/{newer}">{newer}</a>' if newer else "", '<a href="/browse">All years</a>', f'<a href="/browse/{older}">{older}</a>' if older else ""])
+        )
+        parts = []
+        placed: set[int] = set()
+        for name, sources in PARTS:
+            here = [r for r in by_year[y] if r["share"] not in placed and any(x["year"] == y and x["source"] in sources for x in r["records"])]
+            placed |= {r["share"] for r in here}
+            if here:
+                here.sort(key=lambda r: re.sub(r"^\W+", "", title(r)).casefold())
+                parts.append(f'<h3 class="section">{name} <span>{len(here):,}</span></h3>' + "".join(entry(r, y) for r in here))
+        n = len(by_year[y])
+        pages[f"/browse/{y}"] = (
+            f"Projects of {y}",
+            f"{n:,} Northwestern undergraduate research {'project' if n == 1 else 'projects'} with a record from {y}: grants, posters, theses, papers and fellowships.",
+            chrome(f"Projects of {y}", f'<p class="step">{step}</p>{"".join(parts)}<p class="step">{step}</p>'),
+        )
+    return pages
+
+
+def sitemap(shares: list[int], browsing: list[str]) -> bytes:
+    """The sitemap: the home page, the browse pages and the page of each
+    project, by its own number."""
+    urls = [f"{ORIGIN}/", *(f"{ORIGIN}{b}" for b in browsing), *(url(s) for s in shares)]
     body = "".join(f"<url><loc>{u}</loc></url>" for u in urls)
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>\n'.encode()

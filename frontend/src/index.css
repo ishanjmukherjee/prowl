@@ -132,6 +132,87 @@ h1 a {
   color: var(--text);
 }
 
+.credit {
+  margin-top: 64px;
+  padding-top: 28px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  font-size: var(--text-meta);
+  color: var(--muted);
+}
+
+.credit a {
+  color: inherit;
+  text-underline-offset: 2px;
+}
+
+.credit a:hover {
+  color: var(--text);
+}
+
+/* Browse by year: plain pages the server writes, without the app. */
+.browse .heading {
+  font-size: var(--text-title);
+  margin: 8px 0 12px;
+}
+
+.browse .lede {
+  margin-bottom: 20px;
+}
+
+.browse .years {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 4px 16px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.browse .years li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--divider);
+}
+
+.browse .years a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.browse .years a:hover {
+  text-decoration: underline;
+}
+
+.browse .years span,
+.browse h3.section span {
+  color: var(--muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.browse h3.section {
+  font-size: var(--text-body);
+  color: var(--text);
+  margin: 36px 0 4px;
+}
+
+.browse .step {
+  font-size: var(--text-meta);
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+
+.browse .step:last-child {
+  margin: 36px 0 0;
+}
+
+.browse .step a {
+  color: var(--accent);
+}
+
 /* Only the search box stays pinned; the filters below it scroll away, so the
    pinned strip stays one row high however many filters there are. */
 .controls {
@@ -427,6 +508,22 @@ h1 a {
   border-radius: 8px;
   padding: 6px calc(var(--inset) + var(--chevron) + var(--chevron-gap)) 6px var(--inset);
   cursor: pointer;
+}
+
+/* An end that narrows the results, drawn as a chosen chip. */
+.years .select.on select {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.years .select.on::after {
+  background: var(--accent);
+}
+
+/* Some browsers draw the open list in the select's own colours. */
+.years option {
+  background: var(--surface);
+  color: var(--text);
 }
 
 /* The discipline chips: one line of them, then the button for the rest.
@@ -888,6 +985,13 @@ a.tag.on {
   color: var(--muted);
   font-size: var(--text-meta);
   margin: 0;
+}
+
+/* What a travel or language grant was for, under the byline. */
+.grant-note {
+  color: var(--muted);
+  font-size: var(--text-meta);
+  margin: 4px 0 0;
 }
 
 /* A faculty project's Leopold Fellows, a row a year: the year, then who. */

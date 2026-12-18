@@ -36,8 +36,12 @@ type ProjectRecord = {
   listings?: Listing[]
   abstract?: string | null
   department?: string
-  academic_year?: string
+  academic_year?: string // a thesis's, fellowship's or AY URG grant's, as "2019-20"
   report?: string | null // a Computer Science thesis's technical report number
+  // An AY URG grant's kind as its list names it ("Conference Travel Grant"),
+  // and the venue or purpose the list gives, where it gives one.
+  grant?: string
+  note?: string | null
   pdf?: string | null // a NURJ paper's PDF or an MMSS thesis's paper, hosted at files.prowl.nu
   qa?: boolean // a NURJ paper whose url is a post with a Q&A with the student
   // A fellowship's project as its entry describes it, where it prints no
@@ -60,7 +64,7 @@ type Project = {
 type ExpoEntry = Listing & { year: number; source: string }
 // The source filters, as the row of them reads.
 const SOURCES = [
-  ['surg', 'SURG grants'],
+  ['surg', 'Grants'],
   ['expo', 'Expo projects'],
   ['theses', 'Theses'],
   ['nurj', 'NURJ papers'],
@@ -562,6 +566,19 @@ function Wordmark() {
   )
 }
 
+// Who built the site, under a rule at the foot of every page, for those who
+// want to find out more or have something to say about it.
+function Footer() {
+  return (
+    <footer className="credit">
+      Built by{' '}
+      <a href="https://ishanjmukherjee.github.io/" target="_blank" rel="noopener">
+        Ishan Mukherjee
+      </a>
+    </footer>
+  )
+}
+
 function Header({ lede }: { lede?: boolean }) {
   return (
     <header>
@@ -577,7 +594,7 @@ function Header({ lede }: { lede?: boolean }) {
                 as projects are added. */}
             {PROJECTS >= 100 && `${(Math.floor(PROJECTS / 100) * 100).toLocaleString('en-US')} `}
             Northwestern undergraduate research projects since {FIRST_YEAR}:{' '}
-            <a href="https://undergradresearch.northwestern.edu/funding/surg/">SURG</a> grants,{' '}
+            <a href="https://undergradresearch.northwestern.edu/funding/surg/">SURG</a> and academic-year grants,{' '}
             <a href="https://undergradresearch.northwestern.edu/share/expo/">Expo</a> projects, honors theses,{' '}
             <a href="https://thenurj.com/">NURJ</a> papers, and{' '}
             <a href="https://historicalstudies.northwestern.edu/fellowships/leopold-fellows/">Leopold</a> fellowships. Search
@@ -1232,6 +1249,7 @@ function ProjectPage({ number, onSearch }: { number: string; onSearch: (q: strin
           </NameSearch.Provider>
         )}
       </main>
+      <Footer />
     </div>
   )
 }
@@ -1446,10 +1464,11 @@ function Search() {
             )
           })}
         </div>
-        <div className="years">
-          <YearSelect value={from} onChange={(value) => change({ from: value })} label="From year" />
+        <div className="years" role="group" aria-labelledby="years-label">
+          <span id="years-label">Years:</span>
+          <YearSelect value={from} onChange={(value) => change({ from: value })} label="From year" unset={FIRST_YEAR} />
           <span>to</span>
-          <YearSelect value={to} onChange={(value) => change({ to: value })} label="To year" />
+          <YearSelect value={to} onChange={(value) => change({ to: value })} label="To year" unset={LAST_YEAR} />
         </div>
       </div>
 
@@ -1493,6 +1512,7 @@ function Search() {
         </Quotes.Provider>
         {pages > 1 && <Pager page={page} pages={pages} href={(n) => searchUrl(query, n)} onGo={goTo} />}
       </main>
+      <Footer />
     </div>
   )
 }
@@ -1716,11 +1736,32 @@ function SearchBox({
   )
 }
 
-function YearSelect({ value, onChange, label }: { value: string; onChange: (value: string) => void; label: string }) {
+// One end of the year range. An end left unset shows the year it stands
+// for, the index's first or last, so the pair reads "1980 to 2026": the
+// whole span, which filters nothing. There is no "Any year" in the list, as
+// that year means the same; choosing it unsets the end again, so the address
+// keeps no bound that filters nothing. An end that narrows the results is
+// drawn as a chosen chip is, and the others as the discipline list's button,
+// so a glance at the row shows what is filtered.
+function YearSelect({
+  value,
+  onChange,
+  label,
+  unset,
+}: {
+  value: string
+  onChange: (value: string) => void
+  label: string
+  unset: number
+}) {
+  const narrows = value !== '' && value !== String(unset)
   return (
-    <span className="select">
-      <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>
-        <option value="">Any year</option>
+    <span className={narrows ? 'select on' : 'select'}>
+      <select
+        value={value || unset}
+        onChange={(e) => onChange(e.target.value === String(unset) ? '' : e.target.value)}
+        aria-label={label}
+      >
         {YEARS.map((y) => (
           <option key={y} value={y}>
             {y}
@@ -1770,8 +1811,8 @@ const LIST_MARGIN = 12 // kept clear between the open list and the window's bott
 //
 // A search that finds nothing offers nothing, and with nothing chosen the
 // row is then empty: the button alone stands at its start and reads "Any
-// discipline", as the year selects read "Any year". It keeps the row's
-// height, so the notice below does not move as a query stops matching.
+// discipline". It keeps the row's height, so the notice below does not move
+// as a query stops matching.
 function Disciplines({
   offered,
   browsing,
@@ -2107,8 +2148,8 @@ function Pager({
 // to just that already; on the search page a plain click changes the filters
 // in place, keeping the query and disciplines. The source is the filter the
 // tag's own source falls under: a Symposium tag filters to Expo projects, as
-// the source filter groups them. An AY URG tag falls under none, and is not
-// a link. A Leopold tag stands for all a project's fellowships, from year to
+// the source filter groups them, and an AY URG tag filters to grants, as a
+// SURG tag does. A Leopold tag stands for all a project's fellowships, from year to
 // last: it reads as the academic years they span ("Leopold 2014–27" for
 // 2014-15 to 2026-27) and filters to those years.
 function Tag({
@@ -2327,7 +2368,7 @@ function Result({
         <ShareButton project={project} place={place} />
         <div className="tags">
           {grants.map((g) => (
-            <Tag key={g.id} look="surg" source={g.source === 'surg' ? 'surg' : ''} year={g.year} name={SOURCE_NAMES[g.source]} />
+            <Tag key={g.id} look="surg" source="surg" year={g.year} name={SOURCE_NAMES[g.source]} />
           ))}
           {years.map((s) => (
             <Tag key={`${s.source} ${s.year}`} look="expo" source="expo" year={s.year} name={SOURCE_NAMES[s.source]} />
@@ -2381,6 +2422,14 @@ function Result({
         <p className="people">
           <People text={top.length ? byline(top) : facultyLine} />
         </p>
+        {/* What a travel or language grant was for, as its list says. */}
+        {grants
+          .filter((g) => g.note)
+          .map((g) => (
+            <p key={g.id} className="grant-note">
+              {g.grant}, {academicYear(g)}: {g.note![0].toUpperCase() + g.note!.slice(1)}
+            </p>
+          ))}
         {apart && <Links links={winners} />}
         {shown.map(({ section, heading, who }) => (
           <Abstract
@@ -2424,7 +2473,7 @@ function Result({
   )
 }
 
-// A fellowship's academic year, as "2019–20".
+// A fellowship's or AY URG grant's academic year, as "2019–20".
 const academicYear = (r: ProjectRecord) => r.academic_year!.replace('-', '–')
 
 // The rows a result shows of a project's fellowships before "Show earlier years".

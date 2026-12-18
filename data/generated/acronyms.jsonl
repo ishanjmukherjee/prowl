@@ -4,6 +4,7 @@
 {"id": "2sls", "spelling": "2SLS", "expansion": "two-stage least squares", "proposed": ["two-stage least squares"], "reason": "standard econometrics term"}
 {"id": "3dap", "spelling": "3DAP", "expansion": "three-dimensional atom probe", "proposed": ["three-dimensional atom probe"], "reason": "no rival in use"}
 {"id": "3sls", "spelling": "3SLS", "expansion": "three-stage least squares", "proposed": ["three-stage least squares"], "reason": "standard econometrics term"}
+{"id": "5-hmf", "spelling": "5-HMF", "expansion": "5-hydroxymethylfurfural", "proposed": ["5-hydroxymethylfurfural"], "reason": "specific chemical compound with digit, no rival"}
 {"id": "5-ht", "spelling": "5-HT", "expansion": "5-hydroxytryptamine (serotonin)", "proposed": ["5-hydroxytryptamine (serotonin)"], "reason": "hardly anything else"}
 {"id": "5-httlpr", "spelling": "5-HTTLPR", "expansion": "serotonin-transporter-linked polymorphic region", "proposed": ["serotonin-transporter-linked polymorphic region"], "reason": "gene region name"}
 {"id": "5-lox", "spelling": "5-LOX", "expansion": "5-lipoxygenase", "proposed": ["5-lipoxygenase"], "reason": "enzyme name"}
@@ -248,6 +249,7 @@
 {"id": "cfd", "spelling": "CFD", "expansion": "computational fluid dynamics", "proposed": ["computational fluid dynamics"], "reason": "the dominant meaning"}
 {"id": "cfe", "spelling": "CFE", "expansion": "cell-free expression", "proposed": ["cell-free expression"], "reason": "no rival in use"}
 {"id": "cfps", "spelling": "CFPS", "expansion": "cell-free protein synthesis", "proposed": ["cell-free protein synthesis"], "reason": "no rival in use"}
+{"id": "cfrp", "spelling": "CFRP", "expansion": "carbon fiber reinforced polymer", "proposed": ["carbon fiber reinforced polymer"], "reason": "standard materials science acronym, no rival"}
 {"id": "cftc", "spelling": "CFTC", "expansion": "Commodity Futures Trading Commission", "proposed": ["Commodity Futures Trading Commission"], "reason": "named organization"}
 {"id": "cftr", "spelling": "CFTR", "expansion": "cystic fibrosis transmembrane conductance regulator", "proposed": ["cystic fibrosis transmembrane conductance regulator"], "reason": "gene name"}
 {"id": "cgas", "spelling": "cGAS", "expansion": "cyclic GMP-AMP synthase", "proposed": ["cyclic GMP-AMP synthase"], "reason": "gene name"}
@@ -1235,6 +1237,7 @@
 {"id": "nmdar", "spelling": "NMDAR", "expansion": "N-methyl-D-aspartate receptor", "proposed": ["N-methyl-D-aspartate receptor", "NMDA receptor"], "reason": "receptor name"}
 {"id": "nmds", "spelling": "NMDS", "expansion": "nonmetric multidimensional scaling", "proposed": ["nonmetric multidimensional scaling"], "reason": "no rival in use"}
 {"id": "nmr", "spelling": "NMR", "expansion": "nuclear magnetic resonance", "proposed": ["nuclear magnetic resonance"], "reason": "the dominant meaning"}
+{"id": "nnlo", "spelling": "NNLO", "expansion": "Next-to-Next-to-Leading Order", "proposed": ["Next-to-Next-to-Leading Order"], "reason": "standard particle physics term, no rival in use"}
 {"id": "nnos", "spelling": "nNOS", "expansion": "neuronal nitric oxide synthase", "proposed": ["neuronal nitric oxide synthase"], "reason": "enzyme name"}
 {"id": "noaa", "spelling": "NOAA", "expansion": "National Oceanic and Atmospheric Administration", "proposed": ["National Oceanic and Atmospheric Administration"], "reason": "organization, no rival"}
 {"id": "nos", "spelling": "NOS", "expansion": null, "proposed": ["nitric oxide synthase"], "reason": "also not otherwise specified, nitrous oxide, Spanish word"}
@@ -1278,6 +1281,7 @@
 {"id": "nypd", "spelling": "NYPD", "expansion": "New York City Police Department", "proposed": ["New York City Police Department"], "reason": "the dominant meaning"}
 {"id": "nyse", "spelling": "NYSE", "expansion": "New York Stock Exchange", "proposed": ["New York Stock Exchange"], "reason": "the dominant meaning"}
 {"id": "nyserda", "spelling": "NYSERDA", "expansion": "New York State Energy Research and Development Authority", "proposed": ["New York State Energy Research and Development Authority"], "reason": "organization, no rival"}
+{"id": "oae", "spelling": "OAE", "expansion": null, "proposed": ["otoacoustic emission"], "reason": "also ocean anoxic event in earth sciences"}
 {"id": "oae2", "spelling": "OAE2", "expansion": "Oceanic Anoxic Event 2", "proposed": ["Ocean Anoxic Event 2", "Oceanic Anoxic Event 2"], "reason": "named event"}
 {"id": "oarsi", "spelling": "OARSI", "expansion": "Osteoarthritis Research Society International", "proposed": ["Osteoarthritis Research Society International"], "reason": "organization, no rival"}
 {"id": "oas", "spelling": "OAS", "expansion": "Organization of American States", "proposed": ["Organization of American States"], "reason": "the dominant meaning"}
@@ -1295,6 +1299,7 @@
 {"id": "oecd", "spelling": "OECD", "expansion": "Organisation for Economic Co-operation and Development", "proposed": ["Organisation for Economic Co-operation and Development"], "reason": "organization, no rival"}
 {"id": "oect", "spelling": "OECT", "expansion": "organic electrochemical transistor", "proposed": ["organic electrochemical transistor"], "reason": "no rival in use"}
 {"id": "ofet", "spelling": "OFET", "expansion": "organic field-effect transistor", "proposed": ["organic field-effect transistor"], "reason": "no rival in use"}
+{"id": "ohada", "spelling": "OHADA", "expansion": "Organization for the Harmonization of Business Law in Africa", "proposed": ["Organization for the Harmonization of Business Law in Africa"], "reason": "named international organization, no rival"}
 {"id": "oih", "spelling": "OIH", "expansion": "opioid-induced hyperalgesia", "proposed": ["opioid-induced hyperalgesia"], "reason": "no rival in use"}
 {"id": "oled", "spelling": "OLED", "expansion": "organic light-emitting diode", "proposed": ["organic light-emitting diode"], "reason": "the dominant meaning"}
 {"id": "ols", "spelling": "OLS", "expansion": "ordinary least squares", "proposed": ["ordinary least squares"], "reason": "the dominant meaning"}
@@ -1333,6 +1338,7 @@
 {"id": "paracest", "spelling": "PARACEST", "expansion": "paramagnetic chemical exchange saturation transfer", "proposed": ["paramagnetic chemical exchange saturation transfer"], "reason": "no rival in use"}
 {"id": "parp", "spelling": "PARP", "expansion": "poly(ADP-ribose) polymerase", "proposed": ["poly(ADP-ribose) polymerase"], "reason": "enzyme name"}
 {"id": "pase", "spelling": "PASE", "expansion": "Physical Activity Scale for the Elderly", "proposed": ["Physical Activity Scale for the Elderly"], "reason": "named instrument"}
+{"id": "pask", "spelling": "PASK", "expansion": "PAS domain-containing serine/threonine-protein kinase", "proposed": ["PAS domain-containing serine/threonine-protein kinase"], "reason": "gene and protein name, no rival in use"}
 {"id": "paspa", "spelling": "PASPA", "expansion": "Professional and Amateur Sports Protection Act", "proposed": ["Professional and Amateur Sports Protection Act"], "reason": "no rival in use"}
 {"id": "pbaf", "spelling": "PBAF", "expansion": "polybromo-associated BAF complex", "proposed": ["polybromo-associated BAF complex"], "reason": "complex name"}
 {"id": "pbfi", "spelling": "PBFI", "expansion": "potassium-binding benzofuran isophthalate", "proposed": ["potassium-binding benzofuran isophthalate"], "reason": "named dye, no rival"}
@@ -1361,6 +1367,7 @@
 {"id": "pea", "spelling": "PEA", "expansion": null, "proposed": ["poly(ethyl acrylate)"], "reason": "also the word pea"}
 {"id": "pead", "spelling": "PEAD", "expansion": "post-earnings-announcement drift", "proposed": ["post-earnings announcement drift", "post-earnings-announcement drift"], "reason": "no rival in use"}
 {"id": "pecam", "spelling": "PECAM", "expansion": "platelet endothelial cell adhesion molecule", "proposed": ["platelet endothelial cell adhesion molecule"], "reason": "gene name"}
+{"id": "pecvd", "spelling": "PECVD", "expansion": "plasma-enhanced chemical vapor deposition", "proposed": ["plasma-enhanced chemical vapor deposition"], "reason": "standard deposition technique, no rival"}
 {"id": "pedot", "spelling": "PEDOT", "expansion": "poly(3,4-ethylenedioxythiophene)", "proposed": ["poly(3,4-ethylenedioxythiophene)"], "reason": "polymer name, no rival"}
 {"id": "pedot:pss", "spelling": "PEDOT:PSS", "expansion": "poly(3,4-ethylenedioxythiophene) polystyrene sulfonate", "proposed": ["poly(3,4-ethylenedioxythiophene) polystyrene sulfonate"], "reason": "polymer name, no rival"}
 {"id": "peg", "spelling": "PEG", "expansion": null, "proposed": ["poly(ethylene glycol)", "polyethylene glycol"], "reason": "also the word peg, as in a currency peg"}
@@ -1455,7 +1462,7 @@
 {"id": "qbr", "spelling": "QBR", "expansion": "quarterback rating", "proposed": ["quarterback rating"], "reason": "no rival in use"}
 {"id": "qca", "spelling": "QCA", "expansion": "qualitative comparative analysis", "proposed": ["Qualitative Comparative Analysis", "qualitative comparative analysis"], "reason": "the dominant meaning"}
 {"id": "qcbv", "spelling": "qCBV", "expansion": "quantitative cerebral blood volume", "proposed": ["quantitative cerebral blood volume"], "reason": "no rival in use"}
-{"id": "qcd", "spelling": "QCD", "expansion": "quantum chromodynamics", "proposed": ["quantum chromodynamics"], "reason": "the dominant meaning"}
+{"id": "qcd", "spelling": "QCD", "expansion": "quantum chromodynamics", "proposed": ["Quantum Chromodynamics", "quantum chromodynamics"], "reason": "the dominant meaning in physics, no rival"}
 {"id": "qcl", "spelling": "QCL", "expansion": "quantum cascade laser", "proposed": ["quantum cascade laser"], "reason": "the dominant meaning"}
 {"id": "qcls", "spelling": "QCLs", "expansion": "quantum cascade lasers", "proposed": ["quantum cascade lasers"], "reason": "the dominant meaning"}
 {"id": "qcm", "spelling": "QCM", "expansion": "quartz crystal microbalance", "proposed": ["quartz crystal microbalance"], "reason": "no rival in use"}
@@ -1599,6 +1606,7 @@
 {"id": "sfpd", "spelling": "SFPD", "expansion": "San Francisco Police Department", "proposed": ["San Francisco Police Department"], "reason": "the dominant meaning"}
 {"id": "sgm", "spelling": "SGM", "expansion": "sexual and gender minority", "proposed": ["sexual and gender minority"], "reason": "the dominant meaning"}
 {"id": "sgx", "spelling": "SGX", "expansion": "Singapore Exchange", "proposed": ["Singapore Exchange"], "reason": "no rival in use"}
+{"id": "sh2", "spelling": "SH2", "expansion": "Src homology 2", "proposed": ["Src homology 2"], "reason": "standard protein domain name with digit, no rival"}
 {"id": "shap", "spelling": "SHAP", "expansion": "SHapley Additive exPlanations", "proposed": ["SHapley Additive exPlanations"], "reason": "the dominant meaning"}
 {"id": "shfe", "spelling": "SHFE", "expansion": "Shanghai Futures Exchange", "proposed": ["Shanghai Futures Exchange"], "reason": "no rival in use"}
 {"id": "shg", "spelling": "SHG", "expansion": null, "proposed": ["second harmonic generation"], "reason": "also self-help groups, used on site"}
@@ -1641,6 +1649,7 @@
 {"id": "sncc", "spelling": "SNCC", "expansion": "Student Nonviolent Coordinating Committee", "proposed": ["Student Nonviolent Coordinating Committee"], "reason": "named organization"}
 {"id": "snf", "spelling": "SNF", "expansion": null, "proposed": ["skilled nursing facility"], "reason": "also the SWI/SNF complex"}
 {"id": "snp", "spelling": "SNP", "expansion": "single-nucleotide polymorphism", "proposed": ["single nucleotide polymorphism", "single-nucleotide polymorphism"], "reason": "the dominant meaning"}
+{"id": "snr", "spelling": "SNR", "expansion": null, "proposed": ["signal-to-noise ratio"], "reason": "also supernova remnant in astrophysics and substantia nigra pars reticulata"}
 {"id": "soa", "spelling": "SOA", "expansion": null, "proposed": ["secondary organic aerosol"], "reason": "also stimulus onset asynchrony"}
 {"id": "soc", "spelling": "SOC", "expansion": null, "proposed": ["Standard Occupational Classification"], "reason": "also sociology, standards of care"}
 {"id": "socs1", "spelling": "SOCS1", "expansion": "suppressor of cytokine signaling 1", "proposed": ["suppressor of cytokine signaling 1"], "reason": "gene name"}
@@ -1907,6 +1916,7 @@
 {"id": "weis", "spelling": "WEIS", "expansion": "World Events Interaction Survey", "proposed": ["World Events Interaction Survey"], "reason": "named dataset; rare surname"}
 {"id": "wfh", "spelling": "WFH", "expansion": "work from home", "proposed": ["work from home"], "reason": "the dominant meaning"}
 {"id": "wgan", "spelling": "WGAN", "expansion": "Wasserstein generative adversarial network", "proposed": ["Wasserstein generative adversarial network"], "reason": "the dominant meaning"}
+{"id": "wgm", "spelling": "WGM", "expansion": "whispering gallery mode", "proposed": ["whispering gallery mode"], "reason": "standard optics term, no major rival in use"}
 {"id": "wgs", "spelling": "WGS", "expansion": "whole-genome sequencing", "proposed": ["whole-genome sequencing"], "reason": "the dominant meaning"}
 {"id": "who", "spelling": "WHO", "expansion": null, "proposed": ["World Health Organization"], "reason": "an ordinary word"}
 {"id": "wic", "spelling": "WIC", "expansion": "Special Supplemental Nutrition Program for Women, Infants, and Children", "proposed": ["Special Supplemental Nutrition Program for Women, Infants, and Children", "Women, Infants, and Children nutrition program"], "reason": "the dominant meaning"}
