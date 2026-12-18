@@ -138,6 +138,7 @@ const PROJECTS = Number(document.querySelector<HTMLMetaElement>('meta[name="proj
 const PROMPTS = [
   'how to build a moon colony', // a playful hook; ambitious, plain-language queries work
   'creative writing project for classics majors', // humanities right away; project-style
+  '"neural network" audio', // quotes keep the phrase whole: unquoted, studies of hearing in the brain crowd the neural network audio classifier
   'dravet syndrome', // a specific medical term
   'chad mirkin lab', // searching by person or lab
   'research interviewing doctors', // describes a method, not a topic
