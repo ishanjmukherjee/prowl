@@ -3,6 +3,8 @@
 # everything those lists do. The API is open, so that an agent can search
 # for whoever sent it: /llms.txt says how.
 User-agent: *
+# Prowl may be indexed, used to answer questions, and used to train models.
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Disallow: /?
 
 Sitemap: https://prowl.nu/sitemap.xml

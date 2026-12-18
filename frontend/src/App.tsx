@@ -543,7 +543,10 @@ function Wordmark() {
 function Footer() {
   return (
     <footer className="credit">
-      Built by <a href="https://ishanjmukherjee.github.io/">Ishan Mukherjee</a>
+      Built by{' '}
+      <a href="https://ishanjmukherjee.github.io/" target="_blank" rel="noopener">
+        Ishan Mukherjee
+      </a>
     </footer>
   )
 }
