@@ -39,9 +39,10 @@
   password is the FEEDBACK_KEY environment variable, under any username, and
   answer 404 where it is not set, so nothing is served without one.
 - GET /analytics serves a page of how the site is used (analytics.html), and
-  GET /analytics/summary?range=day|week|month|all&internal=1 the numbers it
-  shows (see analytics.summarize), under the same password. internal=1
-  counts the site's own testing too.
+  GET /analytics/summary?range=day|week|month|all&internal=1&page=N the
+  numbers it shows (see analytics.summarize), under the same password.
+  internal=1 counts the site's own testing too; page picks which
+  analytics.PAGE of visits are replayed, newest first.
 - GET /p/NUMBER serves the frontend's page with the project's title, a
   description, its canonical address and the site's card in its head, for
   link previews and search engines, and the project written out in its body for readers that
@@ -330,10 +331,12 @@ def analytics_page(request: Request) -> Response:
 
 
 @app.get("/analytics/summary")
-def analytics_summary(request: Request, span: Annotated[Literal["day", "week", "month", "all"], Query(alias="range")] = "week", internal: bool = False) -> Response:
+def analytics_summary(
+    request: Request, span: Annotated[Literal["day", "week", "month", "all"], Query(alias="range")] = "week", internal: bool = False, page: Annotated[int, Query(ge=1)] = 1
+) -> Response:
     if refused := refusal(request):
         return refused
-    counted = analytics.summary(span, internal, named)
+    counted = analytics.summary(span, internal, named, page)
     if counted is None:
         return Response(status_code=503, headers=PRIVATE)
     return JSONResponse(counted, headers=PRIVATE)

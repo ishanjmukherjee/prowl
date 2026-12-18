@@ -267,6 +267,30 @@
       .visit q {
         font-weight: 600;
       }
+      .pager {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 12px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .pager[hidden] {
+        display: none;
+      }
+      .pager button {
+        font: inherit;
+        padding: 4px 12px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: none;
+        color: var(--text);
+        cursor: pointer;
+      }
+      .pager button:disabled {
+        color: var(--muted);
+        cursor: default;
+      }
     </style>
   </head>
   <body>
@@ -301,7 +325,16 @@
         <section><h2>Sources people left for</h2><div id="left"></div></section>
       </div>
       <section><h2>The feedback question</h2><div id="ask"></div></section>
-      <section><h2>Recent visits</h2><div id="recent"></div></section>
+      <section id="replays">
+        <h2>Visits</h2>
+        <p class="hint" id="replays-hint"></p>
+        <div id="recent"></div>
+        <div class="pager" id="pager" hidden>
+          <button type="button" id="newer">Newer</button>
+          <span id="page-of"></span>
+          <button type="button" id="older">Older</button>
+        </div>
+      </section>
       <p class="hint">
         Only visits that did something are counted: typed a search, changed a filter, clicked, or saw the feedback question. A search is not logged at all when its browser's User-Agent is
         empty or contains bot, crawl, spider, slurp, preview, facebookexternalhit, curl, wget, python, httpx or headless.
@@ -316,6 +349,7 @@
       const $ = (id) => document.getElementById(id)
 
       let range = 'week'
+      let page = 1 // which page of visits is replayed, newest first
       let got = null
       let read = null // when the numbers were last read
       let failed = false
@@ -390,9 +424,21 @@
         return a
       }
 
-      function line(t) {
+      function years(from, to) {
+        if (from != null && from === to) return String(from)
+        if (from != null && to != null) return `${from}–${to}`
+        return from != null ? `from ${from}` : to != null ? `to ${to}` : null
+      }
+
+      function line(t, i) {
         const li = el('li')
-        if (t.kind === 'search') {
+        if (t.kind === 'project') {
+          li.append(i ? 'Opened the page of ' : 'Arrived at the page of ', project(t.project))
+        } else if (t.kind === 'browse') {
+          const chosen = [t.sources.map((s) => SOURCES[s] || s).join(', '), t.disciplines.join(', '), years(t.from, t.to)].filter(Boolean)
+          if (!chosen.length) li.append(i ? 'Went back to the home page' : 'Arrived at the home page')
+          else li.append(`Browsed ${chosen.join(' · ')}`, t.total == null ? '' : `: ${plural(t.total, 'result', 'results')}`)
+        } else if (t.kind === 'search') {
           li.append('Searched ', el('q', null, t.q), t.total == null ? '' : `: ${plural(t.total, 'result', 'results')}`)
         } else if (t.kind === 'click') {
           li.append(t.link && t.link !== 'page' ? `Left for ${SOURCES[t.link] || t.link} from ` : 'Opened ', project(t.project), t.rank ? ` (result ${t.rank})` : '')
@@ -480,7 +526,12 @@
             $('ask').replaceChildren(facts)
           }
 
-          if (!got.recent.length) $('recent').replaceChildren(el('p', 'none', 'No visits searched in this period.'))
+          $('replays-hint').textContent = got.visits ? `${plural(got.visits, 'visit', 'visits')}, the latest first.` : ''
+          $('pager').hidden = got.pages < 2
+          $('page-of').textContent = `Page ${got.page} of ${got.pages}`
+          $('newer').disabled = got.page <= 1
+          $('older').disabled = got.page >= got.pages
+          if (!got.recent.length) $('recent').replaceChildren(el('p', 'none', 'No visits did anything in this period.'))
           else
             $('recent').replaceChildren(
               ...got.recent.map((v) => {
@@ -504,11 +555,12 @@
         if (document.hidden) return
         const mine = ++asking
         try {
-          const answer = await fetch(`/analytics/summary?range=${range}${$('internal').checked ? '&internal=1' : ''}`, { cache: 'no-store' })
+          const answer = await fetch(`/analytics/summary?range=${range}&page=${page}${$('internal').checked ? '&internal=1' : ''}`, { cache: 'no-store' })
           if (!answer.ok) throw new Error(String(answer.status))
           const body = await answer.json()
           if (mine !== asking) return
           got = body
+          page = body.page
           read = new Date()
           failed = false
         } catch {
@@ -522,10 +574,23 @@
         const chosen = e.target.dataset.range
         if (!chosen) return
         range = chosen
+        page = 1
         draw()
         load()
       })
-      $('internal').addEventListener('change', load)
+      $('internal').addEventListener('change', () => {
+        page = 1
+        load()
+      })
+
+      // Turning a page shows the new one from its top once it arrives.
+      async function turn(by) {
+        page = Math.max(1, (got ? got.page : page) + by)
+        await load()
+        $('replays').scrollIntoView({ block: 'start' })
+      }
+      $('newer').addEventListener('click', () => turn(-1))
+      $('older').addEventListener('click', () => turn(1))
 
       const tip = $('tip')
       $('plot').addEventListener('mousemove', (e) => {

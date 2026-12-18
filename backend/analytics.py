@@ -32,6 +32,10 @@ What is counted, and the numbers that decide it:
 - The feedback question was answered when a response came from the visit
   after it was shown, closed when the visitor dismissed it without one, and
   left alone otherwise.
+- Every visit counted is replayed, newest first, PAGE to a page: its
+  settled searches, what it browsed with an empty query (each change of
+  filters once), the project pages it opened, what it did with results, and
+  the feedback question and its answers, at most STORY of them.
 - Days are those of ZONE, the university's.
 """
 
@@ -43,14 +47,16 @@ from zoneinfo import ZoneInfo
 
 import feedback
 import querylog
+from pipeline.disciplines import DISCIPLINES
 
 PAUSE = 2.0  # seconds; the gaps between a visit's typed searches thin out by 1.5
 LIST = 20  # the rows of each list
 UNCLICKED = 3
-RECENT = 50  # the visits listed one by one
+PAGE = 50  # the visits replayed on one page
 STORY = 40  # the most that is told of one of them
 RANGES = {"day": 1, "week": 7, "month": 30, "all": None}  # days back
 ZONE = ZoneInfo("America/Chicago")
+NAMES = {id: name for id, name, _ in DISCIPLINES}
 BANDS = (("Result 1", 1, 1), ("Results 2 to 3", 2, 3), ("Results 4 to 10", 4, 10), ("Beyond 10", 11, None))
 
 # What marks a visit as one that did something. The index holds only these
@@ -98,15 +104,42 @@ def same(q) -> str:
     return " ".join(q.lower().split()) if isinstance(q, str) else ""
 
 
+def seen(events: list[dict]) -> list[dict]:
+    """The searches of one visit, from its events in order, whose results
+    were on screen (see querylog), and its last search."""
+    searches = [e for e in events if e["kind"] == "search"]
+    on_screen = {e["data"].get("shown") for e in searches} | {e["data"].get("seq") for e in events if e["kind"] != "search"}
+    return [e for i, e in enumerate(searches) if e["data"].get("seq") is None or e["data"]["seq"] in on_screen or i == len(searches) - 1]
+
+
+def filters(e: dict) -> tuple:
+    """A search's filters: its sources, disciplines and years."""
+    source = e["data"].get("source")
+    sources = tuple(source) if isinstance(source, list) else (source,) if source else ()
+    return sources, tuple(e["data"].get("discipline") or ()), e["data"].get("from"), e["data"].get("to")
+
+
+def browsed(events: list[dict]) -> list[dict]:
+    """What one visit browsed with an empty query, from its events in order:
+    its searches seen without a query, told once for each change of filters."""
+    out, last = [], None
+    for e in seen(events):
+        if same(e["data"].get("q")):
+            last = None
+            continue
+        if filters(e) != last:
+            last = filters(e)
+            sources, disciplines, start, end = last
+            out.append({"at": e["at"], "kind": "browse", "sources": list(sources), "disciplines": [NAMES.get(d, d) for d in disciplines], "from": start, "to": end, "total": e["data"].get("total")})
+    return out
+
+
 def settled(events: list[dict]) -> list[dict]:
     """The searches one visit settled on, in order, from its events in
     order: each {q, key, total, at, clicks}, clicks being the ranks of the
     results whose links the visitor followed (None for one not reported)."""
-    searches = [e for e in events if e["kind"] == "search"]
-    on_screen = {e["data"].get("shown") for e in searches} | {e["data"].get("seq") for e in events if e["kind"] != "search"}
-    seen = [e for i, e in enumerate(searches) if e["data"].get("seq") is None or e["data"]["seq"] in on_screen or i == len(searches) - 1]
     runs: list[list[dict]] = []
-    for e in seen:
+    for e in seen(events):
         if runs and same(runs[-1][-1]["data"].get("q")) == same(e["data"].get("q")):
             runs[-1].append(e)
         else:
@@ -139,9 +172,10 @@ def share(part: int, whole: int) -> float | None:
     return part / whole if whole else None
 
 
-def summarize(events: list[dict], responses: list[dict], since: datetime | None, now: datetime, internal: bool, named) -> dict:
-    """What the page shows, from what read returns. named gives a project's
-    {title, number} from the id an event names it by, or None."""
+def summarize(events: list[dict], responses: list[dict], since: datetime | None, now: datetime, internal: bool, named, page: int = 1) -> dict:
+    """What the page shows, from what read returns, with the page-th PAGE of
+    visits replayed. named gives a project's {title, number} from the id an
+    event names it by, or None."""
     by_visit = defaultdict(list)
     for e in events:
         by_visit[e["visit"]].append(e)
@@ -219,17 +253,24 @@ def summarize(events: list[dict], responses: list[dict], since: datetime | None,
         return {"shown": len(of), "answered": count["answered"], "closed": count["closed"], "alone": count["alone"]}
 
     def story(v: dict) -> list[dict]:
-        told = [{"at": s["at"], "kind": "search", "q": s["q"], "total": s["total"]} for s in v["searches"]]
+        told = [{"at": s["at"], "kind": "search", "q": s["q"], "total": s["total"]} for s in v["searches"]] + browsed(v["events"])
         for e in v["events"]:
-            if e["kind"] in querylog.KINDS:
+            if e["kind"] == "project":
+                told.append({"at": e["at"], "kind": "project", "project": named(e["data"].get("project"))})
+            elif e["kind"] in querylog.KINDS:
                 told.append({"at": e["at"], "kind": e["kind"], "project": named(e["data"].get("project")), "rank": e["data"].get("rank") if e["data"].get("on") == "search" else None, "link": e["data"].get("link")})
             elif e["kind"] in querylog.ASKS:
                 told.append({"at": e["at"], "kind": e["kind"]})
         told += [{"at": r["created"], "kind": "answer", "found": r["found"], "response": r["id"]} for r in answers[v["id"]]]
         told.sort(key=lambda t: t["at"])
+        # A page opened by clicking a result is told by the click.
+        told = [t for i, t in enumerate(told) if not (t["kind"] == "project" and i and told[i - 1]["kind"] == "click" and told[i - 1]["link"] == "page" and told[i - 1]["project"] == t["project"])]
         return [t | {"at": t["at"].isoformat()} for t in told[:STORY]]
 
-    recent = sorted((v for v in visits if v["searches"]), key=lambda v: v["events"][-1]["at"], reverse=True)[:RECENT]
+    replayed = sorted(visits, key=lambda v: v["events"][-1]["at"], reverse=True)
+    pages = max(1, -(-len(replayed) // PAGE))
+    page = min(max(page, 1), pages)
+    recent = replayed[(page - 1) * PAGE : page * PAGE]
     return {
         "visits": len(visits),
         "searches": len(searches),
@@ -251,14 +292,17 @@ def summarize(events: list[dict], responses: list[dict], since: datetime | None,
             "found": dict(Counter(a["found"] or "unsaid" for a in asked if a["outcome"] == "answered")),
         },
         "recent": [{"at": v["events"][-1]["at"].isoformat(), "device": v["device"], "internal": any(e["internal"] for e in v["events"]), "story": story(v)} for v in recent],
+        "page": page,
+        "pages": pages,
         "unclicked_visits": UNCLICKED,
     }
 
 
-def summary(span: str, internal: bool, named) -> dict | None:
-    """The page's numbers for one of RANGES; None when the log could not be read."""
+def summary(span: str, internal: bool, named, page: int = 1) -> dict | None:
+    """The page's numbers for one of RANGES, with the page-th PAGE of visits
+    replayed; None when the log could not be read."""
     now = datetime.now(UTC)
     days = RANGES[span]
     since = now - timedelta(days=days) if days is not None else None
     got = read(os.environ.get("DATABASE_URL"), since)
-    return None if got is None else summarize(*got, since, now, internal, named)
+    return None if got is None else summarize(*got, since, now, internal, named, page)
