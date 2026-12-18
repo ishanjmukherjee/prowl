@@ -55,15 +55,17 @@ Searches, project pages loaded, and clicks, opened abstracts and shares go to th
 Readings that need judgment (whether two records are one project, a project's card, its disciplines, an acronym's expansion) are written by agents under the briefs in `prompts/`, and merged by the scripts that batch them.
 
 - `backend/pipeline/agy.py` runs a brief over batches with headless Antigravity CLI agents. It runs on the exe.dev VM `fire-lightrail`, which is signed in to agy; agy there reads its saved sign-in only inside an SSH session, so a shell from exe.dev's exec is refused as signed out unless `SSH_CONNECTION` is set, which the script does.
+- `backend/pipeline/claude_code.py` calls headless Claude Code, which is signed in on the same VM to a Claude subscription, and returns what an agy call does, so its runs go in the same ledger. The ranking eval's screen and first judge use it (`docs/eval.md`).
 - Gemini 4 Neon at medium effort is the default. Medium and high were compared on the AY URG links and cards in December 2026: they agreed on nearly every link verdict, every link high made medium made too, and medium's cards were as good and tighter, in about half the time.
 - Before a brief is run over everything, run it on a handpicked batch and read what comes back; fix the brief where the answers expose a real flaw.
 - `data/provenance.jsonl` records who wrote what from the AY URG work on: every agent call, which run's answers were kept when two read the same ids, and what was set by hand. Readings made before it began are not in it.
-- `uv run python -m pipeline.agy report` sums tokens and list-price dollars, and estimates what agy's limits hold from the quota readings taken around each run. Over the AY URG work, at third-party list prices for Neon ($3 and $15 a million tokens in and out), that was about $32 a five-hour window and $110 to $130 a week. The readings are whole percents, and any other use of the account at the time counts as the runs'.
+- `uv run python -m pipeline.agy report` sums tokens and list-price dollars, and estimates what agy's and Claude Code's limits hold from the quota readings taken around each run. Over the AY URG work, at third-party list prices for Neon ($3 and $15 a million tokens in and out), that was about $32 a five-hour window and $110 to $130 a week. The readings are whole percents, and any other use of the account at the time counts as the runs'.
 
 ## More
 
 - `docs/sources.md`: what each source holds, what was looked for and isn't there, and the judgments made in reading it.
 - `docs/search.md`: the decisions behind query reading, names, acronyms, disciplines and filters.
+- `docs/eval.md`: the decisions behind how ranking is measured, and what the measure has not been checked against.
 - `docs/frontend.md`: the decisions behind how results and controls look and behave.
 - `docs/leads.md`: sources not yet indexed, and where to look for what the indexed ones lack.
 - `ROADMAP.md`: what is planned.
