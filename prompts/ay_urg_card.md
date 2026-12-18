@@ -37,6 +37,8 @@ A project is one or more Academic Year Undergraduate Research Grants (AY URGs) t
   - a researcher's technical phrasing
   - an adjacent field that would find it relevant
 
+  Leave out what would fit almost any project here: "undergraduate research", the grant program, the conference a travel grant went to, a department's advising.
+
   Write as many as the project supports. Usually that's somewhere around 5 to 12; fewer for a project with little to go on, more for a rich one. Skip near-duplicates.
 - `acronyms`: acronym-expansion pairs. Search can use these site-wide: an acronym a card defines becomes a candidate for expanding in every query that contains that word, and each candidate is then judged once for the whole site. So include an acronym only when all of these hold:
   - It's in standard use in its field (TLR4, fMRI, PTSD, NGO, CRISPR), not coined by one abstract for itself ("antibiotic resistance (AR)").
@@ -50,6 +52,7 @@ A project is one or more Academic Year Undergraduate Research Grants (AY URGs) t
 ## Lab context and allusions
 
 - Using the advisor's known research is welcome, and not only in the gloss. If a lab is known for a model, method or system, and the title fits it, the concepts and queries can name it too. Use this when the lab's work makes the reading likely, not merely possible.
+- The gloss may name the advisor or lab, but leave people's names out of `concepts` and `queries`: search already finds a project by every name on it, and a name in a query is no topic to match.
 - When no record names an advisor, don't guess who supervised it: name no professor or lab in the card. Which faculty member advised a project is a fact, and a guessed one sends searches for that person's lab to projects that may not be theirs.
 - A title that strongly evokes a recognizable work, figure, myth or idiom is enough to go on, even with nothing else.
 

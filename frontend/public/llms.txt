@@ -15,7 +15,7 @@ All parameters are optional. With no `q` it lists every project, most recent fir
 - `q`: what to look for, in plain words, up to 2,000 characters. A topic (`coral reef bleaching`), a method (`difference in differences`), a field, or a person's name (a student or an advisor). The search is by meaning as well as by word, so describe the interest rather than guessing keywords.
 
   To search by keyword instead, put a word or phrase in double quotes (`"CRISPR"`, `"spectral geometry"`). Only projects that contain it exactly are kept, ignoring case, as a whole word, in the title, a person's name, an advisor or an abstract; the full text of papers is not searched. Several quoted phrases must all appear, and the words outside quotes still rank what is kept: `"zebrafish" heart regeneration`. A quote left unclosed is ignored.
-- `source`: keep projects that have a record of this kind. One of `surg` (research grants), `expo` (posters), `theses` (honors theses), `nurj` (journal papers), `leopold` (fellowships on a faculty member's project). Repeat it to allow several.
+- `source`: keep projects that have a record of this kind. One of `surg` (research grants: SURG and academic-year URGs), `expo` (posters), `theses` (honors theses), `nurj` (journal papers), `leopold` (fellowships on a faculty member's project). Repeat it to allow several.
 - `from`, `to`: the earliest and latest year, such as `from=2018&to=2024`.
 - `discipline`: keep projects filed under this discipline. Repeat it to allow several. The ids are listed below.
 - `area`: any discipline of an area, as one choice. Repeat it to allow several.

@@ -226,7 +226,7 @@ def home(projects: list[dict]) -> str:
     years = [r["year"] for p in projects for r in p["records"] if r.get("year")]
     desc = escape(
         f"Search {len(projects):,} Northwestern undergraduate research projects from {min(years)} to {max(years)}: "
-        "SURG grants, Expo posters, honors theses and NURJ papers, by topic, method, field or person."
+        "SURG and academic-year grants, Expo posters, honors theses, NURJ papers and Leopold fellowships, by topic, method, field or person."
     )
     return (
         f'<meta name="description" content="{desc}" />'

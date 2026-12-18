@@ -60,7 +60,7 @@ type Project = {
 type ExpoEntry = Listing & { year: number; source: string }
 // The source filters, as the row of them reads.
 const SOURCES = [
-  ['surg', 'SURG grants'],
+  ['surg', 'Grants'],
   ['expo', 'Expo projects'],
   ['theses', 'Theses'],
   ['nurj', 'NURJ papers'],
@@ -563,7 +563,7 @@ function Header({ lede }: { lede?: boolean }) {
                 as projects are added. */}
             {PROJECTS >= 100 && `${(Math.floor(PROJECTS / 100) * 100).toLocaleString('en-US')} `}
             Northwestern undergraduate research projects since {FIRST_YEAR}:{' '}
-            <a href="https://undergradresearch.northwestern.edu/funding/surg/">SURG</a> grants,{' '}
+            <a href="https://undergradresearch.northwestern.edu/funding/surg/">SURG</a> and academic-year grants,{' '}
             <a href="https://undergradresearch.northwestern.edu/share/expo/">Expo</a> projects, honors theses,{' '}
             <a href="https://thenurj.com/">NURJ</a> papers, and{' '}
             <a href="https://historicalstudies.northwestern.edu/fellowships/leopold-fellows/">Leopold</a> fellowships. Search
@@ -2095,8 +2095,8 @@ function Pager({
 // to just that already; on the search page a plain click changes the filters
 // in place, keeping the query and disciplines. The source is the filter the
 // tag's own source falls under: a Symposium tag filters to Expo projects, as
-// the source filter groups them. An AY URG tag falls under none, and is not
-// a link. A Leopold tag stands for all a project's fellowships, from year to
+// the source filter groups them, and an AY URG tag filters to grants, as a
+// SURG tag does. A Leopold tag stands for all a project's fellowships, from year to
 // last: it reads as the academic years they span ("Leopold 2014–27" for
 // 2014-15 to 2026-27) and filters to those years.
 function Tag({
@@ -2315,7 +2315,7 @@ function Result({
         <ShareButton project={project} place={place} />
         <div className="tags">
           {grants.map((g) => (
-            <Tag key={g.id} look="surg" source={g.source === 'surg' ? 'surg' : ''} year={g.year} name={SOURCE_NAMES[g.source]} />
+            <Tag key={g.id} look="surg" source="surg" year={g.year} name={SOURCE_NAMES[g.source]} />
           ))}
           {years.map((s) => (
             <Tag key={`${s.source} ${s.year}`} look="expo" source="expo" year={s.year} name={SOURCE_NAMES[s.source]} />

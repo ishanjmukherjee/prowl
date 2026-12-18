@@ -21,8 +21,8 @@ while a missing one costs little, since BM25 still matches the acronym as
 typed and the searcher can type the expansion.
 
 An empty query browses every project matching the filters in a fixed order.
-SURG (2007-2024) and the posters (2003-2026) cover different years, so a
-single newest-first list would open on two years of posters alone. Instead,
+Grants (SURG 2007-2024, AY URG 2006-2014) and the posters (2003-2026) cover
+different years, so a single newest-first list would open on two years of posters alone. Instead,
 grants (by latest grant year) and projects without a grant (by latest Expo
 or Symposium year, or for a thesis or paper alone its year) are each sorted newest first, shuffled within a year by a hash of the id, and
 merged in proportion to their sizes so both run out together. Filtered to one
@@ -133,7 +133,7 @@ stemmer = Stemmer.Stemmer("english")
 # The record sources each source filter keeps: Expo includes its predecessor,
 # the Undergraduate Research Symposium.
 TAGS = {"surg": "SURG", "ay_urg": "AY URG", "expo": "Expo", "symposium": "Symposium", "theses": "Thesis", "nurj": "NURJ", "leopold": "Leopold"}
-FILTERS = {"surg": ("surg",), "expo": ("expo", "symposium"), "theses": ("theses",), "nurj": ("nurj",), "leopold": ("leopold",)}
+FILTERS = {"surg": ("surg", "ay_urg"), "expo": ("expo", "symposium"), "theses": ("theses",), "nurj": ("nurj",), "leopold": ("leopold",)}
 
 
 def tokenize(texts: list[str]) -> list[list[str]]:
