@@ -13,6 +13,11 @@ index.html), so a visitor never sees it.
 A reader that asks for Markdown (Accept: text/markdown) is sent the same
 page as Markdown instead, made from the HTML so that the two say the same.
 
+The home page's head describes the site, as the project pages' heads
+describe a project, for search results and link previews (home); without
+it they had only the note for readers that run no scripts, which says the
+page is drawn by JavaScript.
+
 The sitemap lists the home page and every project's page, each under the
 number its own page goes by, so that a project reached by several numbers
 (a poster's listings each have one) is listed once.
@@ -199,6 +204,25 @@ def project_markdown(r: dict, similar: list[dict]) -> str:
     parser.feed(project(r, similar))
     parser.close()
     return parser.markdown() + f"\nThis project's page is {url(r['share'])}. To search Prowl, read {ORIGIN}/llms.txt.\n"
+
+
+def home(projects: list[dict]) -> str:
+    """The home page's description and Open Graph tags, with how many
+    projects the index holds and the years their records span."""
+    years = [r["year"] for p in projects for r in p["records"] if r.get("year")]
+    desc = escape(
+        f"Search {len(projects):,} Northwestern undergraduate research projects from {min(years)} to {max(years)}: "
+        "SURG grants, Expo posters, honors theses and NURJ papers, by topic, method, field or person."
+    )
+    return (
+        f'<meta name="description" content="{desc}" />'
+        '<meta property="og:title" content="Prowl" />'
+        f'<meta property="og:url" content="{ORIGIN}/" />'
+        f'<meta property="og:description" content="{desc}" />'
+        '<meta property="og:site_name" content="Prowl" />'
+        '<meta property="og:type" content="website" />'
+        '<meta name="twitter:card" content="summary" />'
+    )
 
 
 def sitemap(shares: list[int]) -> bytes:

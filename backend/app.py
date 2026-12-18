@@ -49,7 +49,8 @@
 - GET /sitemap.xml lists the home page and every project's page (see
   prerender.sitemap).
 - GET / serves the frontend's page with the number of projects in the index
-  in its head, which the page's opening sentence gives.
+  in its head, which the page's opening sentence gives, and a description of
+  the site for search results and link previews (see prerender.home).
 - GET / and GET /p/NUMBER answer a request that asks for Markdown before
   HTML (Accept: text/markdown), as an agent's fetch can: / with /llms.txt,
   and /p/NUMBER with the project as Markdown (see
@@ -122,6 +123,7 @@ async def lifespan(app: FastAPI):
     names = json.dumps({"names": index.people.completions}, separators=(",", ":")).encode()
     app.state.names = (names, gzip.compress(names))
     app.state.sitemap = prerender.sitemap([p["share"] for p in index.projects])
+    app.state.home = prerender.home(index.projects)
     app.state.log = querylog.QueryLog()
     app.state.feedback = feedback.Feedback()
     yield
@@ -404,7 +406,7 @@ if FRONTEND_DIR.exists():
     def search_page(request: Request) -> Response:
         if wants_markdown(request):
             return markdown(llms)
-        held = f'<meta name="projects" content="{len(app.state.index.projects)}" /><link rel="canonical" href="{prerender.ORIGIN}/" />'
+        held = f'<meta name="projects" content="{len(app.state.index.projects)}" /><link rel="canonical" href="{prerender.ORIGIN}/" />{app.state.home}'
         return HTMLResponse(page.replace("<title>", f"{held}<title>", 1), headers=VARY)
 
     # Agents also look for it here.
