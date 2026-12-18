@@ -354,6 +354,10 @@ def run(reader: Reader, jobs: int, work: list, one) -> int:
                 return one(item)
             except Halt as e:
                 return e
+            except Exception as e:
+                # One batch that can't be sent must not end the run for the rest.
+                print(f"a batch failed: {type(e).__name__}: {e}", flush=True)
+                return False
 
         with ThreadPoolExecutor(jobs) as pool:
             for done in pool.map(guarded, work):

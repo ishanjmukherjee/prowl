@@ -109,10 +109,11 @@ def env() -> dict:
 
 
 def call(prompt: str, schema: dict, model: str) -> dict:
-    """One agy call in an empty directory; its JSON output."""
+    """One agy call in an empty directory; its JSON output. The prompt goes
+    as an argument, which can't hold the null bytes a few abstracts have."""
     with tempfile.TemporaryDirectory(prefix="agy-") as cwd:
         p = subprocess.run(
-            ["agy", "--print", prompt, "--model", model, "--output-format", "json", "--json-schema", json.dumps(schema)],
+            ["agy", "--print", prompt.replace("\0", ""), "--model", model, "--output-format", "json", "--json-schema", json.dumps(schema)],
             cwd=cwd,
             capture_output=True,
             text=True,
