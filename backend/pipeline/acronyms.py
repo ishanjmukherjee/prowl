@@ -218,6 +218,8 @@ def merge(proposed: dict[str, dict], table: dict[str, dict], verdicts: list[dict
     out = {k: x for k, x in table.items() if k in proposed and k not in waiting}
     judged: dict[str, list[dict]] = defaultdict(list)
     for v in verdicts:
+        if v.get("expansion") == "":  # agents whose answers can't hold null
+            v = {**v, "expansion": None}
         if set(v) != {"id", "expansion", "reason"} or v["id"] not in proposed:
             raise SystemExit(f"{v.get('id')}: not a verdict on a proposed key: {v}")
         if v["expansion"] is not None and v["expansion"] not in proposed[v["id"]]["expansions"]:

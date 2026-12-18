@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "properties": {
+    "id": {"type": "string"},
+    "verdict": {"type": "string", "enum": ["same", "related", "unrelated"]},
+    "confidence": {"type": "string", "enum": ["high", "low"]},
+    "reason": {"type": "string"}
+  },
+  "required": ["id", "verdict", "confidence", "reason"]
+}

@@ -107,7 +107,7 @@ Some lines the list draws:
 
 ## What you get for each project
 
-Each line of your batch file is one project, as JSON:
+Each item of your batch is one project, as JSON:
 
 - `id`
 - `title`
@@ -116,13 +116,10 @@ Each line of your batch file is one project, as JSON:
 - `glosses`: what each of the project's search cards says the project is. Empty for a project whose title gave its card nothing to go on.
 - `fields`: the fields those cards name.
 
-## Output
+## Each verdict
 
-Write one JSON line per project to your output file, in input order:
+- `id`: the project's id.
+- `disciplines`: one to three ids from the list, the main one first. Empty only for a project that says nothing about what it is: a bare title that evokes nothing, with no abstract, gloss, department or major to go on.
+- `note`: a few words, only where you were torn: say what pulled each way. Otherwise empty.
 
-`{"id": "...", "disciplines": ["...", ...]}`
-
-- `disciplines`: one to three ids from the list, the main one first. `[]` only for a project that says nothing about what it is: a bare title that evokes nothing, with no abstract, gloss, department or major to go on.
-- Add `"note": "..."`, a few words, only where you were torn. Say what pulled each way.
-
-Judge each project yourself, by reading its line and using what you know. Don't script the judgments, call another model, or look anything up on the web; a script that only formats and checks your file is fine. Keep your verdicts in a draft file in your folder as you go, so an interruption loses little. Put any helper scripts in your own folder (given in your task), since other agents work alongside you. When you're done, check that the file has one valid line per project with ids in input order and that every discipline is an id from the list. Then report how many projects you filed under one discipline, two, three and none, plus up to ten you were least sure of and which way you went on each.
+Judge each project yourself, by reading it and using what you know. Don't script the judgments, call another model, or look anything up on the web.

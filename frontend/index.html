@@ -7,6 +7,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="alternate" type="text/markdown" href="/llms.txt" title="Prowl's data, for agents and scripts" />
     <meta name="llms" content="/llms.txt" />
+    <meta name="author" content="Ishan Mukherjee" />
+    <link rel="author" href="https://ishanjmukherjee.github.io/" />
+    <script type="application/ld+json">
+      {"@context": "https://schema.org", "@type": "WebSite", "name": "Prowl", "url": "https://prowl.nu/",
+       "creator": {"@type": "Person", "name": "Ishan Mukherjee", "url": "https://ishanjmukherjee.github.io/"}}
+    </script>
     <title>Prowl</title>
     <!-- The note in #root is for readers that run no scripts. A browser that
          does hides it, so it doesn't show before the page draws over it. -->
@@ -21,7 +27,9 @@
       <p class="no-script">
         Prowl searches Northwestern undergraduate research projects. This page is drawn by JavaScript.
         For the data, read <a href="/llms.txt">/llms.txt</a>, which describes the JSON search API at
-        <a href="/api/search">/api/search</a>.
+        <a href="/api/search">/api/search</a>. Every project is listed by year at
+        <a href="/browse">/browse</a>. Prowl was built by
+        <a href="https://ishanjmukherjee.github.io/">Ishan Mukherjee</a>.
       </p>
     </div>
     <script type="module" src="/src/main.tsx"></script>

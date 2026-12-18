@@ -26,10 +26,14 @@ and lists each query whose target is not first.
   Laggard". They were written by the same reader that checked the projects'
   cards, with the cards in view, so they are likely easier than a
   stranger's searches would be.
+- 14 have Academic Year URG grants as targets, written when the source was
+  added from the grants' titles and advisors alone, before their cards were
+  read.
 - --without SOURCE also counts the targets from other sources that some
   project of that source stands above. That is what adding the source cost
   the projects that were there before it: with --without leopold, 0 of the
-  27 older targets when it went in.
+  27 older targets when it went in. --without ay_urg counts projects with an
+  AY URG grant, which the Grants filter keeps with the SURG grants.
 
 broad: data/eval/broad.jsonl holds short searches, one or two words
 ({query, group}), of the kind that name a whole field rather than a project.
@@ -77,9 +81,10 @@ def items(without: str | None) -> None:
     # A target is a record or one of a poster's listings; a result is the target's when it holds it.
     project_of = {id: p["id"] for p in index.projects for id in [r["id"] for r in p["records"]] + [e["id"] for e in p["entries"]]}
     source_of = {r["id"]: r["source"] for p in index.projects for r in p["records"]} | {e["id"]: e["source"] for p in index.projects for e in p["entries"]}
+    held = FILTERS.get(without, (without,)) if without else ()
 
     def of(p: dict) -> bool:
-        return any(r["source"] in FILTERS[without] for r in p["records"])
+        return any(r["source"] in held for r in p["records"])
 
     scores, misses, displaced = defaultdict(list), [], []
     for row in rows:
@@ -90,7 +95,7 @@ def items(without: str | None) -> None:
         scores[source].append((first == 1, first is not None and first <= 5, first is not None and first <= 10, 1 / first if first else 0.0))
         if first != 1:
             misses.append((first, row["query"], ranked[0]["title"] or "untitled"))
-        if without and source_of[row["relevant"][0]] not in FILTERS[without]:
+        if without and source_of[row["relevant"][0]] not in held:
             above = sum(of(p) for p in ranked[: (first or len(ranked) + 1) - 1])
             if above:
                 displaced.append((above, first, row["query"]))
@@ -101,8 +106,8 @@ def items(without: str | None) -> None:
     for first, query, top in sorted(misses, key=lambda m: m[0] or DEPTH + 1):
         print(f"  rank {first or f'>{DEPTH}'}: {query}  (first: {top[:60]})")
     if without:
-        others = sum(1 for row in rows if source_of[row["relevant"][0]] not in FILTERS[without])
-        print(f"{len(displaced)} of {others} targets from other sources have a {TAGS[FILTERS[without][0]]} project above them")
+        others = sum(1 for row in rows if source_of[row["relevant"][0]] not in held)
+        print(f"{len(displaced)} of {others} targets from other sources have a {TAGS[held[0]]} project above them")
         for above, first, query in sorted(displaced, reverse=True):
             print(f"  {above} above, now rank {first or f'>{DEPTH}'}: {query}")
 
@@ -133,7 +138,7 @@ def broad() -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("report", choices=("items", "broad"))
-    parser.add_argument("--without", metavar="SOURCE", choices=("surg", "expo", "theses", "nurj", "leopold"), help="items: also count the targets a project of this source filter stands above")
+    parser.add_argument("--without", metavar="SOURCE", choices=("surg", "ay_urg", "expo", "theses", "nurj", "leopold"), help="items: also count the targets a project of this source filter (or, for ay_urg, of AY URG grants alone) stands above")
     args = parser.parse_args()
     if args.report == "items":
         items(args.without)

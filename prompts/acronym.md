@@ -55,7 +55,7 @@ When several proposed expansions are spellings of one meaning ("quantitative PCR
 
 ## What you get for each key
 
-Each line of your batch file is one key, as JSON:
+Each item of your batch is one key, as JSON:
 
 - `id`: the key, lowercased, as a searcher would type it.
 - `spellings`: how the cards write it, with the number of cards.
@@ -67,13 +67,10 @@ Each line of your batch file is one key, as JSON:
 
 This evidence is a small sample of the world: about 7,000 projects from one university. It shows what exists here, not how many searchers mean it. A rival meaning, word or name seen in a passage is real on this site, which is more than you could assume; whether it blocks the key is still the one-in-ten question (the C. elegans gene glp-1 appears in one title here, and nearly everyone typing "glp-1" still means the hormone and the drugs that mimic it). When the evidence shows nothing, that doesn't clear the key: use what you know about how the letters are used across fields. Many keys are never written in a title or abstract at all, because their card was written from a thesis's full text or a bare title.
 
-## Output
+## Each verdict
 
-Write one JSON line per key to your output file, in input order:
+- `id`: the key.
+- `expansion`: one of the key's proposed expansions, copied character for character, or empty (`null`, or `""` where null can't be written) to leave the key as typed. Don't write an expansion of your own, even a better one.
+- `reason`: a few words. For no expansion, name what gets in the way: "also the planet", "more often the Securities and Exchange Commission", "a first name", "coined by this project". For an expansion, say why it's safe: "gene name", "the dominant meaning", "no rival in use".
 
-`{"id": "...", "expansion": "..." or null, "reason": "..."}`
-
-- `expansion`: one of the key's proposed expansions, copied character for character, or `null` to leave the key as typed. Don't write an expansion of your own, even a better one.
-- `reason`: a few words. For `null`, name what gets in the way: "also the planet", "more often the Securities and Exchange Commission", "a first name", "coined by this project". For an expansion, say why it's safe: "gene name", "the dominant meaning", "no rival in use".
-
-Judge each key yourself, by reading its line and using what you know. Don't script the judgments, call another model, or look anything up on the web; a script that only formats and checks your file is fine. Keep your verdicts in a draft file in your folder as you go, so an interruption loses little. Put any helper scripts in your own folder (given in your task), since other agents work alongside you. When you're done, check that the file has one valid line per key with ids in input order and that every expansion is one of that key's proposed ones. Then report how many keys you expanded and how many you left, plus the keys you were least sure of, which way you went on each, and why.
+Judge each key yourself, by reading it and using what you know. Don't script the judgments, call another model, or look anything up on the web.

@@ -50,8 +50,12 @@
   description, its canonical address and the site's card in its head, for
   link previews and search engines, and the project written out in its body for readers that
   run no scripts (see prerender).
-- GET /sitemap.xml lists the home page and every project's page (see
-  prerender.sitemap).
+- GET /browse lists the years Prowl has projects from, and GET /browse/YEAR
+  every project with a record from that year, as plain pages without the
+  app, so that a crawler reaches every project by links from the home page
+  (see prerender.browse).
+- GET /sitemap.xml lists the home page, the browse pages and every
+  project's page (see prerender.sitemap).
 - GET / serves the frontend's page with the number of projects in the index
   in its head, which the page's opening sentence gives, and a description of
   the site and its card for search results and link previews (see
@@ -84,6 +88,7 @@ import base64
 import gzip
 import json
 import os
+import re
 import secrets
 import time
 from contextlib import asynccontextmanager
@@ -127,7 +132,8 @@ async def lifespan(app: FastAPI):
     # written and compressed once.
     names = json.dumps({"names": index.people.completions}, separators=(",", ":")).encode()
     app.state.names = (names, gzip.compress(names))
-    app.state.sitemap = prerender.sitemap([p["share"] for p in index.projects])
+    app.state.browse = prerender.browse([search.public(p) for p in index.projects])
+    app.state.sitemap = prerender.sitemap([p["share"] for p in index.projects], list(app.state.browse))
     app.state.home = prerender.home(index.projects)
     app.state.log = querylog.QueryLog()
     app.state.feedback = feedback.Feedback()
@@ -415,6 +421,31 @@ if FRONTEND_DIR.exists():
             return markdown(llms)
         held = f'<meta name="projects" content="{len(app.state.index.projects)}" /><link rel="canonical" href="{prerender.ORIGIN}/" />{app.state.home}'
         return HTMLResponse(page.replace("<title>", f"{held}<title>", 1), headers=VARY)
+
+    # A browse page is the page's shell without the app, which would draw
+    # the search over it: its head, the site's styles, and the list.
+    shell = re.sub(r'<script type="module"[^>]*></script>\s*', "", page)
+    shell = re.sub(r'<div id="root">.*?</div>', '<div id="root">{body}</div>', shell, count=1, flags=re.S)
+
+    @app.get("/browse", response_class=HTMLResponse)
+    @app.get("/browse/{year}", response_class=HTMLResponse)
+    def browse_page(year: str | None = None) -> Response:
+        found = app.state.browse.get(f"/browse/{year}" if year else "/browse")
+        if found is None:
+            return HTMLResponse(page, status_code=404)
+        name, desc, body = found
+        canonical = f"{prerender.ORIGIN}/browse" + (f"/{year}" if year else "")
+        head = (
+            f'<link rel="canonical" href="{canonical}" />'
+            f'<meta name="description" content="{escape(desc)}" />'
+            f'<meta property="og:title" content="{escape(name)} — {SITE}" />'
+            f'<meta property="og:url" content="{canonical}" />'
+            f'<meta property="og:description" content="{escape(desc)}" />'
+            f'<meta property="og:site_name" content="{SITE}" />'
+            f'<meta property="og:type" content="website" />' + prerender.CARD
+        )
+        html = shell.replace(f"<title>{SITE}</title>", f"<title>{escape(name)} — {SITE}</title>{head}").replace("{body}", body)
+        return HTMLResponse(html, headers={"Cache-Control": f"public, max-age={INDEX_MAX_AGE}"})
 
     # Agents also look for it here.
     @app.get("/.well-known/llms.txt", include_in_schema=False)

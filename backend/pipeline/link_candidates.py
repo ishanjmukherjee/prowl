@@ -1,7 +1,8 @@
 """Pair records that may be one piece of work, by student or by mentor.
 
 Each pairing names the sources whose records are paired with whose (see
-PAIRINGS): SURG grants with Expo and Symposium posters, senior theses with
+PAIRINGS): SURG grants with Expo and Symposium posters, Academic Year URG
+grants with SURG grants, posters and each other, senior theses with
 grants, posters, NURJ papers and each other, NURJ papers with grants,
 posters and each other, and Leopold fellowships with every other source and
 each other. A pair is a candidate when
@@ -26,7 +27,7 @@ confidence and method "title". The rest are written to --out, one pair per
 line with both records in full, for judging by reading them; their verdicts
 go into data/links.jsonl by hand.
 
-Usage: uv run python -m pipeline.link_candidates {posters,theses,nurj,leopold,mentors} --out PATH [--dry-run]
+Usage: uv run python -m pipeline.link_candidates {posters,ay_urg,theses,nurj,leopold,mentors} --out PATH [--dry-run]
 """
 
 import argparse
@@ -40,6 +41,7 @@ from pipeline.projects import LINKS, components, same_links
 POSTER_SOURCES = ("expo", "symposium")
 PAIRINGS = {
     "posters": (("surg",), POSTER_SOURCES),
+    "ay_urg": (("ay_urg",), ("surg", "ay_urg", *POSTER_SOURCES)),
     "theses": (("theses",), ("surg", "ay_urg", *POSTER_SOURCES, "nurj", "theses")),
     "nurj": (("nurj",), ("surg", "ay_urg", *POSTER_SOURCES, "nurj")),
     "leopold": (("leopold",), ("surg", "ay_urg", *POSTER_SOURCES, "theses", "nurj", "leopold")),

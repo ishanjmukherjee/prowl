@@ -11,8 +11,8 @@
 {"id": "surg-2007-011", "records": ["surg-2007-011", "symposium-2008-013"], "disciplines": ["neuroscience", "biology"]}
 {"id": "surg-2007-012", "records": ["surg-2007-012"], "disciplines": ["biology", "medicine"]}
 {"id": "surg-2007-013", "records": ["surg-2007-013"], "disciplines": ["biology"]}
-{"id": "surg-2007-014", "records": ["surg-2007-014", "symposium-2008-047"], "disciplines": ["biology"]}
-{"id": "surg-2007-015", "records": ["surg-2007-015", "symposium-2008-059"], "disciplines": ["biology"]}
+{"id": "surg-2007-014", "records": ["ayurg-2007-013", "surg-2007-014", "symposium-2008-047"], "disciplines": ["biology"]}
+{"id": "surg-2007-015", "records": ["ayurg-2006-012", "surg-2007-015", "symposium-2008-059"], "disciplines": ["biology"]}
 {"id": "surg-2007-016", "records": ["surg-2007-016"], "disciplines": ["neuroscience", "biology"]}
 {"id": "surg-2007-017", "records": ["surg-2007-017", "symposium-2008-068"], "disciplines": ["biology"]}
 {"id": "surg-2007-018", "records": ["surg-2007-018"], "disciplines": ["biology"]}
@@ -33,7 +33,7 @@
 {"id": "surg-2007-033", "records": ["surg-2007-033"], "disciplines": ["chemistry"]}
 {"id": "surg-2007-034", "records": ["surg-2007-034", "symposium-2008-049"], "disciplines": ["art", "history"]}
 {"id": "surg-2007-035", "records": ["surg-2007-035"], "disciplines": ["neuroscience", "psychology"]}
-{"id": "surg-2007-036", "records": ["surg-2007-036"], "disciplines": ["neuroscience", "music"]}
+{"id": "surg-2007-036", "records": ["ayurg-2007-023", "surg-2007-036"], "disciplines": ["neuroscience", "cognitive-linguistics"]}
 {"id": "surg-2007-037", "records": ["surg-2007-037"], "disciplines": ["communication-disorders", "neuroscience"]}
 {"id": "surg-2007-038", "records": ["surg-2007-038"], "disciplines": ["journalism-communication", "area-studies", "political-science"]}
 {"id": "surg-2007-039", "records": ["surg-2007-039"], "disciplines": ["computer-science"]}
@@ -44,7 +44,7 @@
 {"id": "surg-2007-044", "records": ["surg-2007-044"], "disciplines": ["music", "area-studies"]}
 {"id": "surg-2007-045", "records": ["surg-2007-045"], "disciplines": ["music", "gender-sexuality"]}
 {"id": "surg-2007-046", "records": ["surg-2007-046", "symposium-2008-026"], "disciplines": ["history", "race-ethnicity"]}
-{"id": "surg-2007-047", "records": ["surg-2007-047", "symposium-2008-074"], "disciplines": ["history", "race-ethnicity"]}
+{"id": "surg-2007-047", "records": ["ayurg-2007-028", "surg-2007-047", "symposium-2008-074"], "disciplines": ["history", "race-ethnicity"]}
 {"id": "surg-2007-048", "records": ["surg-2007-048"], "disciplines": ["history", "education"]}
 {"id": "surg-2007-049", "records": ["surg-2007-049"], "disciplines": ["history", "area-studies"]}
 {"id": "surg-2007-050", "records": ["surg-2007-050"], "disciplines": ["public-health"]}
@@ -80,10 +80,10 @@
 {"id": "surg-2007-080", "records": ["surg-2007-080", "symposium-2008-082"], "disciplines": ["theatre-performance", "creative-writing"]}
 {"id": "surg-2008-001", "records": ["surg-2008-001", "symposium-2009-019"], "disciplines": ["history"]}
 {"id": "surg-2008-002", "records": ["surg-2008-002"], "disciplines": ["sociology"]}
-{"id": "surg-2008-003", "records": ["surg-2008-003", "symposium-2009-007"], "disciplines": ["anthropology", "public-health"]}
+{"id": "surg-2008-003", "records": ["ayurg-2008-002", "surg-2008-003", "symposium-2009-007"], "disciplines": ["anthropology", "public-health"]}
 {"id": "surg-2008-004", "records": ["surg-2008-004", "symposium-2009-011"], "disciplines": ["anthropology", "public-health"]}
 {"id": "surg-2008-005", "records": ["surg-2008-005", "symposium-2009-014"], "disciplines": ["anthropology", "area-studies"]}
-{"id": "surg-2008-006", "records": ["surg-2008-006", "symposium-2009-003"], "disciplines": ["anthropology", "area-studies"]}
+{"id": "surg-2008-006", "records": ["ayurg-2008-003", "surg-2008-006", "symposium-2009-003"], "disciplines": ["anthropology", "area-studies", "history"]}
 {"id": "surg-2008-007", "records": ["surg-2008-007"], "disciplines": ["anthropology", "education"]}
 {"id": "surg-2008-008", "records": ["surg-2008-008", "symposium-2009-075"], "disciplines": ["public-health", "race-ethnicity"]}
 {"id": "surg-2008-009", "records": ["surg-2008-009", "symposium-2009-088"], "disciplines": ["anthropology", "public-health"]}
@@ -102,7 +102,7 @@
 {"id": "surg-2008-022", "records": ["surg-2008-022"], "disciplines": ["chemistry", "biomedical-engineering"]}
 {"id": "surg-2008-023", "records": ["surg-2008-023"], "disciplines": ["biology", "medicine"]}
 {"id": "surg-2008-024", "records": ["surg-2008-024", "symposium-2009-117"], "disciplines": ["biomedical-engineering", "chemistry"]}
-{"id": "surg-2008-025", "records": ["surg-2008-025", "symposium-2008-103", "symposium-2009-118"], "disciplines": ["neuroscience"]}
+{"id": "surg-2008-025", "records": ["ayurg-2007-008", "surg-2008-025", "symposium-2008-103", "symposium-2009-118"], "disciplines": ["neuroscience"]}
 {"id": "surg-2008-026", "records": ["surg-2008-026"], "disciplines": ["biology"]}
 {"id": "surg-2008-027", "records": ["surg-2008-027"], "disciplines": ["biology"]}
 {"id": "surg-2008-028", "records": ["surg-2008-028", "symposium-2008-109"], "disciplines": ["biology"]}
@@ -140,7 +140,7 @@
 {"id": "surg-2008-060", "records": ["surg-2008-060", "symposium-2009-109"], "disciplines": ["biology"]}
 {"id": "surg-2008-061", "records": ["surg-2008-061"], "disciplines": ["physics-astronomy", "materials-science"]}
 {"id": "surg-2008-062", "records": ["surg-2008-062"], "disciplines": ["biology"]}
-{"id": "surg-2008-063", "records": ["surg-2008-063", "symposium-2009-083"], "disciplines": ["cognitive-linguistics", "music"]}
+{"id": "surg-2008-063", "records": ["ayurg-2008-020", "surg-2008-063", "symposium-2009-083"], "disciplines": ["cognitive-linguistics", "music"]}
 {"id": "surg-2008-064", "records": ["surg-2008-064"], "disciplines": ["cognitive-linguistics"]}
 {"id": "surg-2008-065", "records": ["surg-2008-065"], "disciplines": ["materials-science"]}
 {"id": "surg-2008-066", "records": ["surg-2008-066"], "disciplines": ["math-statistics"]}
@@ -150,7 +150,7 @@
 {"id": "surg-2008-070", "records": ["surg-2008-070", "symposium-2009-128"], "disciplines": ["physics-astronomy", "materials-science"]}
 {"id": "surg-2008-071", "records": ["surg-2008-071"], "disciplines": ["political-science", "area-studies"]}
 {"id": "surg-2008-072", "records": ["surg-2008-072"], "disciplines": ["political-science", "earth-environment"]}
-{"id": "surg-2008-073", "records": ["surg-2008-073", "symposium-2009-043"], "disciplines": ["psychology"]}
+{"id": "surg-2008-073", "records": ["ayurg-2008-027", "surg-2008-073", "symposium-2009-043"], "disciplines": ["psychology"]}
 {"id": "surg-2008-074", "records": ["surg-2008-074"], "disciplines": ["psychology", "philosophy"]}
 {"id": "surg-2008-075", "records": ["surg-2008-075", "symposium-2009-149"], "disciplines": ["psychology"]}
 {"id": "surg-2008-076", "records": ["surg-2008-076"], "disciplines": ["psychology"]}
@@ -166,7 +166,7 @@
 {"id": "surg-2009-007", "records": ["surg-2009-007"], "disciplines": ["art"]}
 {"id": "surg-2009-008", "records": ["surg-2009-008"], "disciplines": ["medicine", "biology"]}
 {"id": "surg-2009-009", "records": ["surg-2009-009", "symposium-2009-031"], "disciplines": ["biology", "medicine"]}
-{"id": "surg-2009-010", "records": ["surg-2009-010"], "disciplines": ["biomedical-engineering", "medicine"]}
+{"id": "surg-2009-010", "records": ["ayurg-2008-005", "surg-2009-010"], "disciplines": ["biomedical-engineering", "medicine"]}
 {"id": "surg-2009-011", "records": ["surg-2009-011"], "disciplines": ["biology", "medicine"]}
 {"id": "surg-2009-012", "records": ["surg-2009-012", "symposium-2010-027"], "disciplines": ["neuroscience", "biology", "medicine"]}
 {"id": "surg-2009-013", "records": ["surg-2009-013", "symposium-2009-042", "symposium-2010-033"], "disciplines": ["biology"]}
@@ -184,7 +184,7 @@
 {"id": "surg-2009-025", "records": ["surg-2009-025"], "disciplines": ["medicine", "biology"]}
 {"id": "surg-2009-026", "records": ["surg-2009-026"], "disciplines": ["biomedical-engineering"]}
 {"id": "surg-2009-027", "records": ["surg-2009-027"], "disciplines": ["biomedical-engineering", "neuroscience"]}
-{"id": "surg-2009-028", "records": ["surg-2009-028", "symposium-2009-127"], "disciplines": ["neuroscience", "communication-disorders"]}
+{"id": "surg-2009-028", "records": ["ayurg-2008-013", "surg-2009-028", "symposium-2009-127"], "disciplines": ["neuroscience", "communication-disorders"]}
 {"id": "surg-2009-029", "records": ["surg-2009-029"], "disciplines": ["neuroscience", "medicine", "biology"]}
 {"id": "surg-2009-030", "records": ["surg-2009-030"], "disciplines": ["chemical-engineering"]}
 {"id": "surg-2009-031", "records": ["surg-2009-031"], "disciplines": ["chemistry", "medicine"]}
@@ -264,7 +264,7 @@
 {"id": "surg-2010-024", "records": ["surg-2010-024"], "disciplines": ["biology"]}
 {"id": "surg-2010-025", "records": ["surg-2010-025"], "disciplines": ["biology"]}
 {"id": "surg-2010-026", "records": ["surg-2010-026"], "disciplines": ["biology", "earth-environment"]}
-{"id": "surg-2010-027", "records": ["surg-2010-027", "symposium-2010-057"], "disciplines": ["neuroscience"]}
+{"id": "surg-2010-027", "records": ["ayurg-2010-032", "surg-2010-027", "symposium-2010-057"], "disciplines": ["neuroscience"]}
 {"id": "surg-2010-028", "records": ["surg-2010-028"], "disciplines": ["biology"]}
 {"id": "surg-2010-029", "records": ["surg-2010-029", "symposium-2011-061"], "disciplines": ["neuroscience", "medicine"]}
 {"id": "surg-2010-030", "records": ["surg-2010-030"], "disciplines": ["neuroscience", "medicine"]}
@@ -272,7 +272,7 @@
 {"id": "surg-2010-032", "records": ["surg-2010-032"], "disciplines": ["medicine", "biology"]}
 {"id": "surg-2010-033", "records": ["surg-2010-033"], "disciplines": ["biology", "medicine"]}
 {"id": "surg-2010-034", "records": ["surg-2010-034", "symposium-2011-071"], "disciplines": ["neuroscience"]}
-{"id": "surg-2010-035", "records": ["surg-2010-035"], "disciplines": ["biology"]}
+{"id": "surg-2010-035", "records": ["ayurg-2010-033", "surg-2010-035"], "disciplines": ["biology"]}
 {"id": "surg-2010-036", "records": ["surg-2010-036", "symposium-2011-074"], "disciplines": ["chemistry", "biomedical-engineering"]}
 {"id": "surg-2010-037", "records": ["surg-2010-037", "symposium-2011-076"], "disciplines": ["psychology", "neuroscience"]}
 {"id": "surg-2010-038", "records": ["surg-2010-038"], "disciplines": ["biology", "medicine"]}
@@ -323,7 +323,7 @@
 {"id": "surg-2010-083", "records": ["surg-2010-083"], "disciplines": ["history", "political-science"]}
 {"id": "surg-2010-084", "records": ["surg-2010-084"], "disciplines": ["law", "history"]}
 {"id": "surg-2010-085", "records": ["surg-2010-085", "symposium-2011-105"], "disciplines": ["history", "religion"]}
-{"id": "surg-2010-086", "records": ["surg-2010-086", "symposium-2011-103"], "disciplines": ["history", "religion"]}
+{"id": "surg-2010-086", "records": ["ayurg-2008-017", "surg-2010-086", "symposium-2011-103"], "disciplines": ["history", "religion"]}
 {"id": "surg-2010-087", "records": ["surg-2010-087"], "disciplines": ["sociology", "area-studies"]}
 {"id": "surg-2010-088", "records": ["surg-2010-088"], "disciplines": ["psychology"]}
 {"id": "surg-2010-089", "records": ["surg-2010-089", "symposium-2011-005"], "disciplines": ["physics-astronomy"]}
@@ -466,7 +466,7 @@
 {"id": "surg-2011-112", "records": ["surg-2011-112"], "disciplines": ["biology"]}
 {"id": "surg-2011-113", "records": ["surg-2011-113"], "disciplines": ["biomedical-engineering", "medicine"]}
 {"id": "surg-2012-001", "records": ["surg-2012-001"], "disciplines": ["engineering", "biomedical-engineering"]}
-{"id": "surg-2012-002", "records": ["expo-2013-017", "surg-2012-002"], "disciplines": ["psychology", "gender-sexuality"]}
+{"id": "surg-2012-002", "records": ["ayurg-2012-038", "expo-2013-017", "surg-2012-002"], "disciplines": ["psychology", "gender-sexuality"]}
 {"id": "surg-2012-003", "records": ["expo-2013-019", "surg-2012-003"], "disciplines": ["theatre-performance"]}
 {"id": "surg-2012-004", "records": ["surg-2012-004"], "disciplines": ["chemistry"]}
 {"id": "surg-2012-005", "records": ["surg-2012-005"], "disciplines": ["neuroscience"]}
@@ -476,7 +476,7 @@
 {"id": "surg-2012-009", "records": ["expo-2013-025", "surg-2012-009"], "disciplines": ["physics-astronomy", "chemistry"]}
 {"id": "surg-2012-010", "records": ["surg-2012-010"], "disciplines": ["psychology", "cognitive-linguistics"]}
 {"id": "surg-2012-011", "records": ["surg-2012-011"], "disciplines": ["physics-astronomy", "computer-science"]}
-{"id": "surg-2012-012", "records": ["expo-2013-028", "surg-2012-012"], "disciplines": ["biology", "medicine"]}
+{"id": "surg-2012-012", "records": ["ayurg-2012-003", "expo-2013-028", "surg-2012-012"], "disciplines": ["biology", "medicine"]}
 {"id": "surg-2012-013", "records": ["surg-2012-013"], "disciplines": ["biology"]}
 {"id": "surg-2012-014", "records": ["surg-2012-014"], "disciplines": ["film-media", "area-studies"]}
 {"id": "surg-2012-015", "records": ["surg-2012-015"], "disciplines": ["medicine", "biology"]}
@@ -543,7 +543,7 @@
 {"id": "surg-2012-076", "records": ["surg-2012-076"], "disciplines": ["psychology", "cognitive-linguistics"]}
 {"id": "surg-2012-077", "records": ["expo-2013-007", "surg-2012-077"], "disciplines": ["theatre-performance"]}
 {"id": "surg-2012-078", "records": ["surg-2012-078"], "disciplines": ["journalism-communication", "area-studies"]}
-{"id": "surg-2012-079", "records": ["expo-2013-086", "surg-2012-079"], "disciplines": ["literature-languages"]}
+{"id": "surg-2012-079", "records": ["ayurg-2012-017", "expo-2013-086", "surg-2012-079"], "disciplines": ["literature-languages"]}
 {"id": "surg-2012-080", "records": ["surg-2012-080"], "disciplines": ["philosophy"]}
 {"id": "surg-2012-081", "records": ["surg-2012-081"], "disciplines": ["creative-writing", "gender-sexuality"]}
 {"id": "surg-2012-082", "records": ["surg-2012-082"], "disciplines": ["history", "law", "area-studies"]}
@@ -567,7 +567,7 @@
 {"id": "surg-2012-100", "records": ["expo-2013-106", "surg-2012-100"], "disciplines": ["math-statistics", "physics-astronomy"]}
 {"id": "surg-2012-101", "records": ["surg-2012-101"], "disciplines": ["chemical-engineering", "biology"]}
 {"id": "surg-2012-102", "records": ["surg-2012-102"], "disciplines": ["psychology", "law"]}
-{"id": "surg-2012-103", "records": ["expo-2013-109", "surg-2012-103"], "disciplines": ["psychology"]}
+{"id": "surg-2012-103", "records": ["ayurg-2012-022", "ayurg-2012-057", "expo-2013-109", "surg-2012-103"], "disciplines": ["psychology"]}
 {"id": "surg-2012-104", "records": ["surg-2012-104"], "disciplines": ["computer-science", "biology"]}
 {"id": "surg-2012-105", "records": ["surg-2012-105"], "disciplines": ["biology"]}
 {"id": "surg-2012-106", "records": ["surg-2012-106"], "disciplines": ["biology"]}
@@ -651,22 +651,22 @@
 {"id": "surg-2013-057", "records": ["surg-2013-057"], "disciplines": ["materials-science", "chemistry"]}
 {"id": "surg-2013-058", "records": ["surg-2013-058"], "disciplines": ["history", "area-studies"]}
 {"id": "surg-2013-059", "records": ["surg-2013-059"], "disciplines": ["biology"]}
-{"id": "surg-2013-060", "records": ["expo-2014-064", "surg-2013-060"], "disciplines": ["psychology"]}
+{"id": "surg-2013-060", "records": ["ayurg-2013-018", "expo-2014-064", "surg-2013-060"], "disciplines": ["psychology"]}
 {"id": "surg-2013-061", "records": ["expo-2014-065", "surg-2013-061"], "disciplines": ["law", "gender-sexuality", "area-studies"]}
 {"id": "surg-2013-062", "records": ["surg-2013-062"], "disciplines": ["biology"]}
 {"id": "surg-2013-063", "records": ["surg-2013-063"], "disciplines": ["biology"]}
-{"id": "surg-2013-064", "records": ["expo-2014-068", "surg-2013-064"], "disciplines": ["materials-science", "chemistry"]}
+{"id": "surg-2013-064", "records": ["ayurg-2013-019", "expo-2014-068", "surg-2013-064"], "disciplines": ["materials-science"]}
 {"id": "surg-2013-065", "records": ["surg-2013-065"], "disciplines": ["chemical-engineering", "biology"]}
 {"id": "surg-2013-066", "records": ["expo-2014-071", "surg-2013-066"], "disciplines": ["sociology", "race-ethnicity", "area-studies"]}
 {"id": "surg-2013-067", "records": ["surg-2013-067"], "disciplines": ["communication-disorders"]}
 {"id": "surg-2013-068", "records": ["surg-2013-068"], "disciplines": ["biology"]}
 {"id": "surg-2013-069", "records": ["surg-2013-069"], "disciplines": ["neuroscience"]}
-{"id": "surg-2013-070", "records": ["surg-2013-070"], "disciplines": ["neuroscience", "medicine"]}
+{"id": "surg-2013-070", "records": ["ayurg-2012-047", "surg-2013-070"], "disciplines": ["neuroscience", "medicine"]}
 {"id": "surg-2013-071", "records": ["surg-2013-071"], "disciplines": ["neuroscience"]}
 {"id": "surg-2013-072", "records": ["surg-2013-072"], "disciplines": ["neuroscience"]}
 {"id": "surg-2013-073", "records": ["surg-2013-073"], "disciplines": ["biomedical-engineering", "medicine"]}
 {"id": "surg-2013-074", "records": ["surg-2013-074"], "disciplines": ["chemistry", "biology"]}
-{"id": "surg-2013-075", "records": ["expo-2013-064", "surg-2013-075"], "disciplines": ["biomedical-engineering", "materials-science"]}
+{"id": "surg-2013-075", "records": ["ayurg-2012-049", "expo-2013-064", "surg-2013-075"], "disciplines": ["biomedical-engineering", "medicine"]}
 {"id": "surg-2013-076", "records": ["surg-2013-076"], "disciplines": ["psychology", "neuroscience"]}
 {"id": "surg-2013-077", "records": ["surg-2013-077"], "disciplines": ["psychology"]}
 {"id": "surg-2013-078", "records": ["surg-2013-078"], "disciplines": ["biomedical-engineering", "medicine"]}
@@ -675,7 +675,7 @@
 {"id": "surg-2013-081", "records": ["surg-2013-081"], "disciplines": ["biology"]}
 {"id": "surg-2013-082", "records": ["surg-2013-082"], "disciplines": ["neuroscience", "medicine"]}
 {"id": "surg-2013-083", "records": ["surg-2013-083"], "disciplines": ["psychology"]}
-{"id": "surg-2013-084", "records": ["expo-2014-105", "surg-2013-084", "surg-2013-092"], "disciplines": ["public-health"]}
+{"id": "surg-2013-084", "records": ["ayurg-2013-024", "ayurg-2013-033", "expo-2014-105", "surg-2013-084", "surg-2013-092"], "disciplines": ["public-health", "area-studies"]}
 {"id": "surg-2013-085", "records": ["expo-2014-086", "surg-2013-085"], "disciplines": ["neuroscience", "biology"]}
 {"id": "surg-2013-086", "records": ["surg-2013-086"], "disciplines": ["political-science", "public-policy"]}
 {"id": "surg-2013-087", "records": ["surg-2013-087"], "disciplines": ["literature-languages", "religion", "race-ethnicity"]}
@@ -732,14 +732,14 @@
 {"id": "surg-2014-007", "records": ["surg-2014-007"], "disciplines": ["public-policy", "earth-environment"]}
 {"id": "surg-2014-008", "records": ["expo-2015-119", "surg-2014-008"], "disciplines": ["theatre-performance", "creative-writing"]}
 {"id": "surg-2014-009", "records": ["surg-2014-009"], "disciplines": ["psychology"]}
-{"id": "surg-2014-010", "records": ["surg-2014-010"], "disciplines": ["sociology", "education"]}
+{"id": "surg-2014-010", "records": ["ayurg-2014-011", "surg-2014-010"], "disciplines": ["sociology", "education"]}
 {"id": "surg-2014-011", "records": ["surg-2014-011"], "disciplines": ["public-health", "psychology"]}
 {"id": "surg-2014-012", "records": ["surg-2014-012"], "disciplines": ["physics-astronomy"]}
 {"id": "surg-2014-013", "records": ["surg-2014-013"], "disciplines": ["theatre-performance", "gender-sexuality", "race-ethnicity"]}
 {"id": "surg-2014-014", "records": ["surg-2014-014"], "disciplines": ["biomedical-engineering", "medicine"]}
 {"id": "surg-2014-015", "records": ["surg-2014-015"], "disciplines": ["theatre-performance"]}
-{"id": "surg-2014-016", "records": ["surg-2014-016"], "disciplines": ["materials-science", "biology"]}
-{"id": "surg-2014-017", "records": ["surg-2014-017"], "disciplines": ["chemistry", "materials-science"]}
+{"id": "surg-2014-016", "records": ["ayurg-2013-048", "surg-2014-016"], "disciplines": ["materials-science", "biology"]}
+{"id": "surg-2014-017", "records": ["ayurg-2014-014", "surg-2014-017"], "disciplines": ["chemistry", "materials-science"]}
 {"id": "surg-2014-018", "records": ["expo-2015-011", "surg-2014-018"], "disciplines": ["law", "area-studies", "race-ethnicity"]}
 {"id": "surg-2014-019", "records": ["polisci-2015-002", "surg-2014-019"], "disciplines": ["political-science", "area-studies"]}
 {"id": "surg-2014-020", "records": ["surg-2014-020"], "disciplines": ["psychology"]}
@@ -785,7 +785,7 @@
 {"id": "surg-2014-060", "records": ["surg-2014-060"], "disciplines": ["psychology"]}
 {"id": "surg-2014-061", "records": ["surg-2014-061"], "disciplines": ["computer-science", "medicine", "neuroscience"]}
 {"id": "surg-2014-062", "records": ["surg-2014-062"], "disciplines": ["physics-astronomy"]}
-{"id": "surg-2014-063", "records": ["expo-2014-069", "surg-2014-063"], "disciplines": ["chemistry"]}
+{"id": "surg-2014-063", "records": ["ayurg-2013-021", "expo-2014-069", "surg-2014-063"], "disciplines": ["chemistry", "medicine"]}
 {"id": "surg-2014-064", "records": ["surg-2014-064"], "disciplines": ["computer-science"]}
 {"id": "surg-2014-065", "records": ["surg-2014-065"], "disciplines": ["biology", "medicine"]}
 {"id": "surg-2014-066", "records": ["surg-2014-066"], "disciplines": ["public-policy", "gender-sexuality"]}
@@ -811,13 +811,13 @@
 {"id": "surg-2014-086", "records": ["surg-2014-086"], "disciplines": ["biology"]}
 {"id": "surg-2014-087", "records": ["surg-2014-087"], "disciplines": ["music"]}
 {"id": "surg-2014-088", "records": ["surg-2014-088"], "disciplines": ["computer-science", "engineering"]}
-{"id": "surg-2014-089", "records": ["expo-2015-098", "surg-2014-089"], "disciplines": ["education", "psychology"]}
+{"id": "surg-2014-089", "records": ["ayurg-2014-090", "expo-2014-091", "expo-2015-098", "surg-2014-089"], "disciplines": ["psychology", "education"]}
 {"id": "surg-2014-090", "records": ["expo-2015-099", "surg-2014-090"], "disciplines": ["political-science", "area-studies"]}
 {"id": "surg-2014-091", "records": ["expo-2015-100", "nurj:issuu-creative_116pg_r2-21", "surg-2014-091"], "disciplines": ["literature-languages", "gender-sexuality"]}
 {"id": "surg-2014-092", "records": ["surg-2014-092"], "disciplines": ["biology"]}
-{"id": "surg-2014-093", "records": ["expo-2015-101", "surg-2014-093"], "disciplines": ["earth-environment", "chemistry"]}
+{"id": "surg-2014-093", "records": ["ayurg-2013-028", "expo-2015-101", "surg-2014-093"], "disciplines": ["earth-environment", "chemistry"]}
 {"id": "surg-2014-094", "records": ["surg-2014-094"], "disciplines": ["theatre-performance"]}
-{"id": "surg-2014-095", "records": ["expo-2015-121", "surg-2014-095", "surg-2014-141"], "disciplines": ["journalism-communication", "film-media", "area-studies"]}
+{"id": "surg-2014-095", "records": ["ayurg-2013-065", "expo-2015-121", "surg-2014-095", "surg-2014-141"], "disciplines": ["journalism-communication", "film-media", "area-studies"]}
 {"id": "surg-2014-096", "records": ["surg-2014-096"], "disciplines": ["political-science", "area-studies"]}
 {"id": "surg-2014-097", "records": ["surg-2014-097"], "disciplines": ["chemistry", "biology"]}
 {"id": "surg-2014-098", "records": ["expo-2015-102", "surg-2014-098"], "disciplines": ["film-media", "race-ethnicity", "area-studies"]}
@@ -829,7 +829,7 @@
 {"id": "surg-2014-104", "records": ["surg-2014-104"], "disciplines": ["chemistry"]}
 {"id": "surg-2014-105", "records": ["surg-2014-105"], "disciplines": ["earth-environment"]}
 {"id": "surg-2014-106", "records": ["expo-2015-051", "surg-2014-106"], "disciplines": ["biology", "neuroscience"]}
-{"id": "surg-2014-107", "records": ["surg-2014-107"], "disciplines": ["biology"]}
+{"id": "surg-2014-107", "records": ["ayurg-2014-074", "surg-2014-107"], "disciplines": ["biology"]}
 {"id": "surg-2014-108", "records": ["surg-2014-108"], "disciplines": ["political-science"]}
 {"id": "surg-2014-109", "records": ["surg-2014-109"], "disciplines": ["theatre-performance"]}
 {"id": "surg-2014-110", "records": ["surg-2014-110"], "disciplines": ["materials-science"]}
@@ -846,10 +846,10 @@
 {"id": "surg-2014-121", "records": ["surg-2014-121"], "disciplines": ["political-science", "law"]}
 {"id": "surg-2014-122", "records": ["surg-2014-122"], "disciplines": ["sociology", "gender-sexuality"]}
 {"id": "surg-2014-123", "records": ["surg-2014-123"], "disciplines": ["materials-science", "chemistry"]}
-{"id": "surg-2014-124", "records": ["expo-2015-105", "surg-2014-124"], "disciplines": ["psychology"]}
+{"id": "surg-2014-124", "records": ["ayurg-2014-077", "ayurg-2014-093", "expo-2015-105", "surg-2014-124"], "disciplines": ["psychology"]}
 {"id": "surg-2014-125", "records": ["surg-2014-125"], "disciplines": ["journalism-communication"]}
 {"id": "surg-2014-126", "records": ["surg-2014-126"], "disciplines": ["psychology"]}
-{"id": "surg-2014-127", "records": ["expo-2015-107", "surg-2014-127"], "disciplines": ["psychology"]}
+{"id": "surg-2014-127", "records": ["ayurg-2014-094", "expo-2015-107", "surg-2014-127"], "disciplines": ["psychology"]}
 {"id": "surg-2014-128", "records": ["surg-2014-128"], "disciplines": ["law", "political-science", "area-studies"]}
 {"id": "surg-2014-129", "records": ["surg-2014-129"], "disciplines": ["neuroscience"]}
 {"id": "surg-2014-130", "records": ["surg-2014-130"], "disciplines": ["cognitive-linguistics"]}
@@ -869,7 +869,7 @@
 {"id": "surg-2014-145", "records": ["surg-2014-145"], "disciplines": ["literature-languages"]}
 {"id": "surg-2014-146", "records": ["surg-2014-146"], "disciplines": ["history", "economics"]}
 {"id": "surg-2014-147", "records": ["expo-2015-067", "surg-2014-147"], "disciplines": ["anthropology", "religion", "area-studies"]}
-{"id": "surg-2014-148", "records": ["surg-2014-148"], "disciplines": ["biology"]}
+{"id": "surg-2014-148", "records": ["ayurg-2014-081", "surg-2014-148"], "disciplines": ["biology"]}
 {"id": "surg-2014-149", "records": ["surg-2014-149"], "disciplines": ["biology"]}
 {"id": "surg-2014-150", "records": ["surg-2014-150"], "disciplines": ["biology"]}
 {"id": "surg-2014-151", "records": ["expo-2015-113", "surg-2014-151"], "disciplines": ["earth-environment"]}
@@ -917,7 +917,7 @@
 {"id": "surg-2015-031", "records": ["surg-2015-031"], "disciplines": ["theatre-performance", "education"]}
 {"id": "surg-2015-032", "records": ["expo-2016-077", "surg-2015-032"], "disciplines": ["public-health", "sociology"]}
 {"id": "surg-2015-033", "records": ["surg-2015-033"], "disciplines": ["economics"]}
-{"id": "surg-2015-034", "records": ["expo-2015-018", "surg-2015-034"], "disciplines": ["chemical-engineering", "biology"]}
+{"id": "surg-2015-034", "records": ["ayurg-2014-057", "expo-2015-018", "surg-2015-034"], "disciplines": ["chemical-engineering", "biology"]}
 {"id": "surg-2015-035", "records": ["surg-2015-035"], "disciplines": ["medicine", "biology"]}
 {"id": "surg-2015-036", "records": ["surg-2015-036"], "disciplines": ["film-media"]}
 {"id": "surg-2015-037", "records": ["surg-2015-037"], "disciplines": ["music"]}
@@ -3104,30 +3104,409 @@
 {"id": "surg-2024-262", "records": ["expo-2025-230", "surg-2024-262"], "disciplines": ["psychology"]}
 {"id": "surg-2024-263", "records": ["surg-2024-263"], "disciplines": ["psychology", "gender-sexuality"]}
 {"id": "surg-2024-264", "records": ["surg-2024-264"], "disciplines": ["biology", "medicine"]}
+{"id": "ayurg-2006-001", "records": ["ayurg-2006-001"], "disciplines": ["history", "religion"]}
+{"id": "ayurg-2006-002", "records": ["ayurg-2006-002"], "disciplines": ["film-media"]}
+{"id": "ayurg-2006-003", "records": ["ayurg-2006-003"], "disciplines": ["film-media", "journalism-communication"]}
+{"id": "ayurg-2006-004", "records": ["ayurg-2006-004"], "disciplines": ["sociology", "gender-sexuality"]}
+{"id": "ayurg-2006-005", "records": ["ayurg-2006-005"], "disciplines": ["anthropology", "business-finance"]}
+{"id": "ayurg-2006-006", "records": ["ayurg-2006-006"], "disciplines": ["anthropology", "film-media", "area-studies"]}
+{"id": "ayurg-2006-007", "records": ["ayurg-2006-007"], "disciplines": ["anthropology", "race-ethnicity", "area-studies"]}
+{"id": "ayurg-2006-008", "records": ["ayurg-2006-008"], "disciplines": ["public-health", "anthropology"]}
+{"id": "ayurg-2006-009", "records": ["ayurg-2006-009"], "disciplines": ["biology"]}
+{"id": "ayurg-2006-010", "records": ["ayurg-2006-010"], "disciplines": ["neuroscience", "biology"]}
+{"id": "ayurg-2006-011", "records": ["ayurg-2006-011"], "disciplines": ["neuroscience"]}
+{"id": "ayurg-2006-013", "records": ["ayurg-2006-013"], "disciplines": ["biology"]}
+{"id": "ayurg-2006-014", "records": ["ayurg-2006-014"], "disciplines": ["biology"]}
+{"id": "ayurg-2006-015", "records": ["ayurg-2006-015"], "disciplines": ["neuroscience", "biology"]}
+{"id": "ayurg-2006-016", "records": ["ayurg-2006-016"], "disciplines": ["chemistry", "materials-science"]}
+{"id": "ayurg-2006-017", "records": ["ayurg-2006-017"], "disciplines": ["chemical-engineering", "chemistry"]}
+{"id": "ayurg-2006-018", "records": ["ayurg-2006-018"], "disciplines": ["communication-disorders", "neuroscience"]}
+{"id": "ayurg-2006-019", "records": ["ayurg-2006-019"], "disciplines": ["communication-disorders", "psychology"]}
 {"id": "ayurg-2006-020", "records": ["ayurg-2006-020", "nurj:issuu-2008-2009-08"], "disciplines": ["cognitive-linguistics", "communication-disorders"]}
+{"id": "ayurg-2006-021", "records": ["ayurg-2006-021"], "disciplines": ["biology", "neuroscience"]}
 {"id": "ayurg-2006-022", "records": ["ayurg-2006-022", "econ-2007-001"], "disciplines": ["economics"]}
 {"id": "ayurg-2006-023", "records": ["ayurg-2006-023", "nurj:issuu-2008-2009-09"], "disciplines": ["literature-languages"]}
+{"id": "ayurg-2006-024", "records": ["ayurg-2006-024"], "disciplines": ["art", "literature-languages"]}
+{"id": "ayurg-2006-025", "records": ["ayurg-2006-025"], "disciplines": ["history", "area-studies"]}
+{"id": "ayurg-2006-026", "records": ["ayurg-2006-026"], "disciplines": ["history", "music", "earth-environment"]}
+{"id": "ayurg-2006-027", "records": ["ayurg-2006-027"], "disciplines": ["history"]}
+{"id": "ayurg-2006-028", "records": ["ayurg-2006-028"], "disciplines": ["history", "education"]}
+{"id": "ayurg-2006-029", "records": ["ayurg-2006-029"], "disciplines": ["history", "area-studies"]}
+{"id": "ayurg-2006-030", "records": ["ayurg-2006-030"], "disciplines": ["education", "psychology"]}
+{"id": "ayurg-2006-031", "records": ["ayurg-2006-031"], "disciplines": ["political-science", "religion", "area-studies"]}
+{"id": "ayurg-2006-032", "records": ["ayurg-2006-032"], "disciplines": ["engineering", "earth-environment"]}
+{"id": "ayurg-2006-033", "records": ["ayurg-2006-033"], "disciplines": ["film-media", "area-studies"]}
+{"id": "ayurg-2006-034", "records": ["ayurg-2006-034"], "disciplines": ["cognitive-linguistics", "psychology"]}
+{"id": "ayurg-2006-035", "records": ["ayurg-2006-035"], "disciplines": ["music", "area-studies"]}
+{"id": "ayurg-2006-036", "records": ["ayurg-2006-036"], "disciplines": ["theatre-performance"]}
+{"id": "ayurg-2006-037", "records": ["ayurg-2006-037"], "disciplines": ["political-science", "theatre-performance", "area-studies"]}
+{"id": "ayurg-2006-038", "records": ["ayurg-2006-038"], "disciplines": ["political-science"]}
+{"id": "ayurg-2006-039", "records": ["ayurg-2006-039"], "disciplines": ["political-science", "area-studies"]}
 {"id": "ayurg-2006-040", "records": ["ayurg-2006-040", "mmss-2007-021"], "disciplines": ["psychology", "economics"]}
+{"id": "ayurg-2006-041", "records": ["ayurg-2006-041"], "disciplines": ["psychology", "race-ethnicity"]}
+{"id": "ayurg-2006-042", "records": ["ayurg-2006-042"], "disciplines": ["psychology"]}
+{"id": "ayurg-2006-043", "records": ["ayurg-2006-043"], "disciplines": ["psychology"]}
+{"id": "ayurg-2006-044", "records": ["ayurg-2006-044"], "disciplines": ["psychology"]}
+{"id": "ayurg-2006-045", "records": ["ayurg-2006-045"], "disciplines": ["education", "public-policy"]}
+{"id": "ayurg-2006-046", "records": ["ayurg-2006-046"], "disciplines": ["economics", "public-policy"]}
+{"id": "ayurg-2006-047", "records": ["ayurg-2006-047"], "disciplines": ["political-science", "public-policy", "earth-environment"]}
+{"id": "ayurg-2006-048", "records": ["ayurg-2006-048"], "disciplines": ["sociology"]}
+{"id": "ayurg-2006-049", "records": ["ayurg-2006-049"], "disciplines": ["sociology", "area-studies"]}
+{"id": "ayurg-2006-050", "records": ["ayurg-2006-050"], "disciplines": ["sociology", "education", "public-policy"]}
+{"id": "ayurg-2006-051", "records": ["ayurg-2006-051"], "disciplines": ["history"]}
+{"id": "ayurg-2007-001", "records": ["ayurg-2007-001"], "disciplines": ["history"]}
+{"id": "ayurg-2007-002", "records": ["ayurg-2007-002", "symposium-2008-015"], "disciplines": ["anthropology", "public-health", "race-ethnicity"]}
+{"id": "ayurg-2007-003", "records": ["ayurg-2007-003"], "disciplines": ["sociology", "public-health"]}
+{"id": "ayurg-2007-004", "records": ["ayurg-2007-004", "symposium-2008-124"], "disciplines": ["anthropology", "public-policy", "public-health"]}
+{"id": "ayurg-2007-005", "records": ["ayurg-2007-005", "symposium-2008-010"], "disciplines": ["art", "race-ethnicity"]}
+{"id": "ayurg-2007-006", "records": ["ayurg-2007-006"], "disciplines": ["art"]}
+{"id": "ayurg-2007-007", "records": ["ayurg-2007-007", "symposium-2008-029"], "disciplines": ["neuroscience", "medicine"]}
+{"id": "ayurg-2007-009", "records": ["ayurg-2007-009", "symposium-2008-122"], "disciplines": ["medicine", "biology"]}
+{"id": "ayurg-2007-010", "records": ["ayurg-2007-010"], "disciplines": ["philosophy", "medicine"]}
+{"id": "ayurg-2007-011", "records": ["ayurg-2007-011"], "disciplines": ["neuroscience", "biology"]}
+{"id": "ayurg-2007-012", "records": ["ayurg-2007-012"], "disciplines": ["biology"]}
+{"id": "ayurg-2007-014", "records": ["ayurg-2007-014"], "disciplines": ["neuroscience", "biology"]}
+{"id": "ayurg-2007-015", "records": ["ayurg-2007-015"], "disciplines": ["biology"]}
+{"id": "ayurg-2007-016", "records": ["ayurg-2007-016", "symposium-2008-005"], "disciplines": ["biomedical-engineering", "chemistry"]}
+{"id": "ayurg-2007-017", "records": ["ayurg-2007-017", "symposium-2008-077"], "disciplines": ["chemistry"]}
+{"id": "ayurg-2007-018", "records": ["ayurg-2007-018"], "disciplines": ["medicine", "biology"]}
+{"id": "ayurg-2007-019", "records": ["ayurg-2007-019"], "disciplines": ["history", "anthropology"]}
+{"id": "ayurg-2007-020", "records": ["ayurg-2007-020", "symposium-2008-025"], "disciplines": ["psychology", "neuroscience"]}
+{"id": "ayurg-2007-021", "records": ["ayurg-2007-021"], "disciplines": ["communication-disorders"]}
+{"id": "ayurg-2007-022", "records": ["ayurg-2007-022", "symposium-2008-092"], "disciplines": ["communication-disorders"]}
+{"id": "ayurg-2007-024", "records": ["ayurg-2007-024"], "disciplines": ["creative-writing"]}
+{"id": "ayurg-2007-025", "records": ["ayurg-2007-025", "symposium-2008-033"], "disciplines": ["political-science", "public-policy", "area-studies"]}
+{"id": "ayurg-2007-026", "records": ["ayurg-2007-026"], "disciplines": ["history", "gender-sexuality", "area-studies"]}
+{"id": "ayurg-2007-027", "records": ["ayurg-2007-027", "symposium-2008-066"], "disciplines": ["history", "area-studies", "earth-environment"]}
+{"id": "ayurg-2007-029", "records": ["ayurg-2007-029", "symposium-2008-096"], "disciplines": ["history", "area-studies"]}
+{"id": "ayurg-2007-030", "records": ["ayurg-2007-030"], "disciplines": ["history", "area-studies"]}
+{"id": "ayurg-2007-031", "records": ["ayurg-2007-031"], "disciplines": ["education"]}
+{"id": "ayurg-2007-032", "records": ["ayurg-2007-032"], "disciplines": ["education", "race-ethnicity"]}
 {"id": "ayurg-2007-033", "records": ["ayurg-2007-033", "mmss-2008-016", "symposium-2008-027"], "disciplines": ["engineering"]}
+{"id": "ayurg-2007-034", "records": ["ayurg-2007-034"], "disciplines": ["biology"]}
+{"id": "ayurg-2007-035", "records": ["ayurg-2007-035"], "disciplines": ["biology", "medicine"]}
+{"id": "ayurg-2007-036", "records": ["ayurg-2007-036"], "disciplines": ["theatre-performance", "area-studies"]}
+{"id": "ayurg-2007-037", "records": ["ayurg-2007-037"], "disciplines": ["chemistry", "materials-science"]}
+{"id": "ayurg-2007-038", "records": ["ayurg-2007-038"], "disciplines": ["political-science"]}
+{"id": "ayurg-2007-039", "records": ["ayurg-2007-039"], "disciplines": ["political-science", "journalism-communication"]}
 {"id": "ayurg-2007-040", "records": ["ayurg-2007-040", "mmss-2008-012", "symposium-2008-060"], "disciplines": ["psychology", "economics"]}
+{"id": "ayurg-2007-041", "records": ["ayurg-2007-041", "symposium-2008-076"], "disciplines": ["psychology", "race-ethnicity"]}
+{"id": "ayurg-2007-042", "records": ["ayurg-2007-042", "symposium-2008-105"], "disciplines": ["psychology", "gender-sexuality"]}
+{"id": "ayurg-2007-043", "records": ["ayurg-2007-043", "symposium-2008-116"], "disciplines": ["psychology", "race-ethnicity"]}
+{"id": "ayurg-2007-044", "records": ["ayurg-2007-044", "symposium-2008-044"], "disciplines": ["education", "public-policy", "area-studies"]}
+{"id": "ayurg-2007-045", "records": ["ayurg-2007-045", "symposium-2008-107"], "disciplines": ["education", "earth-environment"]}
+{"id": "ayurg-2008-001", "records": ["ayurg-2008-001"], "disciplines": ["history", "political-science", "law"]}
+{"id": "ayurg-2008-004", "records": ["ayurg-2008-004"], "disciplines": ["biology"]}
+{"id": "ayurg-2008-006", "records": ["ayurg-2008-006", "symposium-2009-040"], "disciplines": ["earth-environment", "biology"]}
+{"id": "ayurg-2008-007", "records": ["ayurg-2008-007"], "disciplines": ["biology"]}
+{"id": "ayurg-2008-008", "records": ["ayurg-2008-008"], "disciplines": ["neuroscience"]}
+{"id": "ayurg-2008-009", "records": ["ayurg-2008-009"], "disciplines": ["neuroscience"]}
+{"id": "ayurg-2008-010", "records": ["ayurg-2008-010"], "disciplines": ["biology"]}
+{"id": "ayurg-2008-011", "records": ["ayurg-2008-011"], "disciplines": ["biology"]}
+{"id": "ayurg-2008-012", "records": ["ayurg-2008-012", "symposium-2009-139"], "disciplines": ["biology"]}
+{"id": "ayurg-2008-014", "records": ["ayurg-2008-014"], "disciplines": ["chemistry"]}
+{"id": "ayurg-2008-015", "records": ["ayurg-2008-015", "symposium-2009-106"], "disciplines": ["communication-disorders"]}
+{"id": "ayurg-2008-016", "records": ["ayurg-2008-016", "symposium-2009-063"], "disciplines": ["history"]}
+{"id": "ayurg-2008-018", "records": ["ayurg-2008-018"], "disciplines": ["education"]}
+{"id": "ayurg-2008-019", "records": ["ayurg-2008-019", "symposium-2009-077"], "disciplines": ["chemistry", "materials-science"]}
+{"id": "ayurg-2008-021", "records": ["ayurg-2008-021", "symposium-2009-022"], "disciplines": ["materials-science", "anthropology"]}
+{"id": "ayurg-2008-022", "records": ["ayurg-2008-022", "symposium-2009-024"], "disciplines": ["materials-science"]}
+{"id": "ayurg-2008-023", "records": ["ayurg-2008-023"], "disciplines": ["materials-science"]}
+{"id": "ayurg-2008-024", "records": ["ayurg-2008-024"], "disciplines": ["medicine"]}
+{"id": "ayurg-2008-025", "records": ["ayurg-2008-025"], "disciplines": ["physics-astronomy"]}
+{"id": "ayurg-2008-026", "records": ["ayurg-2008-026"], "disciplines": ["psychology"]}
+{"id": "ayurg-2008-028", "records": ["ayurg-2008-028", "symposium-2009-095"], "disciplines": ["psychology", "race-ethnicity"]}
+{"id": "ayurg-2008-029", "records": ["ayurg-2008-029", "symposium-2009-123"], "disciplines": ["religion", "history", "race-ethnicity"]}
+{"id": "ayurg-2008-030", "records": ["ayurg-2008-030", "symposium-2009-061"], "disciplines": ["law", "gender-sexuality"]}
+{"id": "ayurg-2008-031", "records": ["ayurg-2008-031", "symposium-2009-156"], "disciplines": ["education"]}
+{"id": "ayurg-2008-032", "records": ["ayurg-2008-032", "symposium-2009-023"], "disciplines": ["sociology", "race-ethnicity", "area-studies"]}
+{"id": "ayurg-2010-001", "records": ["ayurg-2010-001", "symposium-2011-016"], "disciplines": ["psychology"]}
+{"id": "ayurg-2010-002", "records": ["ayurg-2010-002"], "disciplines": ["sociology", "race-ethnicity"]}
+{"id": "ayurg-2010-003", "records": ["ayurg-2010-003"], "disciplines": ["chemistry", "biomedical-engineering"]}
+{"id": "ayurg-2010-004", "records": ["ayurg-2010-004"], "disciplines": ["art", "area-studies"]}
+{"id": "ayurg-2010-005", "records": ["ayurg-2010-005", "symposium-2011-032"], "disciplines": ["anthropology", "public-health"]}
+{"id": "ayurg-2010-006", "records": ["ayurg-2010-006", "symposium-2011-045"], "disciplines": ["literature-languages", "film-media", "area-studies"]}
+{"id": "ayurg-2010-007", "records": ["ayurg-2010-007"], "disciplines": ["physics-astronomy"]}
+{"id": "ayurg-2010-008", "records": ["ayurg-2010-008", "symposium-2011-051"], "disciplines": ["sociology", "public-policy"]}
+{"id": "ayurg-2010-009", "records": ["ayurg-2010-009"], "disciplines": ["art", "area-studies"]}
+{"id": "ayurg-2010-010", "records": ["ayurg-2010-010", "symposium-2011-101"], "disciplines": ["earth-environment"]}
+{"id": "ayurg-2010-011", "records": ["ayurg-2010-011", "symposium-2011-114"], "disciplines": ["psychology"]}
+{"id": "ayurg-2010-012", "records": ["ayurg-2010-012", "symposium-2011-117"], "disciplines": ["earth-environment"]}
+{"id": "ayurg-2010-013", "records": ["ayurg-2010-013", "symposium-2011-002"], "disciplines": ["education"]}
+{"id": "ayurg-2010-014", "records": ["ayurg-2010-014"], "disciplines": ["journalism-communication", "area-studies"]}
+{"id": "ayurg-2010-015", "records": ["ayurg-2010-015"], "disciplines": ["sociology"]}
+{"id": "ayurg-2010-016", "records": ["ayurg-2010-016", "symposium-2011-057"], "disciplines": ["cognitive-linguistics", "communication-disorders"]}
+{"id": "ayurg-2010-017", "records": ["ayurg-2010-017"], "disciplines": ["sociology", "education", "race-ethnicity"]}
+{"id": "ayurg-2010-018", "records": ["ayurg-2010-018"], "disciplines": ["history", "area-studies"]}
+{"id": "ayurg-2010-019", "records": ["ayurg-2010-019", "symposium-2011-107"], "disciplines": ["business-finance", "psychology"]}
+{"id": "ayurg-2010-020", "records": ["ayurg-2010-020"], "disciplines": ["psychology"]}
+{"id": "ayurg-2010-021", "records": ["ayurg-2010-021", "symposium-2011-119"], "disciplines": ["psychology"]}
+{"id": "ayurg-2010-022", "records": ["ayurg-2010-022", "symposium-2011-124"], "disciplines": ["psychology"]}
 {"id": "ayurg-2010-023", "records": ["ayurg-2010-023", "nurj:issuu-nurj_v7_2011-2012-14", "symposium-2011-130"], "disciplines": ["anthropology", "sociology"]}
+{"id": "ayurg-2010-024", "records": ["ayurg-2010-024"], "disciplines": ["psychology", "art"]}
+{"id": "ayurg-2010-025", "records": ["ayurg-2010-025"], "disciplines": ["political-science", "area-studies"]}
+{"id": "ayurg-2010-026", "records": ["ayurg-2010-026"], "disciplines": ["communication-disorders", "music"]}
+{"id": "ayurg-2010-027", "records": ["ayurg-2010-027"], "disciplines": ["biology"]}
+{"id": "ayurg-2010-028", "records": ["ayurg-2010-028", "symposium-2011-080"], "disciplines": ["psychology"]}
+{"id": "ayurg-2010-029", "records": ["ayurg-2010-029"], "disciplines": ["philosophy", "religion", "history"]}
+{"id": "ayurg-2010-030", "records": ["ayurg-2010-030"], "disciplines": ["biomedical-engineering", "medicine"]}
+{"id": "ayurg-2010-031", "records": ["ayurg-2010-031"], "disciplines": ["political-science", "law", "area-studies"]}
+{"id": "ayurg-2010-034", "records": ["ayurg-2010-034"], "disciplines": ["biology", "neuroscience"]}
+{"id": "ayurg-2010-035", "records": ["ayurg-2010-035", "symposium-2011-110"], "disciplines": ["psychology"]}
+{"id": "ayurg-2010-036", "records": ["ayurg-2010-036", "symposium-2011-120"], "disciplines": ["psychology"]}
+{"id": "ayurg-2010-037", "records": ["ayurg-2010-037", "symposium-2011-122"], "disciplines": ["computer-science"]}
+{"id": "ayurg-2010-038", "records": ["ayurg-2010-038", "symposium-2011-135"], "disciplines": ["chemistry", "materials-science"]}
 {"id": "ayurg-2010-039", "records": ["ayurg-2010-039", "symposium-2011-018"], "disciplines": ["psychology", "journalism-communication"]}
 {"id": "ayurg-2010-040", "records": ["ayurg-2010-040", "symposium-2011-021"], "disciplines": ["sociology", "gender-sexuality", "area-studies"]}
+{"id": "ayurg-2010-041", "records": ["ayurg-2010-041"], "disciplines": []}
+{"id": "ayurg-2010-042", "records": ["ayurg-2010-042"], "disciplines": []}
+{"id": "ayurg-2010-043", "records": ["ayurg-2010-043"], "disciplines": []}
+{"id": "ayurg-2010-044", "records": ["ayurg-2010-044"], "disciplines": ["public-policy"]}
+{"id": "ayurg-2010-045", "records": ["ayurg-2010-045"], "disciplines": []}
+{"id": "ayurg-2010-046", "records": ["ayurg-2010-046"], "disciplines": []}
+{"id": "ayurg-2011-001", "records": ["ayurg-2011-001"], "disciplines": ["earth-environment", "engineering"]}
+{"id": "ayurg-2011-002", "records": ["ayurg-2011-002", "expo-2012-077"], "disciplines": ["neuroscience", "medicine"]}
+{"id": "ayurg-2011-003", "records": ["ayurg-2011-003"], "disciplines": ["psychology", "race-ethnicity"]}
+{"id": "ayurg-2011-004", "records": ["ayurg-2011-004", "expo-2012-100"], "disciplines": ["psychology"]}
+{"id": "ayurg-2011-005", "records": ["ayurg-2011-005"], "disciplines": ["biology", "medicine"]}
+{"id": "ayurg-2011-006", "records": ["ayurg-2011-006"], "disciplines": ["earth-environment", "chemistry"]}
+{"id": "ayurg-2011-007", "records": ["ayurg-2011-007", "expo-2012-136", "nurj:issuu-nurj_2013-2014-14"], "disciplines": ["psychology"]}
+{"id": "ayurg-2011-008", "records": ["ayurg-2011-008"], "disciplines": ["political-science", "area-studies"]}
+{"id": "ayurg-2011-009", "records": ["ayurg-2011-009"], "disciplines": ["psychology"]}
+{"id": "ayurg-2011-010", "records": ["ayurg-2011-010"], "disciplines": ["art", "anthropology"]}
+{"id": "ayurg-2011-011", "records": ["ayurg-2011-011"], "disciplines": ["anthropology", "area-studies"]}
 {"id": "ayurg-2011-012", "records": ["ayurg-2011-012", "nurj:issuu-nurj_v7_2011-2012-08"], "disciplines": ["art"]}
+{"id": "ayurg-2011-013", "records": ["ayurg-2011-013"], "disciplines": ["earth-environment", "biology"]}
+{"id": "ayurg-2011-014", "records": ["ayurg-2011-014"], "disciplines": ["education", "race-ethnicity"]}
+{"id": "ayurg-2011-015", "records": ["ayurg-2011-015"], "disciplines": ["sociology", "race-ethnicity"]}
+{"id": "ayurg-2011-016", "records": ["ayurg-2011-016"], "disciplines": ["journalism-communication", "gender-sexuality", "political-science"]}
+{"id": "ayurg-2011-017", "records": ["ayurg-2011-017", "expo-2012-083"], "disciplines": ["history"]}
+{"id": "ayurg-2011-018", "records": ["ayurg-2011-018", "expo-2012-088"], "disciplines": ["sociology", "gender-sexuality", "area-studies"]}
+{"id": "ayurg-2011-019", "records": ["ayurg-2011-019"], "disciplines": ["communication-disorders"]}
+{"id": "ayurg-2011-020", "records": ["ayurg-2011-020", "expo-2012-092"], "disciplines": ["biomedical-engineering", "chemical-engineering"]}
+{"id": "ayurg-2011-021", "records": ["ayurg-2011-021", "expo-2012-103"], "disciplines": ["art"]}
+{"id": "ayurg-2011-022", "records": ["ayurg-2011-022", "expo-2012-105"], "disciplines": ["psychology", "earth-environment"]}
+{"id": "ayurg-2011-023", "records": ["ayurg-2011-023"], "disciplines": ["earth-environment"]}
+{"id": "ayurg-2011-024", "records": ["ayurg-2011-024", "expo-2012-042"], "disciplines": ["earth-environment", "anthropology"]}
+{"id": "ayurg-2011-025", "records": ["ayurg-2011-025"], "disciplines": ["earth-environment", "biology"]}
+{"id": "ayurg-2011-026", "records": ["ayurg-2011-026"], "disciplines": ["sociology", "public-policy"]}
+{"id": "ayurg-2011-027", "records": ["ayurg-2011-027", "expo-2013-037"], "disciplines": ["literature-languages", "area-studies"]}
+{"id": "ayurg-2011-028", "records": ["ayurg-2011-028"], "disciplines": ["history"]}
+{"id": "ayurg-2011-029", "records": ["ayurg-2011-029"], "disciplines": ["psychology"]}
+{"id": "ayurg-2011-030", "records": ["ayurg-2011-030", "expo-2012-062"], "disciplines": ["neuroscience", "communication-disorders"]}
+{"id": "ayurg-2011-031", "records": ["ayurg-2011-031"], "disciplines": ["psychology", "gender-sexuality"]}
+{"id": "ayurg-2011-032", "records": ["ayurg-2011-032"], "disciplines": ["biology", "earth-environment"]}
+{"id": "ayurg-2011-033", "records": ["ayurg-2011-033"], "disciplines": ["biomedical-engineering", "materials-science"]}
+{"id": "ayurg-2011-034", "records": ["ayurg-2011-034"], "disciplines": ["psychology", "cognitive-linguistics"]}
+{"id": "ayurg-2011-035", "records": ["ayurg-2011-035"], "disciplines": ["sociology"]}
+{"id": "ayurg-2011-036", "records": ["ayurg-2011-036"], "disciplines": ["literature-languages", "area-studies"]}
+{"id": "ayurg-2012-001", "records": ["ayurg-2012-001"], "disciplines": ["biology", "medicine"]}
+{"id": "ayurg-2012-002", "records": ["ayurg-2012-002"], "disciplines": ["art", "race-ethnicity"]}
+{"id": "ayurg-2012-004", "records": ["ayurg-2012-004"], "disciplines": ["film-media", "journalism-communication", "area-studies"]}
+{"id": "ayurg-2012-005", "records": ["ayurg-2012-005"], "disciplines": ["neuroscience", "communication-disorders"]}
+{"id": "ayurg-2012-006", "records": ["ayurg-2012-006", "expo-2013-031"], "disciplines": ["computer-science", "earth-environment"]}
+{"id": "ayurg-2012-007", "records": ["ayurg-2012-007", "expo-2013-035"], "disciplines": ["sociology", "education"]}
+{"id": "ayurg-2012-008", "records": ["ayurg-2012-008"], "disciplines": ["earth-environment", "biology"]}
 {"id": "ayurg-2012-009", "records": ["ayurg-2012-009", "nurj:issuu-nurj_2013-2014-12", "symposium-2011-044"], "disciplines": ["chemistry"]}
+{"id": "ayurg-2012-010", "records": ["ayurg-2012-010"], "disciplines": ["history", "race-ethnicity"]}
+{"id": "ayurg-2012-011", "records": ["ayurg-2012-011"], "disciplines": ["physics-astronomy"]}
+{"id": "ayurg-2012-012", "records": ["ayurg-2012-012"], "disciplines": ["psychology"]}
+{"id": "ayurg-2012-013", "records": ["ayurg-2012-013"], "disciplines": ["film-media", "race-ethnicity"]}
+{"id": "ayurg-2012-014", "records": ["ayurg-2012-014"], "disciplines": ["materials-science", "biomedical-engineering"]}
+{"id": "ayurg-2012-015", "records": ["ayurg-2012-015", "expo-2013-070"], "disciplines": ["area-studies", "business-finance"]}
+{"id": "ayurg-2012-016", "records": ["ayurg-2012-016"], "disciplines": ["psychology"]}
+{"id": "ayurg-2012-018", "records": ["ayurg-2012-018"], "disciplines": ["history", "religion", "race-ethnicity"]}
+{"id": "ayurg-2012-019", "records": ["ayurg-2012-019"], "disciplines": ["psychology"]}
+{"id": "ayurg-2012-020", "records": ["ayurg-2012-020", "expo-2013-100"], "disciplines": ["neuroscience", "psychology"]}
+{"id": "ayurg-2012-021", "records": ["ayurg-2012-021"], "disciplines": ["engineering", "biomedical-engineering"]}
+{"id": "ayurg-2012-023", "records": ["ayurg-2012-023", "expo-2013-118"], "disciplines": ["psychology", "race-ethnicity"]}
+{"id": "ayurg-2012-024", "records": ["ayurg-2012-024"], "disciplines": ["film-media", "area-studies"]}
+{"id": "ayurg-2012-025", "records": ["ayurg-2012-025"], "disciplines": ["sociology", "area-studies", "cognitive-linguistics"]}
+{"id": "ayurg-2012-026", "records": ["ayurg-2012-026", "expo-2013-127"], "disciplines": ["biology"]}
+{"id": "ayurg-2012-027", "records": ["ayurg-2012-027"], "disciplines": ["biomedical-engineering"]}
 {"id": "ayurg-2012-028", "records": ["ayurg-2012-028", "polisci-2013-001"], "disciplines": ["political-science", "area-studies"]}
+{"id": "ayurg-2012-029", "records": ["ayurg-2012-029"], "disciplines": ["biomedical-engineering"]}
+{"id": "ayurg-2012-030", "records": ["ayurg-2012-030"], "disciplines": ["art"]}
+{"id": "ayurg-2012-031", "records": ["ayurg-2012-031"], "disciplines": ["art"]}
+{"id": "ayurg-2012-032", "records": ["ayurg-2012-032", "expo-2013-053"], "disciplines": ["earth-environment"]}
+{"id": "ayurg-2012-033", "records": ["ayurg-2012-033"], "disciplines": ["art"]}
+{"id": "ayurg-2012-034", "records": ["ayurg-2012-034"], "disciplines": ["chemistry"]}
+{"id": "ayurg-2012-035", "records": ["ayurg-2012-035", "expo-2013-078"], "disciplines": ["psychology"]}
+{"id": "ayurg-2012-036", "records": ["ayurg-2012-036", "expo-2013-103"], "disciplines": ["earth-environment", "chemistry"]}
+{"id": "ayurg-2012-037", "records": ["ayurg-2012-037", "expo-2013-105"], "disciplines": ["chemistry", "education"]}
+{"id": "ayurg-2012-039", "records": ["ayurg-2012-039"], "disciplines": ["public-health"]}
+{"id": "ayurg-2012-040", "records": ["ayurg-2012-040"], "disciplines": ["theatre-performance", "race-ethnicity"]}
+{"id": "ayurg-2012-041", "records": ["ayurg-2012-041"], "disciplines": ["journalism-communication", "area-studies"]}
+{"id": "ayurg-2012-042", "records": ["ayurg-2012-042"], "disciplines": ["journalism-communication", "race-ethnicity"]}
+{"id": "ayurg-2012-043", "records": ["ayurg-2012-043", "expo-2013-040"], "disciplines": ["psychology"]}
+{"id": "ayurg-2012-044", "records": ["ayurg-2012-044"], "disciplines": ["area-studies", "sociology"]}
+{"id": "ayurg-2012-045", "records": ["ayurg-2012-045"], "disciplines": ["cognitive-linguistics", "neuroscience"]}
+{"id": "ayurg-2012-046", "records": ["ayurg-2012-046"], "disciplines": ["political-science", "area-studies"]}
+{"id": "ayurg-2012-048", "records": ["ayurg-2012-048"], "disciplines": ["biology"]}
+{"id": "ayurg-2012-050", "records": ["ayurg-2012-050"], "disciplines": ["journalism-communication", "area-studies"]}
+{"id": "ayurg-2012-051", "records": ["ayurg-2012-051", "expo-2013-072"], "disciplines": ["education", "psychology"]}
+{"id": "ayurg-2012-052", "records": ["ayurg-2012-052"], "disciplines": ["psychology", "gender-sexuality"]}
+{"id": "ayurg-2012-053", "records": ["ayurg-2012-053", "expo-2012-096"], "disciplines": ["cognitive-linguistics"]}
+{"id": "ayurg-2012-054", "records": ["ayurg-2012-054"], "disciplines": ["psychology", "cognitive-linguistics"]}
+{"id": "ayurg-2012-055", "records": ["ayurg-2012-055"], "disciplines": ["journalism-communication", "gender-sexuality", "music"]}
+{"id": "ayurg-2012-056", "records": ["ayurg-2012-056"], "disciplines": ["anthropology", "art", "race-ethnicity"]}
+{"id": "ayurg-2012-058", "records": ["ayurg-2012-058"], "disciplines": ["psychology"]}
+{"id": "ayurg-2012-059", "records": ["ayurg-2012-059", "expo-2013-117"], "disciplines": ["psychology"]}
 {"id": "ayurg-2012-060", "records": ["ayurg-2012-060", "expo-2013-120", "polisci-2013-010"], "disciplines": ["political-science", "area-studies", "gender-sexuality"]}
+{"id": "ayurg-2013-001", "records": ["ayurg-2013-001"], "disciplines": ["anthropology", "philosophy", "art"]}
+{"id": "ayurg-2013-002", "records": ["ayurg-2013-002"], "disciplines": ["journalism-communication", "area-studies"]}
 {"id": "ayurg-2013-003", "records": ["ayurg-2013-003", "polisci-2014-003"], "disciplines": ["political-science", "area-studies"]}
+{"id": "ayurg-2013-004", "records": ["ayurg-2013-004"], "disciplines": ["art", "area-studies"]}
+{"id": "ayurg-2013-005", "records": ["ayurg-2013-005"], "disciplines": ["psychology", "cognitive-linguistics"]}
+{"id": "ayurg-2013-006", "records": ["ayurg-2013-006"], "disciplines": ["public-health"]}
+{"id": "ayurg-2013-007", "records": ["ayurg-2013-007", "expo-2015-084"], "disciplines": ["chemistry", "earth-environment"]}
+{"id": "ayurg-2013-008", "records": ["ayurg-2013-008", "expo-2014-038"], "disciplines": ["sociology", "race-ethnicity"]}
+{"id": "ayurg-2013-009", "records": ["ayurg-2013-009"], "disciplines": ["journalism-communication", "race-ethnicity", "area-studies"]}
+{"id": "ayurg-2013-010", "records": ["ayurg-2013-010", "expo-2014-046"], "disciplines": ["psychology", "sociology"]}
+{"id": "ayurg-2013-011", "records": ["ayurg-2013-011", "expo-2014-047"], "disciplines": ["history", "race-ethnicity", "area-studies"]}
+{"id": "ayurg-2013-012", "records": ["ayurg-2013-012", "expo-2014-049"], "disciplines": ["materials-science", "biology"]}
+{"id": "ayurg-2013-013", "records": ["ayurg-2013-013", "expo-2014-050"], "disciplines": ["psychology"]}
+{"id": "ayurg-2013-014", "records": ["ayurg-2013-014"], "disciplines": ["math-statistics", "materials-science"]}
+{"id": "ayurg-2013-015", "records": ["ayurg-2013-015"], "disciplines": ["psychology"]}
+{"id": "ayurg-2013-016", "records": ["ayurg-2013-016", "expo-2014-061"], "disciplines": ["engineering"]}
 {"id": "ayurg-2013-017", "records": ["ayurg-2013-017", "polisci-2014-006"], "disciplines": ["political-science", "area-studies"]}
+{"id": "ayurg-2013-020", "records": ["ayurg-2013-020"], "disciplines": ["materials-science", "chemical-engineering"]}
+{"id": "ayurg-2013-022", "records": ["ayurg-2013-022"], "disciplines": ["psychology", "race-ethnicity"]}
+{"id": "ayurg-2013-023", "records": ["ayurg-2013-023"], "disciplines": ["neuroscience", "medicine"]}
+{"id": "ayurg-2013-025", "records": ["ayurg-2013-025"], "disciplines": ["area-studies", "religion"]}
+{"id": "ayurg-2013-026", "records": ["ayurg-2013-026", "ayurg-2014-005", "expo-2014-089", "expo-2015-041"], "disciplines": ["earth-environment"]}
+{"id": "ayurg-2013-027", "records": ["ayurg-2013-027", "expo-2014-093"], "disciplines": ["sociology", "public-health"]}
+{"id": "ayurg-2013-029", "records": ["ayurg-2013-029", "expo-2014-095"], "disciplines": ["psychology", "race-ethnicity"]}
+{"id": "ayurg-2013-030", "records": ["ayurg-2013-030"], "disciplines": ["materials-science", "chemical-engineering"]}
+{"id": "ayurg-2013-031", "records": ["ayurg-2013-031", "expo-2014-101"], "disciplines": ["art", "music", "area-studies"]}
+{"id": "ayurg-2013-032", "records": ["ayurg-2013-032"], "disciplines": ["materials-science"]}
+{"id": "ayurg-2013-034", "records": ["ayurg-2013-034"], "disciplines": ["sociology", "art", "religion"]}
+{"id": "ayurg-2013-035", "records": ["ayurg-2013-035"], "disciplines": ["earth-environment"]}
+{"id": "ayurg-2013-036", "records": ["ayurg-2013-036", "expo-2014-117"], "disciplines": ["anthropology", "public-health", "area-studies"]}
+{"id": "ayurg-2013-037", "records": ["ayurg-2013-037", "expo-2014-119"], "disciplines": ["anthropology", "area-studies", "gender-sexuality"]}
+{"id": "ayurg-2013-038", "records": ["ayurg-2013-038"], "disciplines": ["sociology", "education"]}
+{"id": "ayurg-2013-039", "records": ["ayurg-2013-039"], "disciplines": ["public-health"]}
+{"id": "ayurg-2013-040", "records": ["ayurg-2013-040"], "disciplines": ["anthropology"]}
+{"id": "ayurg-2013-041", "records": ["ayurg-2013-041"], "disciplines": ["communication-disorders", "cognitive-linguistics"]}
+{"id": "ayurg-2013-042", "records": ["ayurg-2013-042"], "disciplines": ["chemistry", "biomedical-engineering", "medicine"]}
+{"id": "ayurg-2013-043", "records": ["ayurg-2013-043", "expo-2014-139"], "disciplines": ["biology", "medicine", "computer-science"]}
+{"id": "ayurg-2013-044", "records": ["ayurg-2013-044"], "disciplines": ["history", "religion", "area-studies"]}
+{"id": "ayurg-2013-045", "records": ["ayurg-2013-045"], "disciplines": ["earth-environment", "chemistry"]}
+{"id": "ayurg-2013-046", "records": ["ayurg-2013-046"], "disciplines": ["education", "cognitive-linguistics", "anthropology"]}
+{"id": "ayurg-2013-047", "records": ["ayurg-2013-047"], "disciplines": ["music", "area-studies"]}
+{"id": "ayurg-2013-049", "records": ["ayurg-2013-049", "expo-2014-029"], "disciplines": ["gender-sexuality", "religion", "area-studies"]}
+{"id": "ayurg-2013-050", "records": ["ayurg-2013-050", "expo-2014-032"], "disciplines": ["sociology", "race-ethnicity"]}
+{"id": "ayurg-2013-051", "records": ["ayurg-2013-051"], "disciplines": ["music", "area-studies"]}
+{"id": "ayurg-2013-052", "records": ["ayurg-2013-052", "expo-2014-035"], "disciplines": ["political-science", "public-policy"]}
+{"id": "ayurg-2013-053", "records": ["ayurg-2013-053"], "disciplines": ["psychology"]}
+{"id": "ayurg-2013-054", "records": ["ayurg-2013-054"], "disciplines": ["communication-disorders", "neuroscience"]}
+{"id": "ayurg-2013-055", "records": ["ayurg-2013-055", "expo-2014-042"], "disciplines": ["sociology", "race-ethnicity"]}
+{"id": "ayurg-2013-056", "records": ["ayurg-2013-056", "expo-2014-053"], "disciplines": ["psychology"]}
+{"id": "ayurg-2013-057", "records": ["ayurg-2013-057"], "disciplines": ["biomedical-engineering", "materials-science"]}
+{"id": "ayurg-2013-058", "records": ["ayurg-2013-058", "expo-2014-076"], "disciplines": ["neuroscience"]}
+{"id": "ayurg-2013-059", "records": ["ayurg-2013-059"], "disciplines": ["public-policy", "gender-sexuality", "area-studies"]}
+{"id": "ayurg-2013-060", "records": ["ayurg-2013-060", "expo-2014-082"], "disciplines": ["public-health", "public-policy"]}
+{"id": "ayurg-2013-061", "records": ["ayurg-2013-061"], "disciplines": ["chemistry", "biomedical-engineering"]}
 {"id": "ayurg-2013-062", "records": ["ayurg-2013-062", "nurj:issuu-nurj_master_3.31.15-19"], "disciplines": ["music", "literature-languages", "area-studies"]}
+{"id": "ayurg-2013-063", "records": ["ayurg-2013-063"], "disciplines": ["journalism-communication", "area-studies"]}
+{"id": "ayurg-2013-064", "records": ["ayurg-2013-064"], "disciplines": ["psychology"]}
+{"id": "ayurg-2013-066", "records": ["ayurg-2013-066"], "disciplines": ["biology", "chemical-engineering"]}
+{"id": "ayurg-2013-067", "records": ["ayurg-2013-067"], "disciplines": ["psychology", "education"]}
+{"id": "ayurg-2013-068", "records": ["ayurg-2013-068"], "disciplines": ["psychology", "computer-science"]}
+{"id": "ayurg-2013-069", "records": ["ayurg-2013-069"], "disciplines": ["neuroscience", "psychology"]}
+{"id": "ayurg-2013-070", "records": ["ayurg-2013-070", "expo-2014-140"], "disciplines": ["psychology", "earth-environment"]}
+{"id": "ayurg-2013-071", "records": ["ayurg-2013-071"], "disciplines": ["history", "area-studies"]}
+{"id": "ayurg-2014-001", "records": ["ayurg-2014-001"], "disciplines": ["physics-astronomy"]}
+{"id": "ayurg-2014-002", "records": ["ayurg-2014-002"], "disciplines": ["biology", "earth-environment"]}
 {"id": "ayurg-2014-003", "records": ["ayurg-2014-003", "ayurg-2014-026", "expo-2015-089", "nurj:issuu-caurs_5.31.15-20"], "disciplines": ["biology"]}
+{"id": "ayurg-2014-004", "records": ["ayurg-2014-004"], "disciplines": ["physics-astronomy"]}
+{"id": "ayurg-2014-006", "records": ["ayurg-2014-006"], "disciplines": ["math-statistics"]}
+{"id": "ayurg-2014-007", "records": ["ayurg-2014-007", "ayurg-2014-082"], "disciplines": ["computer-science"]}
 {"id": "ayurg-2014-008", "records": ["ayurg-2014-008", "mmss-2015-014"], "disciplines": ["economics"]}
+{"id": "ayurg-2014-009", "records": ["ayurg-2014-009"], "disciplines": ["journalism-communication", "gender-sexuality", "area-studies"]}
 {"id": "ayurg-2014-010", "records": ["ayurg-2014-010", "expo-2015-007", "nurj:issuu-caurs_5.31.15-10"], "disciplines": ["psychology"]}
+{"id": "ayurg-2014-012", "records": ["ayurg-2014-012", "expo-2015-078"], "disciplines": ["history", "area-studies"]}
+{"id": "ayurg-2014-013", "records": ["ayurg-2014-013"], "disciplines": ["computer-science"]}
+{"id": "ayurg-2014-015", "records": ["ayurg-2014-015", "ayurg-2014-084"], "disciplines": ["computer-science"]}
+{"id": "ayurg-2014-016", "records": ["ayurg-2014-016", "expo-2015-013"], "disciplines": ["psychology", "neuroscience"]}
+{"id": "ayurg-2014-017", "records": ["ayurg-2014-017", "expo-2015-046"], "disciplines": ["sociology", "area-studies"]}
+{"id": "ayurg-2014-018", "records": ["ayurg-2014-018", "expo-2015-016"], "disciplines": ["communication-disorders", "psychology"]}
+{"id": "ayurg-2014-019", "records": ["ayurg-2014-019"], "disciplines": ["history", "gender-sexuality", "area-studies"]}
+{"id": "ayurg-2014-020", "records": ["ayurg-2014-020"], "disciplines": ["history", "gender-sexuality"]}
 {"id": "ayurg-2014-021", "records": ["ayurg-2014-021", "polisci-2015-011"], "disciplines": ["political-science"]}
+{"id": "ayurg-2014-022", "records": ["ayurg-2014-022"], "disciplines": ["history", "area-studies"]}
+{"id": "ayurg-2014-023", "records": ["ayurg-2014-023"], "disciplines": ["history", "area-studies"]}
+{"id": "ayurg-2014-024", "records": ["ayurg-2014-024"], "disciplines": ["history", "race-ethnicity"]}
+{"id": "ayurg-2014-025", "records": ["ayurg-2014-025"], "disciplines": ["biomedical-engineering", "materials-science"]}
+{"id": "ayurg-2014-027", "records": ["ayurg-2014-027"], "disciplines": ["history", "area-studies"]}
+{"id": "ayurg-2014-028", "records": ["ayurg-2014-028", "expo-2015-094"], "disciplines": ["psychology", "race-ethnicity"]}
+{"id": "ayurg-2014-029", "records": ["ayurg-2014-029", "expo-2015-034"], "disciplines": ["psychology", "education"]}
 {"id": "ayurg-2014-030", "records": ["ayurg-2014-030", "mmss-2015-027"], "disciplines": ["history", "area-studies", "education"]}
+{"id": "ayurg-2014-031", "records": ["ayurg-2014-031", "expo-2015-036"], "disciplines": ["materials-science", "biomedical-engineering"]}
+{"id": "ayurg-2014-032", "records": ["ayurg-2014-032", "expo-2015-095"], "disciplines": ["sociology", "race-ethnicity", "political-science"]}
+{"id": "ayurg-2014-033", "records": ["ayurg-2014-033"], "disciplines": ["biology", "chemistry"]}
+{"id": "ayurg-2014-034", "records": ["ayurg-2014-034"], "disciplines": ["economics"]}
+{"id": "ayurg-2014-035", "records": ["ayurg-2014-035"], "disciplines": ["biology", "medicine"]}
+{"id": "ayurg-2014-036", "records": ["ayurg-2014-036"], "disciplines": ["materials-science"]}
+{"id": "ayurg-2014-037", "records": ["ayurg-2014-037"], "disciplines": ["biology"]}
+{"id": "ayurg-2014-038", "records": ["ayurg-2014-038"], "disciplines": ["political-science"]}
+{"id": "ayurg-2014-039", "records": ["ayurg-2014-039", "expo-2015-058"], "disciplines": ["history"]}
 {"id": "ayurg-2014-040", "records": ["ayurg-2014-040", "nurj:issuu-creative_116pg_r2-17"], "disciplines": ["sociology"]}
+{"id": "ayurg-2014-041", "records": ["ayurg-2014-041"], "disciplines": ["chemistry"]}
+{"id": "ayurg-2014-042", "records": ["ayurg-2014-042"], "disciplines": ["history", "area-studies"]}
+{"id": "ayurg-2014-043", "records": ["ayurg-2014-043"], "disciplines": ["literature-languages"]}
+{"id": "ayurg-2014-044", "records": ["ayurg-2014-044"], "disciplines": ["chemistry"]}
+{"id": "ayurg-2014-045", "records": ["ayurg-2014-045"], "disciplines": ["biology"]}
+{"id": "ayurg-2014-046", "records": ["ayurg-2014-046", "expo-2015-112"], "disciplines": ["history", "gender-sexuality"]}
+{"id": "ayurg-2014-047", "records": ["ayurg-2014-047", "expo-2015-069"], "disciplines": ["psychology", "race-ethnicity"]}
+{"id": "ayurg-2014-048", "records": ["ayurg-2014-048"], "disciplines": ["biomedical-engineering", "biology"]}
+{"id": "ayurg-2014-049", "records": ["ayurg-2014-049"], "disciplines": ["education", "public-policy"]}
+{"id": "ayurg-2014-050", "records": ["ayurg-2014-050"], "disciplines": ["communication-disorders"]}
+{"id": "ayurg-2014-051", "records": ["ayurg-2014-051", "expo-2015-077"], "disciplines": ["theatre-performance"]}
 {"id": "ayurg-2014-052", "records": ["ayurg-2014-052", "expo-2015-008", "nurj:issuu-creative_116pg_r2-12"], "disciplines": ["literature-languages", "earth-environment"]}
+{"id": "ayurg-2014-053", "records": ["ayurg-2014-053", "expo-2015-009"], "disciplines": ["engineering", "music"]}
+{"id": "ayurg-2014-054", "records": ["ayurg-2014-054"], "disciplines": ["medicine", "biology"]}
+{"id": "ayurg-2014-055", "records": ["ayurg-2014-055"], "disciplines": ["psychology", "education"]}
+{"id": "ayurg-2014-056", "records": ["ayurg-2014-056"], "disciplines": ["earth-environment"]}
+{"id": "ayurg-2014-058", "records": ["ayurg-2014-058"], "disciplines": ["chemistry"]}
+{"id": "ayurg-2014-059", "records": ["ayurg-2014-059"], "disciplines": ["earth-environment", "race-ethnicity"]}
+{"id": "ayurg-2014-060", "records": ["ayurg-2014-060"], "disciplines": ["psychology", "communication-disorders"]}
+{"id": "ayurg-2014-061", "records": ["ayurg-2014-061"], "disciplines": ["anthropology"]}
+{"id": "ayurg-2014-062", "records": ["ayurg-2014-062", "ayurg-2014-087", "expo-2015-086"], "disciplines": ["psychology", "gender-sexuality"]}
 {"id": "ayurg-2014-063", "records": ["ayurg-2014-063", "mmss-2015-032"], "disciplines": ["psychology", "education"]}
+{"id": "ayurg-2014-064", "records": ["ayurg-2014-064"], "disciplines": ["biology"]}
+{"id": "ayurg-2014-065", "records": ["ayurg-2014-065"], "disciplines": ["neuroscience", "medicine"]}
+{"id": "ayurg-2014-066", "records": ["ayurg-2014-066"], "disciplines": ["biology"]}
+{"id": "ayurg-2014-067", "records": ["ayurg-2014-067"], "disciplines": ["public-health", "anthropology"]}
+{"id": "ayurg-2014-068", "records": ["ayurg-2014-068"], "disciplines": ["chemical-engineering", "biology"]}
+{"id": "ayurg-2014-069", "records": ["ayurg-2014-069"], "disciplines": ["art"]}
+{"id": "ayurg-2014-070", "records": ["ayurg-2014-070"], "disciplines": ["computer-science"]}
+{"id": "ayurg-2014-071", "records": ["ayurg-2014-071"], "disciplines": ["law", "philosophy", "medicine"]}
+{"id": "ayurg-2014-072", "records": ["ayurg-2014-072"], "disciplines": ["engineering", "physics-astronomy"]}
+{"id": "ayurg-2014-073", "records": ["ayurg-2014-073"], "disciplines": ["biology", "medicine"]}
+{"id": "ayurg-2014-075", "records": ["ayurg-2014-075", "expo-2015-055"], "disciplines": ["chemistry"]}
+{"id": "ayurg-2014-076", "records": ["ayurg-2014-076"], "disciplines": ["neuroscience", "medicine"]}
+{"id": "ayurg-2014-078", "records": ["ayurg-2014-078", "expo-2015-059"], "disciplines": ["psychology", "gender-sexuality"]}
+{"id": "ayurg-2014-079", "records": ["ayurg-2014-079"], "disciplines": ["psychology"]}
+{"id": "ayurg-2014-080", "records": ["ayurg-2014-080", "expo-2015-064"], "disciplines": ["neuroscience", "medicine"]}
+{"id": "ayurg-2014-083", "records": ["ayurg-2014-083"], "disciplines": ["physics-astronomy", "math-statistics"]}
+{"id": "ayurg-2014-085", "records": ["ayurg-2014-085", "expo-2014-034"], "disciplines": ["earth-environment"]}
+{"id": "ayurg-2014-086", "records": ["ayurg-2014-086"], "disciplines": ["psychology"]}
+{"id": "ayurg-2014-088", "records": ["ayurg-2014-088"], "disciplines": ["psychology"]}
+{"id": "ayurg-2014-089", "records": ["ayurg-2014-089"], "disciplines": ["psychology", "gender-sexuality"]}
+{"id": "ayurg-2014-091", "records": ["ayurg-2014-091"], "disciplines": ["education", "cognitive-linguistics"]}
+{"id": "ayurg-2014-092", "records": ["ayurg-2014-092", "expo-2015-054"], "disciplines": ["medicine", "neuroscience"]}
+{"id": "ayurg-2014-095", "records": ["ayurg-2014-095"], "disciplines": ["math-statistics", "psychology"]}
+{"id": "ayurg-2014-096", "records": ["ayurg-2014-096", "expo-2015-109"], "disciplines": ["psychology", "gender-sexuality"]}
+{"id": "ayurg-2014-097", "records": ["ayurg-2014-097"], "disciplines": ["literature-languages"]}
+{"id": "ayurg-2014-098", "records": ["ayurg-2014-098"], "disciplines": ["literature-languages", "area-studies"]}
+{"id": "ayurg-2014-099", "records": ["ayurg-2014-099"], "disciplines": ["literature-languages"]}
+{"id": "ayurg-2014-100", "records": ["ayurg-2014-100"], "disciplines": ["literature-languages", "area-studies"]}
+{"id": "ayurg-2014-101", "records": ["ayurg-2014-101"], "disciplines": ["area-studies", "literature-languages"]}
+{"id": "ayurg-2014-102", "records": ["ayurg-2014-102"], "disciplines": ["literature-languages", "area-studies"]}
+{"id": "ayurg-2014-103", "records": ["ayurg-2014-103"], "disciplines": ["literature-languages"]}
+{"id": "ayurg-2014-104", "records": ["ayurg-2014-104"], "disciplines": ["literature-languages", "area-studies"]}
+{"id": "ayurg-2014-105", "records": ["ayurg-2014-105"], "disciplines": ["literature-languages", "area-studies"]}
 {"id": "expo-2012-001", "records": ["expo-2012-001"], "disciplines": ["creative-writing"]}
 {"id": "expo-2012-002", "records": ["expo-2012-002"], "disciplines": ["creative-writing"]}
 {"id": "expo-2012-003", "records": ["expo-2012-003"], "disciplines": ["creative-writing", "gender-sexuality"]}
@@ -3161,7 +3540,6 @@
 {"id": "expo-2012-037", "records": ["expo-2012-037"], "disciplines": ["public-policy"]}
 {"id": "expo-2012-038", "records": ["expo-2012-038"], "disciplines": ["philosophy"]}
 {"id": "expo-2012-039", "records": ["expo-2012-039"], "disciplines": ["psychology"]}
-{"id": "expo-2012-042", "records": ["expo-2012-042"], "disciplines": ["earth-environment", "anthropology"]}
 {"id": "expo-2012-043", "records": ["expo-2012-043"], "disciplines": ["history", "area-studies"]}
 {"id": "expo-2012-044", "records": ["expo-2012-044"], "disciplines": ["art", "public-health"]}
 {"id": "expo-2012-045", "records": ["expo-2012-045"], "disciplines": ["literature-languages", "religion"]}
@@ -3177,7 +3555,6 @@
 {"id": "expo-2012-059", "records": ["expo-2012-059"], "disciplines": ["anthropology", "race-ethnicity"]}
 {"id": "expo-2012-060", "records": ["expo-2012-060"], "disciplines": ["medicine"]}
 {"id": "expo-2012-061", "records": ["expo-2012-061"], "disciplines": ["psychology", "cognitive-linguistics"]}
-{"id": "expo-2012-062", "records": ["expo-2012-062"], "disciplines": ["neuroscience", "communication-disorders"]}
 {"id": "expo-2012-063", "records": ["expo-2012-063"], "disciplines": ["physics-astronomy", "materials-science"]}
 {"id": "expo-2012-064", "records": ["expo-2012-064"], "disciplines": ["political-science", "area-studies"]}
 {"id": "expo-2012-065", "records": ["expo-2012-065", "polisci-2012-010"], "disciplines": ["political-science"]}
@@ -3189,33 +3566,25 @@
 {"id": "expo-2012-074", "records": ["expo-2012-074"], "disciplines": ["physics-astronomy"]}
 {"id": "expo-2012-075", "records": ["expo-2012-075"], "disciplines": ["psychology", "cognitive-linguistics"]}
 {"id": "expo-2012-076", "records": ["expo-2012-076", "nurj:issuu-nurj_v7_2011-2012-20"], "disciplines": ["political-science", "earth-environment"]}
-{"id": "expo-2012-077", "records": ["expo-2012-077"], "disciplines": ["neuroscience", "medicine"]}
 {"id": "expo-2012-078", "records": ["expo-2012-078"], "disciplines": ["psychology", "race-ethnicity"]}
 {"id": "expo-2012-079", "records": ["expo-2012-079", "nurj:issuu-nurj_v7_2011-2012-19"], "disciplines": ["psychology"]}
 {"id": "expo-2012-080", "records": ["expo-2012-080"], "disciplines": ["film-media"]}
 {"id": "expo-2012-081", "records": ["expo-2012-081", "mmss-2012-015", "nurj:issuu-nurj_v8_2012-2013-11"], "disciplines": ["sociology", "economics", "education"]}
-{"id": "expo-2012-083", "records": ["expo-2012-083"], "disciplines": ["history", "art"]}
 {"id": "expo-2012-084", "records": ["expo-2012-084"], "disciplines": ["anthropology", "area-studies"]}
 {"id": "expo-2012-085", "records": ["expo-2012-085"], "disciplines": ["history", "art"]}
 {"id": "expo-2012-086", "records": ["expo-2012-086"], "disciplines": ["history", "literature-languages"]}
 {"id": "expo-2012-087", "records": ["expo-2012-087"], "disciplines": ["psychology"]}
-{"id": "expo-2012-088", "records": ["expo-2012-088"], "disciplines": ["sociology", "gender-sexuality", "area-studies"]}
 {"id": "expo-2012-089", "records": ["expo-2012-089"], "disciplines": ["psychology"]}
 {"id": "expo-2012-090", "records": ["expo-2012-090"], "disciplines": ["neuroscience", "biology"]}
 {"id": "expo-2012-091", "records": ["expo-2012-091"], "disciplines": ["physics-astronomy"]}
-{"id": "expo-2012-092", "records": ["expo-2012-092"], "disciplines": ["biomedical-engineering"]}
 {"id": "expo-2012-093", "records": ["expo-2012-093"], "disciplines": ["public-policy", "public-health", "education"]}
 {"id": "expo-2012-095", "records": ["expo-2012-095"], "disciplines": ["economics", "earth-environment"]}
-{"id": "expo-2012-096", "records": ["expo-2012-096"], "disciplines": ["cognitive-linguistics"]}
 {"id": "expo-2012-097", "records": ["expo-2012-097"], "disciplines": ["sociology", "anthropology"]}
 {"id": "expo-2012-098", "records": ["expo-2012-098"], "disciplines": ["earth-environment", "engineering"]}
 {"id": "expo-2012-099", "records": ["expo-2012-099"], "disciplines": ["psychology", "neuroscience"]}
-{"id": "expo-2012-100", "records": ["expo-2012-100"], "disciplines": ["psychology"]}
 {"id": "expo-2012-101", "records": ["expo-2012-101"], "disciplines": ["engineering", "earth-environment"]}
 {"id": "expo-2012-102", "records": ["expo-2012-102"], "disciplines": ["materials-science", "biomedical-engineering"]}
-{"id": "expo-2012-103", "records": ["expo-2012-103"], "disciplines": ["art", "history"]}
 {"id": "expo-2012-104", "records": ["expo-2012-104"], "disciplines": ["communication-disorders", "cognitive-linguistics"]}
-{"id": "expo-2012-105", "records": ["expo-2012-105"], "disciplines": ["psychology", "earth-environment"]}
 {"id": "expo-2012-107", "records": ["econ-2012-006", "expo-2012-107"], "disciplines": ["economics", "education"]}
 {"id": "expo-2012-108", "records": ["expo-2012-108"], "disciplines": ["engineering"]}
 {"id": "expo-2012-109", "records": ["expo-2012-109"], "disciplines": ["math-statistics", "biology"]}
@@ -3241,7 +3610,6 @@
 {"id": "expo-2012-133", "records": ["expo-2012-133"], "disciplines": ["race-ethnicity", "gender-sexuality"]}
 {"id": "expo-2012-134", "records": ["expo-2012-134"], "disciplines": ["anthropology", "psychology"]}
 {"id": "expo-2012-135", "records": ["expo-2012-135"], "disciplines": ["neuroscience", "psychology"]}
-{"id": "expo-2012-136", "records": ["expo-2012-136", "nurj:issuu-nurj_2013-2014-14"], "disciplines": ["psychology"]}
 {"id": "expo-2012-137", "records": ["expo-2012-137"], "disciplines": ["anthropology"]}
 {"id": "expo-2012-138", "records": ["expo-2012-138"], "disciplines": ["neuroscience", "biology"]}
 {"id": "expo-2013-001", "records": ["expo-2013-001"], "disciplines": ["music"]}
@@ -3265,16 +3633,12 @@
 {"id": "expo-2013-024", "records": ["expo-2013-024"], "disciplines": ["psychology", "gender-sexuality"]}
 {"id": "expo-2013-026", "records": ["expo-2013-026"], "disciplines": ["art"]}
 {"id": "expo-2013-027", "records": ["expo-2013-027"], "disciplines": ["psychology"]}
-{"id": "expo-2013-031", "records": ["expo-2013-031"], "disciplines": ["computer-science", "earth-environment"]}
 {"id": "expo-2013-032", "records": ["expo-2013-032"], "disciplines": ["physics-astronomy"]}
 {"id": "expo-2013-033", "records": ["expo-2013-033"], "disciplines": ["public-health"]}
 {"id": "expo-2013-034", "records": ["expo-2013-034"], "disciplines": ["biomedical-engineering"]}
-{"id": "expo-2013-035", "records": ["expo-2013-035"], "disciplines": ["sociology", "education"]}
 {"id": "expo-2013-036", "records": ["expo-2013-036"], "disciplines": ["art"]}
-{"id": "expo-2013-037", "records": ["expo-2013-037"], "disciplines": ["literature-languages", "area-studies"]}
 {"id": "expo-2013-038", "records": ["expo-2013-038"], "disciplines": ["history", "race-ethnicity"]}
 {"id": "expo-2013-039", "records": ["expo-2013-039"], "disciplines": ["medicine"]}
-{"id": "expo-2013-040", "records": ["expo-2013-040"], "disciplines": ["psychology"]}
 {"id": "expo-2013-042", "records": ["expo-2013-042"], "disciplines": ["psychology", "communication-disorders"]}
 {"id": "expo-2013-043", "records": ["expo-2013-043"], "disciplines": ["anthropology", "area-studies", "political-science"]}
 {"id": "expo-2013-044", "records": ["expo-2013-044"], "disciplines": ["political-science", "religion", "area-studies"]}
@@ -3285,7 +3649,6 @@
 {"id": "expo-2013-050", "records": ["expo-2013-050"], "disciplines": ["cognitive-linguistics", "area-studies"]}
 {"id": "expo-2013-051", "records": ["expo-2013-051"], "disciplines": ["psychology"]}
 {"id": "expo-2013-052", "records": ["expo-2013-052"], "disciplines": ["political-science"]}
-{"id": "expo-2013-053", "records": ["expo-2013-053"], "disciplines": ["earth-environment", "biology"]}
 {"id": "expo-2013-054", "records": ["expo-2013-054"], "disciplines": ["psychology"]}
 {"id": "expo-2013-055", "records": ["expo-2013-055", "nurj:issuu-nurj_2013-2014-05"], "disciplines": ["art", "race-ethnicity", "area-studies"]}
 {"id": "expo-2013-056", "records": ["expo-2013-056"], "disciplines": ["biology"]}
@@ -3297,15 +3660,12 @@
 {"id": "expo-2013-065", "records": ["expo-2013-065"], "disciplines": ["philosophy", "music"]}
 {"id": "expo-2013-067", "records": ["expo-2013-067"], "disciplines": ["anthropology", "biology"]}
 {"id": "expo-2013-069", "records": ["expo-2013-069"], "disciplines": ["medicine"]}
-{"id": "expo-2013-070", "records": ["expo-2013-070"], "disciplines": ["area-studies", "business-finance"]}
 {"id": "expo-2013-071", "records": ["expo-2013-071", "nurj:issuu-nurj_2013-2014-13"], "disciplines": ["philosophy", "race-ethnicity"]}
-{"id": "expo-2013-072", "records": ["expo-2013-072"], "disciplines": ["psychology", "education"]}
 {"id": "expo-2013-073", "records": ["expo-2013-073", "nurj:issuu-nurj_2013-2014-06"], "disciplines": ["earth-environment"]}
 {"id": "expo-2013-074", "records": ["expo-2013-074", "polisci-2013-007"], "disciplines": ["political-science", "gender-sexuality", "area-studies"]}
 {"id": "expo-2013-075", "records": ["expo-2013-075"], "disciplines": ["computer-science", "political-science"]}
 {"id": "expo-2013-076", "records": ["expo-2013-076"], "disciplines": ["sociology", "religion"]}
 {"id": "expo-2013-077", "records": ["expo-2013-077"], "disciplines": ["art"]}
-{"id": "expo-2013-078", "records": ["expo-2013-078"], "disciplines": ["psychology"]}
 {"id": "expo-2013-080", "records": ["expo-2013-080"], "disciplines": ["math-statistics", "area-studies"]}
 {"id": "expo-2013-081", "records": ["expo-2013-081"], "disciplines": ["math-statistics", "earth-environment"]}
 {"id": "expo-2013-082", "records": ["expo-2013-082"], "disciplines": ["law", "psychology"]}
@@ -3322,12 +3682,9 @@
 {"id": "expo-2013-097", "records": ["expo-2013-097"], "disciplines": ["chemistry"]}
 {"id": "expo-2013-098", "records": ["expo-2013-098"], "disciplines": ["psychology"]}
 {"id": "expo-2013-099", "records": ["expo-2013-099"], "disciplines": ["psychology"]}
-{"id": "expo-2013-100", "records": ["expo-2013-100"], "disciplines": ["psychology", "neuroscience"]}
 {"id": "expo-2013-101", "records": ["expo-2013-101"], "disciplines": ["neuroscience", "medicine", "psychology"]}
 {"id": "expo-2013-102", "records": ["expo-2013-102", "polisci-2013-008"], "disciplines": ["political-science", "area-studies"]}
-{"id": "expo-2013-103", "records": ["expo-2013-103"], "disciplines": ["earth-environment"]}
 {"id": "expo-2013-104", "records": ["expo-2013-104"], "disciplines": ["philosophy"]}
-{"id": "expo-2013-105", "records": ["expo-2013-105"], "disciplines": ["chemistry", "education"]}
 {"id": "expo-2013-107", "records": ["expo-2013-107"], "disciplines": ["political-science", "journalism-communication"]}
 {"id": "expo-2013-108", "records": ["expo-2013-108", "nurj:issuu-nurj_2013-2014-08", "polisci-2013-006"], "disciplines": ["education", "political-science"]}
 {"id": "expo-2013-110", "records": ["expo-2013-110"], "disciplines": ["education"]}
@@ -3336,14 +3693,11 @@
 {"id": "expo-2013-114", "records": ["expo-2013-114"], "disciplines": ["race-ethnicity"]}
 {"id": "expo-2013-115", "records": ["expo-2013-115", "polisci-2013-003"], "disciplines": ["political-science"]}
 {"id": "expo-2013-116", "records": ["expo-2013-116"], "disciplines": ["cognitive-linguistics", "race-ethnicity"]}
-{"id": "expo-2013-117", "records": ["expo-2013-117"], "disciplines": ["psychology"]}
-{"id": "expo-2013-118", "records": ["expo-2013-118"], "disciplines": ["psychology", "race-ethnicity"]}
 {"id": "expo-2013-121", "records": ["expo-2013-121"], "disciplines": ["race-ethnicity", "sociology"]}
 {"id": "expo-2013-122", "records": ["expo-2013-122"], "disciplines": ["biology", "earth-environment"]}
 {"id": "expo-2013-123", "records": ["expo-2013-123"], "disciplines": ["cognitive-linguistics"]}
 {"id": "expo-2013-124", "records": ["expo-2013-124"], "disciplines": ["psychology", "neuroscience"]}
 {"id": "expo-2013-126", "records": ["expo-2013-126", "polisci-2013-011"], "disciplines": ["political-science"]}
-{"id": "expo-2013-127", "records": ["expo-2013-127"], "disciplines": ["biology"]}
 {"id": "expo-2013-128", "records": ["expo-2013-128"], "disciplines": ["psychology", "sociology"]}
 {"id": "expo-2013-130", "records": ["expo-2013-130"], "disciplines": ["journalism-communication", "area-studies"]}
 {"id": "expo-2013-131", "records": ["expo-2013-131"], "disciplines": ["philosophy"]}
@@ -3372,36 +3726,24 @@
 {"id": "expo-2014-024", "records": ["expo-2014-024"], "disciplines": ["materials-science", "chemistry"]}
 {"id": "expo-2014-026", "records": ["expo-2014-026", "nurj:issuu-nurj_master_3.31.15-18"], "disciplines": ["neuroscience"]}
 {"id": "expo-2014-028", "records": ["expo-2014-028"], "disciplines": ["physics-astronomy"]}
-{"id": "expo-2014-029", "records": ["expo-2014-029"], "disciplines": ["anthropology", "gender-sexuality", "religion"]}
 {"id": "expo-2014-030", "records": ["expo-2014-030"], "disciplines": ["public-health"]}
 {"id": "expo-2014-031", "records": ["expo-2014-031"], "disciplines": ["biology"]}
-{"id": "expo-2014-032", "records": ["expo-2014-032"], "disciplines": ["sociology", "race-ethnicity"]}
-{"id": "expo-2014-034", "records": ["expo-2014-034"], "disciplines": ["earth-environment"]}
-{"id": "expo-2014-035", "records": ["expo-2014-035"], "disciplines": ["public-policy", "political-science"]}
 {"id": "expo-2014-036", "records": ["expo-2014-036"], "disciplines": ["psychology"]}
 {"id": "expo-2014-037", "records": ["expo-2014-037"], "disciplines": ["psychology", "religion"]}
-{"id": "expo-2014-038", "records": ["expo-2014-038"], "disciplines": ["sociology", "race-ethnicity"]}
 {"id": "expo-2014-039", "records": ["expo-2014-039"], "disciplines": ["chemical-engineering", "biology"]}
 {"id": "expo-2014-040", "records": ["expo-2014-040", "nurj:issuu-nurj_master_3.31.15-13"], "disciplines": ["art", "gender-sexuality"]}
-{"id": "expo-2014-042", "records": ["expo-2014-042"], "disciplines": ["sociology", "race-ethnicity"]}
 {"id": "expo-2014-043", "records": ["econ-2014-004", "expo-2014-043"], "disciplines": ["economics", "education"]}
 {"id": "expo-2014-044", "records": ["expo-2014-044"], "disciplines": ["neuroscience"]}
 {"id": "expo-2014-045", "records": ["expo-2014-045", "nurj:issuu-nurj_master_3.31.15-12"], "disciplines": ["sociology", "race-ethnicity"]}
-{"id": "expo-2014-046", "records": ["expo-2014-046"], "disciplines": ["psychology"]}
-{"id": "expo-2014-047", "records": ["expo-2014-047"], "disciplines": ["history", "race-ethnicity"]}
 {"id": "expo-2014-048", "records": ["expo-2014-048"], "disciplines": ["psychology", "gender-sexuality", "race-ethnicity"]}
-{"id": "expo-2014-049", "records": ["expo-2014-049"], "disciplines": ["materials-science", "biology"]}
-{"id": "expo-2014-050", "records": ["expo-2014-050"], "disciplines": ["psychology"]}
 {"id": "expo-2014-051", "records": ["expo-2014-051"], "disciplines": ["education"]}
 {"id": "expo-2014-052", "records": ["expo-2014-052"], "disciplines": ["economics", "education", "public-policy"]}
-{"id": "expo-2014-053", "records": ["expo-2014-053"], "disciplines": ["psychology"]}
 {"id": "expo-2014-054", "records": ["expo-2014-054"], "disciplines": ["public-policy", "economics"]}
 {"id": "expo-2014-055", "records": ["expo-2014-055"], "disciplines": ["psychology"]}
 {"id": "expo-2014-056", "records": ["expo-2014-056"], "disciplines": ["earth-environment", "biology"]}
 {"id": "expo-2014-057", "records": ["expo-2014-057"], "disciplines": ["sociology", "political-science", "public-policy"]}
 {"id": "expo-2014-058", "records": ["expo-2014-058"], "disciplines": ["music"]}
 {"id": "expo-2014-060", "records": ["expo-2014-060"], "disciplines": ["psychology"]}
-{"id": "expo-2014-061", "records": ["expo-2014-061"], "disciplines": ["engineering"]}
 {"id": "expo-2014-063", "records": ["expo-2014-063"], "disciplines": ["engineering", "earth-environment"]}
 {"id": "expo-2014-066", "records": ["expo-2014-066"], "disciplines": ["computer-science", "medicine"]}
 {"id": "expo-2014-067", "records": ["expo-2014-067"], "disciplines": ["psychology"]}
@@ -3410,31 +3752,24 @@
 {"id": "expo-2014-073", "records": ["expo-2014-073"], "disciplines": ["medicine"]}
 {"id": "expo-2014-074", "records": ["expo-2014-074"], "disciplines": ["public-policy", "public-health"]}
 {"id": "expo-2014-075", "records": ["expo-2014-075"], "disciplines": ["sociology", "gender-sexuality"]}
-{"id": "expo-2014-076", "records": ["expo-2014-076"], "disciplines": ["neuroscience"]}
 {"id": "expo-2014-077", "records": ["expo-2014-077"], "disciplines": ["political-science", "gender-sexuality", "area-studies"]}
 {"id": "expo-2014-078", "records": ["expo-2014-078"], "disciplines": ["education"]}
 {"id": "expo-2014-079", "records": ["expo-2014-079"], "disciplines": ["earth-environment"]}
 {"id": "expo-2014-080", "records": ["expo-2014-080"], "disciplines": ["biology", "chemistry"]}
 {"id": "expo-2014-081", "records": ["expo-2014-081"], "disciplines": ["chemical-engineering", "materials-science"]}
-{"id": "expo-2014-082", "records": ["expo-2014-082"], "disciplines": ["public-health", "area-studies"]}
 {"id": "expo-2014-083", "records": ["expo-2014-083"], "disciplines": ["psychology"]}
 {"id": "expo-2014-084", "records": ["expo-2014-084"], "disciplines": ["philosophy"]}
 {"id": "expo-2014-085", "records": ["expo-2014-085"], "disciplines": ["anthropology", "public-health", "race-ethnicity"]}
 {"id": "expo-2014-087", "records": ["expo-2014-087"], "disciplines": ["psychology", "race-ethnicity"]}
 {"id": "expo-2014-088", "records": ["expo-2014-088"], "disciplines": ["neuroscience", "biology"]}
-{"id": "expo-2014-089", "records": ["expo-2014-089"], "disciplines": ["earth-environment"]}
 {"id": "expo-2014-090", "records": ["expo-2014-090"], "disciplines": ["neuroscience"]}
-{"id": "expo-2014-091", "records": ["expo-2014-091"], "disciplines": ["education", "psychology"]}
 {"id": "expo-2014-092", "records": ["expo-2014-092"], "disciplines": ["earth-environment"]}
-{"id": "expo-2014-093", "records": ["expo-2014-093"], "disciplines": ["sociology", "public-health"]}
 {"id": "expo-2014-094", "records": ["expo-2014-094"], "disciplines": ["neuroscience", "medicine"]}
-{"id": "expo-2014-095", "records": ["expo-2014-095"], "disciplines": ["psychology", "race-ethnicity"]}
 {"id": "expo-2014-096", "records": ["expo-2014-096"], "disciplines": ["psychology"]}
 {"id": "expo-2014-097", "records": ["expo-2014-097"], "disciplines": ["sociology", "area-studies"]}
 {"id": "expo-2014-098", "records": ["expo-2014-098"], "disciplines": ["chemistry", "biomedical-engineering"]}
 {"id": "expo-2014-099", "records": ["expo-2014-099"], "disciplines": ["chemical-engineering", "materials-science"]}
 {"id": "expo-2014-100", "records": ["expo-2014-100"], "disciplines": ["journalism-communication", "earth-environment", "area-studies"]}
-{"id": "expo-2014-101", "records": ["expo-2014-101"], "disciplines": ["art", "music", "area-studies"]}
 {"id": "expo-2014-102", "records": ["expo-2014-102"], "disciplines": ["psychology", "gender-sexuality"]}
 {"id": "expo-2014-103", "records": ["expo-2014-103"], "disciplines": ["law", "public-health"]}
 {"id": "expo-2014-104", "records": ["expo-2014-104"], "disciplines": ["public-health"]}
@@ -3446,9 +3781,7 @@
 {"id": "expo-2014-113", "records": ["expo-2014-113"], "disciplines": ["psychology"]}
 {"id": "expo-2014-114", "records": ["expo-2014-114"], "disciplines": ["materials-science"]}
 {"id": "expo-2014-116", "records": ["expo-2014-116"], "disciplines": ["biology"]}
-{"id": "expo-2014-117", "records": ["expo-2014-117"], "disciplines": ["anthropology", "public-health", "area-studies"]}
 {"id": "expo-2014-118", "records": ["expo-2014-118"], "disciplines": ["psychology"]}
-{"id": "expo-2014-119", "records": ["expo-2014-119"], "disciplines": ["anthropology", "gender-sexuality", "area-studies"]}
 {"id": "expo-2014-120", "records": ["expo-2014-120"], "disciplines": ["psychology"]}
 {"id": "expo-2014-121", "records": ["expo-2014-121"], "disciplines": ["philosophy", "earth-environment"]}
 {"id": "expo-2014-122", "records": ["expo-2014-122"], "disciplines": ["psychology", "gender-sexuality"]}
@@ -3465,20 +3798,15 @@
 {"id": "expo-2014-135", "records": ["expo-2014-135"], "disciplines": ["biology", "communication-disorders"]}
 {"id": "expo-2014-136", "records": ["expo-2014-136"], "disciplines": ["psychology"]}
 {"id": "expo-2014-137", "records": ["expo-2014-137"], "disciplines": ["biology", "computer-science"]}
-{"id": "expo-2014-139", "records": ["expo-2014-139"], "disciplines": ["computer-science", "biology"]}
-{"id": "expo-2014-140", "records": ["expo-2014-140"], "disciplines": ["psychology", "earth-environment"]}
 {"id": "expo-2014-142", "records": ["expo-2014-142"], "disciplines": ["chemistry", "materials-science"]}
 {"id": "expo-2015-001", "records": ["expo-2015-001"], "disciplines": ["computer-science", "education"]}
 {"id": "expo-2015-002", "records": ["expo-2015-002", "nurj:issuu-caurs_5.31.15-24"], "disciplines": ["chemical-engineering", "biology"]}
 {"id": "expo-2015-003", "records": ["expo-2015-003"], "disciplines": ["psychology", "neuroscience"]}
 {"id": "expo-2015-005", "records": ["expo-2015-005"], "disciplines": ["physics-astronomy"]}
 {"id": "expo-2015-006", "records": ["expo-2015-006"], "disciplines": ["education"]}
-{"id": "expo-2015-009", "records": ["expo-2015-009"], "disciplines": ["engineering", "music"]}
 {"id": "expo-2015-012", "records": ["expo-2015-012"], "disciplines": ["medicine", "biology"]}
-{"id": "expo-2015-013", "records": ["expo-2015-013"], "disciplines": ["psychology", "neuroscience"]}
 {"id": "expo-2015-014", "records": ["expo-2015-014"], "disciplines": ["psychology"]}
 {"id": "expo-2015-015", "records": ["econ-2015-002", "expo-2015-015", "mmss-2015-034"], "disciplines": ["economics", "business-finance"]}
-{"id": "expo-2015-016", "records": ["expo-2015-016"], "disciplines": ["communication-disorders", "psychology"]}
 {"id": "expo-2015-019", "records": ["expo-2015-019"], "disciplines": ["math-statistics", "public-health"]}
 {"id": "expo-2015-020", "records": ["expo-2015-020"], "disciplines": ["chemistry"]}
 {"id": "expo-2015-021", "records": ["expo-2015-021"], "disciplines": ["biomedical-engineering", "medicine"]}
@@ -3491,67 +3819,49 @@
 {"id": "expo-2015-030", "records": ["expo-2015-030"], "disciplines": ["earth-environment"]}
 {"id": "expo-2015-031", "records": ["expo-2015-031"], "disciplines": ["creative-writing", "gender-sexuality", "area-studies"]}
 {"id": "expo-2015-032", "records": ["expo-2015-032"], "disciplines": ["anthropology"]}
-{"id": "expo-2015-034", "records": ["expo-2015-034"], "disciplines": ["psychology", "education"]}
 {"id": "expo-2015-035", "records": ["expo-2015-035"], "disciplines": ["earth-environment"]}
-{"id": "expo-2015-036", "records": ["expo-2015-036"], "disciplines": ["materials-science", "biomedical-engineering"]}
 {"id": "expo-2015-037", "records": ["expo-2015-037"], "disciplines": ["materials-science"]}
 {"id": "expo-2015-038", "records": ["expo-2015-038"], "disciplines": ["psychology", "film-media"]}
 {"id": "expo-2015-039", "records": ["expo-2015-039"], "disciplines": ["chemical-engineering", "materials-science"]}
-{"id": "expo-2015-041", "records": ["expo-2015-041"], "disciplines": ["earth-environment"]}
 {"id": "expo-2015-042", "records": ["expo-2015-042"], "disciplines": ["film-media", "gender-sexuality"]}
 {"id": "expo-2015-043", "records": ["expo-2015-043"], "disciplines": ["journalism-communication", "public-health"]}
 {"id": "expo-2015-044", "records": ["econ-2015-007", "expo-2015-044", "mmss-2015-023"], "disciplines": ["economics"]}
 {"id": "expo-2015-045", "records": ["expo-2015-045"], "disciplines": ["physics-astronomy", "materials-science"]}
-{"id": "expo-2015-046", "records": ["expo-2015-046"], "disciplines": ["sociology", "area-studies"]}
 {"id": "expo-2015-047", "records": ["expo-2015-047"], "disciplines": ["earth-environment"]}
 {"id": "expo-2015-048", "records": ["expo-2015-048"], "disciplines": ["chemistry", "biomedical-engineering"]}
 {"id": "expo-2015-049", "records": ["expo-2015-049"], "disciplines": ["materials-science"]}
 {"id": "expo-2015-050", "records": ["expo-2015-050"], "disciplines": ["biology", "chemical-engineering"]}
 {"id": "expo-2015-052", "records": ["expo-2015-052"], "disciplines": ["materials-science", "biomedical-engineering"]}
 {"id": "expo-2015-053", "records": ["expo-2015-053"], "disciplines": ["psychology", "medicine"]}
-{"id": "expo-2015-054", "records": ["expo-2015-054"], "disciplines": ["medicine", "neuroscience"]}
-{"id": "expo-2015-055", "records": ["expo-2015-055"], "disciplines": ["chemistry"]}
-{"id": "expo-2015-058", "records": ["expo-2015-058"], "disciplines": ["history", "area-studies"]}
-{"id": "expo-2015-059", "records": ["expo-2015-059"], "disciplines": ["psychology", "gender-sexuality"]}
 {"id": "expo-2015-060", "records": ["expo-2015-060"], "disciplines": ["computer-science"]}
 {"id": "expo-2015-061", "records": ["expo-2015-061"], "disciplines": ["earth-environment", "public-policy"]}
 {"id": "expo-2015-062", "records": ["expo-2015-062"], "disciplines": ["psychology"]}
 {"id": "expo-2015-063", "records": ["expo-2015-063"], "disciplines": ["public-health"]}
-{"id": "expo-2015-064", "records": ["expo-2015-064"], "disciplines": ["neuroscience", "medicine"]}
 {"id": "expo-2015-065", "records": ["expo-2015-065"], "disciplines": ["religion", "philosophy"]}
 {"id": "expo-2015-066", "records": ["expo-2015-066"], "disciplines": ["public-health", "psychology"]}
 {"id": "expo-2015-068", "records": ["expo-2015-068", "nurj:issuu-creative_116pg_r2-11"], "disciplines": ["anthropology", "history"]}
-{"id": "expo-2015-069", "records": ["expo-2015-069"], "disciplines": ["psychology", "race-ethnicity"]}
 {"id": "expo-2015-070", "records": ["expo-2015-070"], "disciplines": ["communication-disorders", "neuroscience"]}
 {"id": "expo-2015-071", "records": ["expo-2015-071"], "disciplines": ["medicine"]}
 {"id": "expo-2015-073", "records": ["expo-2015-073"], "disciplines": ["materials-science", "chemistry"]}
 {"id": "expo-2015-074", "records": ["expo-2015-074"], "disciplines": ["literature-languages", "race-ethnicity"]}
 {"id": "expo-2015-075", "records": ["expo-2015-075"], "disciplines": ["film-media", "area-studies"]}
-{"id": "expo-2015-077", "records": ["expo-2015-077"], "disciplines": ["theatre-performance"]}
-{"id": "expo-2015-078", "records": ["expo-2015-078"], "disciplines": ["history", "area-studies"]}
 {"id": "expo-2015-079", "records": ["expo-2015-079"], "disciplines": ["journalism-communication", "education"]}
 {"id": "expo-2015-080", "records": ["expo-2015-080"], "disciplines": ["anthropology", "race-ethnicity", "area-studies"]}
 {"id": "expo-2015-081", "records": ["expo-2015-081"], "disciplines": ["anthropology", "gender-sexuality"]}
 {"id": "expo-2015-082", "records": ["expo-2015-082"], "disciplines": ["materials-science"]}
 {"id": "expo-2015-083", "records": ["expo-2015-083", "nurj:issuu-caurs_5.31.15-26"], "disciplines": ["psychology"]}
-{"id": "expo-2015-084", "records": ["expo-2015-084"], "disciplines": ["chemistry"]}
 {"id": "expo-2015-085", "records": ["expo-2015-085"], "disciplines": ["literature-languages", "gender-sexuality"]}
-{"id": "expo-2015-086", "records": ["expo-2015-086"], "disciplines": ["psychology", "gender-sexuality"]}
 {"id": "expo-2015-087", "records": ["expo-2015-087"], "disciplines": ["anthropology"]}
 {"id": "expo-2015-088", "records": ["expo-2015-088"], "disciplines": ["materials-science"]}
 {"id": "expo-2015-090", "records": ["expo-2015-090"], "disciplines": ["biomedical-engineering"]}
 {"id": "expo-2015-091", "records": ["expo-2015-091"], "disciplines": ["political-science", "area-studies"]}
 {"id": "expo-2015-092", "records": ["expo-2015-092"], "disciplines": ["theatre-performance", "anthropology"]}
 {"id": "expo-2015-093", "records": ["expo-2015-093", "nurj:issuu-caurs_5.31.15-04"], "disciplines": ["public-health"]}
-{"id": "expo-2015-094", "records": ["expo-2015-094"], "disciplines": ["psychology", "race-ethnicity"]}
-{"id": "expo-2015-095", "records": ["expo-2015-095"], "disciplines": ["race-ethnicity", "political-science", "sociology"]}
 {"id": "expo-2015-097", "records": ["expo-2015-097"], "disciplines": ["neuroscience", "biology"]}
 {"id": "expo-2015-103", "records": ["expo-2015-103"], "disciplines": ["history", "race-ethnicity", "gender-sexuality"]}
 {"id": "expo-2015-106", "records": ["expo-2015-106"], "disciplines": ["materials-science"]}
-{"id": "expo-2015-109", "records": ["expo-2015-109"], "disciplines": ["psychology", "gender-sexuality"]}
 {"id": "expo-2015-110", "records": ["expo-2015-110"], "disciplines": ["political-science"]}
 {"id": "expo-2015-111", "records": ["expo-2015-111"], "disciplines": ["philosophy", "music", "race-ethnicity"]}
-{"id": "expo-2015-112", "records": ["expo-2015-112"], "disciplines": ["history", "gender-sexuality"]}
 {"id": "expo-2015-114", "records": ["expo-2015-114", "expo-2016-065", "nurj:issuu-caurs_5.31.15-21"], "disciplines": ["chemistry", "medicine"]}
 {"id": "expo-2015-115", "records": ["expo-2015-115"], "disciplines": ["theatre-performance"]}
 {"id": "expo-2015-116", "records": ["expo-2015-116"], "disciplines": ["creative-writing", "religion"]}
@@ -5314,13 +5624,10 @@
 {"id": "symposium-2006-124", "records": ["symposium-2006-124"], "disciplines": ["biology"]}
 {"id": "symposium-2008-002", "records": ["symposium-2008-002"], "disciplines": ["theatre-performance"]}
 {"id": "symposium-2008-004", "records": ["symposium-2008-004"], "disciplines": ["theatre-performance"]}
-{"id": "symposium-2008-005", "records": ["symposium-2008-005"], "disciplines": ["biomedical-engineering"]}
 {"id": "symposium-2008-006", "records": ["symposium-2008-006"], "disciplines": ["creative-writing"]}
 {"id": "symposium-2008-007", "records": ["symposium-2008-007"], "disciplines": ["art", "area-studies"]}
 {"id": "symposium-2008-009", "records": ["symposium-2008-009"], "disciplines": ["materials-science"]}
-{"id": "symposium-2008-010", "records": ["symposium-2008-010"], "disciplines": ["art", "race-ethnicity"]}
 {"id": "symposium-2008-012", "records": ["symposium-2008-012"], "disciplines": ["theatre-performance"]}
-{"id": "symposium-2008-015", "records": ["symposium-2008-015"], "disciplines": ["anthropology", "public-health", "race-ethnicity"]}
 {"id": "symposium-2008-018", "records": ["symposium-2008-018"], "disciplines": ["psychology", "business-finance"]}
 {"id": "symposium-2008-019", "records": ["symposium-2008-019"], "disciplines": ["psychology", "education"]}
 {"id": "symposium-2008-020", "records": ["symposium-2008-020"], "disciplines": ["history", "music", "area-studies"]}
@@ -5328,13 +5635,10 @@
 {"id": "symposium-2008-022", "records": ["symposium-2008-022"], "disciplines": ["political-science", "public-health", "area-studies"]}
 {"id": "symposium-2008-023", "records": ["symposium-2008-023"], "disciplines": ["materials-science"]}
 {"id": "symposium-2008-024", "records": ["symposium-2008-024"], "disciplines": ["biomedical-engineering", "biology"]}
-{"id": "symposium-2008-025", "records": ["symposium-2008-025"], "disciplines": ["neuroscience", "psychology"]}
 {"id": "symposium-2008-028", "records": ["symposium-2008-028"], "disciplines": ["chemistry", "biology"]}
-{"id": "symposium-2008-029", "records": ["symposium-2008-029"], "disciplines": ["neuroscience", "medicine"]}
 {"id": "symposium-2008-030", "records": ["symposium-2008-030"], "disciplines": ["materials-science"]}
 {"id": "symposium-2008-031", "records": ["symposium-2008-031"], "disciplines": ["creative-writing", "literature-languages"]}
 {"id": "symposium-2008-032", "records": ["symposium-2008-032"], "disciplines": ["chemistry"]}
-{"id": "symposium-2008-033", "records": ["symposium-2008-033"], "disciplines": ["political-science", "public-health", "area-studies"]}
 {"id": "symposium-2008-034", "records": ["symposium-2008-034"], "disciplines": ["chemistry"]}
 {"id": "symposium-2008-035", "records": ["symposium-2008-035"], "disciplines": ["psychology"]}
 {"id": "symposium-2008-036", "records": ["symposium-2008-036"], "disciplines": ["neuroscience", "psychology"]}
@@ -5345,7 +5649,6 @@
 {"id": "symposium-2008-041", "records": ["symposium-2008-041"], "disciplines": ["psychology"]}
 {"id": "symposium-2008-042", "records": ["symposium-2008-042"], "disciplines": ["public-health", "sociology"]}
 {"id": "symposium-2008-043", "records": ["symposium-2008-043"], "disciplines": ["psychology", "gender-sexuality"]}
-{"id": "symposium-2008-044", "records": ["symposium-2008-044"], "disciplines": ["education", "religion"]}
 {"id": "symposium-2008-045", "records": ["symposium-2008-045"], "disciplines": ["biology"]}
 {"id": "symposium-2008-050", "records": ["symposium-2008-050"], "disciplines": ["neuroscience", "psychology"]}
 {"id": "symposium-2008-051", "records": ["symposium-2008-051"], "disciplines": ["biology"]}
@@ -5360,15 +5663,12 @@
 {"id": "symposium-2008-062", "records": ["symposium-2008-062"], "disciplines": ["sociology", "race-ethnicity"]}
 {"id": "symposium-2008-063", "records": ["symposium-2008-063"], "disciplines": ["sociology", "area-studies"]}
 {"id": "symposium-2008-065", "records": ["symposium-2008-065"], "disciplines": ["psychology"]}
-{"id": "symposium-2008-066", "records": ["symposium-2008-066"], "disciplines": ["history", "area-studies", "earth-environment"]}
 {"id": "symposium-2008-067", "records": ["symposium-2008-067"], "disciplines": ["journalism-communication", "gender-sexuality", "history"]}
 {"id": "symposium-2008-069", "records": ["symposium-2008-069"], "disciplines": ["religion", "philosophy", "area-studies"]}
 {"id": "symposium-2008-070", "records": ["symposium-2008-070"], "disciplines": ["physics-astronomy"]}
 {"id": "symposium-2008-071", "records": ["symposium-2008-071"], "disciplines": ["psychology"]}
 {"id": "symposium-2008-072", "records": ["symposium-2008-072"], "disciplines": ["public-health", "public-policy"]}
 {"id": "symposium-2008-075", "records": ["symposium-2008-075"], "disciplines": ["literature-languages", "gender-sexuality"]}
-{"id": "symposium-2008-076", "records": ["symposium-2008-076"], "disciplines": ["psychology", "race-ethnicity"]}
-{"id": "symposium-2008-077", "records": ["symposium-2008-077"], "disciplines": ["chemistry"]}
 {"id": "symposium-2008-078", "records": ["symposium-2008-078"], "disciplines": ["neuroscience", "biology"]}
 {"id": "symposium-2008-081", "records": ["symposium-2008-081"], "disciplines": ["psychology"]}
 {"id": "symposium-2008-084", "records": ["symposium-2008-084"], "disciplines": ["journalism-communication", "area-studies"]}
@@ -5378,32 +5678,25 @@
 {"id": "symposium-2008-088", "records": ["symposium-2008-088"], "disciplines": ["business-finance"]}
 {"id": "symposium-2008-090", "records": ["symposium-2008-090"], "disciplines": ["chemistry"]}
 {"id": "symposium-2008-091", "records": ["symposium-2008-091"], "disciplines": ["biology", "chemistry"]}
-{"id": "symposium-2008-092", "records": ["symposium-2008-092"], "disciplines": ["communication-disorders", "neuroscience"]}
 {"id": "symposium-2008-093", "records": ["symposium-2008-093"], "disciplines": ["political-science", "area-studies"]}
 {"id": "symposium-2008-094", "records": ["symposium-2008-094"], "disciplines": ["biology"]}
 {"id": "symposium-2008-095", "records": ["symposium-2008-095"], "disciplines": ["biology"]}
-{"id": "symposium-2008-096", "records": ["symposium-2008-096"], "disciplines": ["history", "area-studies"]}
 {"id": "symposium-2008-098", "records": ["symposium-2008-098"], "disciplines": ["chemistry"]}
 {"id": "symposium-2008-099", "records": ["symposium-2008-099"], "disciplines": ["economics", "area-studies"]}
 {"id": "symposium-2008-100", "records": ["symposium-2008-100"], "disciplines": ["materials-science", "earth-environment"]}
 {"id": "symposium-2008-101", "records": ["symposium-2008-101"], "disciplines": ["psychology"]}
 {"id": "symposium-2008-102", "records": ["symposium-2008-102"], "disciplines": ["engineering", "earth-environment"]}
-{"id": "symposium-2008-105", "records": ["symposium-2008-105"], "disciplines": ["psychology", "gender-sexuality"]}
 {"id": "symposium-2008-106", "records": ["symposium-2008-106"], "disciplines": ["math-statistics"]}
-{"id": "symposium-2008-107", "records": ["symposium-2008-107"], "disciplines": ["education", "earth-environment"]}
 {"id": "symposium-2008-110", "records": ["symposium-2008-110"], "disciplines": ["psychology", "gender-sexuality"]}
 {"id": "symposium-2008-111", "records": ["symposium-2008-111"], "disciplines": ["journalism-communication", "area-studies"]}
 {"id": "symposium-2008-112", "records": ["symposium-2008-112"], "disciplines": ["physics-astronomy"]}
 {"id": "symposium-2008-113", "records": ["symposium-2008-113"], "disciplines": ["psychology"]}
 {"id": "symposium-2008-114", "records": ["symposium-2008-114"], "disciplines": ["psychology"]}
 {"id": "symposium-2008-115", "records": ["symposium-2008-115"], "disciplines": ["psychology"]}
-{"id": "symposium-2008-116", "records": ["symposium-2008-116"], "disciplines": ["psychology", "race-ethnicity"]}
 {"id": "symposium-2008-118", "records": ["symposium-2008-118"], "disciplines": ["political-science", "journalism-communication"]}
 {"id": "symposium-2008-119", "records": ["symposium-2008-119"], "disciplines": ["biology"]}
 {"id": "symposium-2008-120", "records": ["symposium-2008-120"], "disciplines": ["psychology", "neuroscience"]}
 {"id": "symposium-2008-121", "records": ["symposium-2008-121"], "disciplines": ["chemistry", "biomedical-engineering"]}
-{"id": "symposium-2008-122", "records": ["symposium-2008-122"], "disciplines": ["biomedical-engineering", "medicine"]}
-{"id": "symposium-2008-124", "records": ["symposium-2008-124"], "disciplines": ["anthropology", "public-policy"]}
 {"id": "symposium-2008-125", "records": ["symposium-2008-125"], "disciplines": ["psychology"]}
 {"id": "symposium-2008-126", "records": ["symposium-2008-126"], "disciplines": ["history", "area-studies"]}
 {"id": "symposium-2008-127", "records": ["symposium-2008-127"], "disciplines": ["medicine"]}
@@ -5432,9 +5725,6 @@
 {"id": "symposium-2009-018", "records": ["econ-2009-001", "symposium-2009-018"], "disciplines": ["economics"]}
 {"id": "symposium-2009-020", "records": ["symposium-2009-020"], "disciplines": ["film-media", "religion"]}
 {"id": "symposium-2009-021", "records": ["symposium-2009-021"], "disciplines": ["creative-writing"]}
-{"id": "symposium-2009-022", "records": ["symposium-2009-022"], "disciplines": ["anthropology", "materials-science"]}
-{"id": "symposium-2009-023", "records": ["symposium-2009-023"], "disciplines": ["sociology", "race-ethnicity", "area-studies"]}
-{"id": "symposium-2009-024", "records": ["symposium-2009-024"], "disciplines": ["materials-science", "engineering"]}
 {"id": "symposium-2009-025", "records": ["symposium-2009-025"], "disciplines": ["biomedical-engineering", "biology"]}
 {"id": "symposium-2009-026", "records": ["symposium-2009-026"], "disciplines": ["psychology", "gender-sexuality"]}
 {"id": "symposium-2009-027", "records": ["symposium-2009-027"], "disciplines": ["history", "area-studies"]}
@@ -5449,7 +5739,6 @@
 {"id": "symposium-2009-037", "records": ["symposium-2009-037"], "disciplines": ["anthropology", "gender-sexuality", "law"]}
 {"id": "symposium-2009-038", "records": ["symposium-2009-038"], "disciplines": ["film-media", "gender-sexuality", "area-studies"]}
 {"id": "symposium-2009-039", "records": ["symposium-2009-039"], "disciplines": ["materials-science", "physics-astronomy"]}
-{"id": "symposium-2009-040", "records": ["symposium-2009-040"], "disciplines": ["biology", "earth-environment"]}
 {"id": "symposium-2009-041", "records": ["symposium-2009-041"], "disciplines": ["political-science", "law"]}
 {"id": "symposium-2009-044", "records": ["symposium-2009-044"], "disciplines": ["biology"]}
 {"id": "symposium-2009-046", "records": ["symposium-2009-046"], "disciplines": ["math-statistics", "biology"]}
@@ -5464,9 +5753,7 @@
 {"id": "symposium-2009-057", "records": ["symposium-2009-057"], "disciplines": ["medicine", "biology"]}
 {"id": "symposium-2009-058", "records": ["symposium-2009-058"], "disciplines": ["psychology", "gender-sexuality"]}
 {"id": "symposium-2009-060", "records": ["symposium-2009-060"], "disciplines": ["political-science", "area-studies"]}
-{"id": "symposium-2009-061", "records": ["symposium-2009-061"], "disciplines": ["law", "gender-sexuality"]}
 {"id": "symposium-2009-062", "records": ["symposium-2009-062"], "disciplines": ["biomedical-engineering", "materials-science"]}
-{"id": "symposium-2009-063", "records": ["symposium-2009-063"], "disciplines": ["history"]}
 {"id": "symposium-2009-064", "records": ["symposium-2009-064"], "disciplines": ["political-science", "area-studies"]}
 {"id": "symposium-2009-065", "records": ["symposium-2009-065"], "disciplines": ["biology"]}
 {"id": "symposium-2009-066", "records": ["symposium-2009-066"], "disciplines": ["earth-environment"]}
@@ -5478,7 +5765,6 @@
 {"id": "symposium-2009-073", "records": ["symposium-2009-073"], "disciplines": ["psychology", "education"]}
 {"id": "symposium-2009-074", "records": ["mmss-2009-030", "symposium-2009-074"], "disciplines": ["sociology"]}
 {"id": "symposium-2009-076", "records": ["symposium-2009-076"], "disciplines": ["public-health", "anthropology"]}
-{"id": "symposium-2009-077", "records": ["symposium-2009-077"], "disciplines": ["chemistry", "materials-science"]}
 {"id": "symposium-2009-078", "records": ["symposium-2009-078"], "disciplines": ["psychology", "race-ethnicity"]}
 {"id": "symposium-2009-079", "records": ["symposium-2009-079"], "disciplines": ["philosophy"]}
 {"id": "symposium-2009-080", "records": ["symposium-2009-080"], "disciplines": ["psychology"]}
@@ -5490,7 +5776,6 @@
 {"id": "symposium-2009-092", "records": ["symposium-2009-092"], "disciplines": ["psychology"]}
 {"id": "symposium-2009-093", "records": ["symposium-2009-093"], "disciplines": ["engineering"]}
 {"id": "symposium-2009-094", "records": ["symposium-2009-094"], "disciplines": ["creative-writing", "earth-environment"]}
-{"id": "symposium-2009-095", "records": ["symposium-2009-095"], "disciplines": ["psychology", "race-ethnicity"]}
 {"id": "symposium-2009-097", "records": ["symposium-2009-097"], "disciplines": ["chemistry", "physics-astronomy"]}
 {"id": "symposium-2009-098", "records": ["symposium-2009-098"], "disciplines": ["religion"]}
 {"id": "symposium-2009-099", "records": ["symposium-2009-099"], "disciplines": ["sociology", "area-studies"]}
@@ -5500,7 +5785,6 @@
 {"id": "symposium-2009-103", "records": ["symposium-2009-103"], "disciplines": ["psychology"]}
 {"id": "symposium-2009-104", "records": ["symposium-2009-104"], "disciplines": ["psychology"]}
 {"id": "symposium-2009-105", "records": ["symposium-2009-105"], "disciplines": ["education", "sociology"]}
-{"id": "symposium-2009-106", "records": ["symposium-2009-106"], "disciplines": ["communication-disorders", "neuroscience"]}
 {"id": "symposium-2009-107", "records": ["symposium-2009-107"], "disciplines": ["biomedical-engineering", "medicine"]}
 {"id": "symposium-2009-108", "records": ["symposium-2009-108"], "disciplines": ["materials-science", "biology"]}
 {"id": "symposium-2009-110", "records": ["symposium-2009-110"], "disciplines": ["cognitive-linguistics"]}
@@ -5513,7 +5797,6 @@
 {"id": "symposium-2009-120", "records": ["nurj:issuu-2009-2010-06", "symposium-2009-120"], "disciplines": ["anthropology", "public-health"]}
 {"id": "symposium-2009-121", "records": ["symposium-2009-121"], "disciplines": ["cognitive-linguistics", "psychology"]}
 {"id": "symposium-2009-122", "records": ["symposium-2009-122"], "disciplines": ["literature-languages", "religion"]}
-{"id": "symposium-2009-123", "records": ["symposium-2009-123"], "disciplines": ["religion", "history", "race-ethnicity"]}
 {"id": "symposium-2009-124", "records": ["symposium-2009-124"], "disciplines": ["psychology", "gender-sexuality"]}
 {"id": "symposium-2009-125", "records": ["symposium-2009-125"], "disciplines": ["creative-writing"]}
 {"id": "symposium-2009-126", "records": ["symposium-2009-126"], "disciplines": ["education", "law"]}
@@ -5527,7 +5810,6 @@
 {"id": "symposium-2009-136", "records": ["symposium-2009-136"], "disciplines": ["sociology"]}
 {"id": "symposium-2009-137", "records": ["symposium-2009-137"], "disciplines": ["materials-science"]}
 {"id": "symposium-2009-138", "records": ["symposium-2009-138"], "disciplines": ["public-health", "area-studies"]}
-{"id": "symposium-2009-139", "records": ["symposium-2009-139"], "disciplines": ["biology"]}
 {"id": "symposium-2009-140", "records": ["symposium-2009-140"], "disciplines": ["chemistry"]}
 {"id": "symposium-2009-141", "records": ["symposium-2009-141"], "disciplines": ["creative-writing"]}
 {"id": "symposium-2009-142", "records": ["symposium-2009-142"], "disciplines": ["biomedical-engineering", "medicine"]}
@@ -5540,7 +5822,6 @@
 {"id": "symposium-2009-153", "records": ["symposium-2009-153"], "disciplines": ["psychology"]}
 {"id": "symposium-2009-154", "records": ["symposium-2009-154"], "disciplines": ["biology"]}
 {"id": "symposium-2009-155", "records": ["symposium-2009-155"], "disciplines": ["medicine", "biology"]}
-{"id": "symposium-2009-156", "records": ["symposium-2009-156"], "disciplines": ["education", "journalism-communication"]}
 {"id": "symposium-2009-157", "records": ["mmss-2009-009", "symposium-2009-157"], "disciplines": ["economics", "public-health"]}
 {"id": "symposium-2010-001", "records": ["symposium-2010-001"], "disciplines": ["neuroscience", "psychology"]}
 {"id": "symposium-2010-002", "records": ["symposium-2010-002"], "disciplines": ["creative-writing"]}
@@ -5649,7 +5930,6 @@
 {"id": "symposium-2010-130", "records": ["symposium-2010-130"], "disciplines": ["political-science", "area-studies"]}
 {"id": "symposium-2010-132", "records": ["symposium-2010-132"], "disciplines": ["chemistry", "materials-science"]}
 {"id": "symposium-2011-001", "records": ["symposium-2011-001"], "disciplines": ["chemistry"]}
-{"id": "symposium-2011-002", "records": ["symposium-2011-002"], "disciplines": ["education"]}
 {"id": "symposium-2011-004", "records": ["symposium-2011-004"], "disciplines": ["chemistry", "medicine"]}
 {"id": "symposium-2011-006", "records": ["symposium-2011-006"], "disciplines": ["education", "race-ethnicity"]}
 {"id": "symposium-2011-007", "records": ["symposium-2011-007"], "disciplines": ["history", "area-studies"]}
@@ -5660,7 +5940,6 @@
 {"id": "symposium-2011-013", "records": ["symposium-2011-013"], "disciplines": ["computer-science"]}
 {"id": "symposium-2011-014", "records": ["econ-2011-001", "nurj:issuu-nurj_v7_2011-2012-12", "symposium-2011-014"], "disciplines": ["economics"]}
 {"id": "symposium-2011-015", "records": ["symposium-2011-015"], "disciplines": ["public-health", "race-ethnicity"]}
-{"id": "symposium-2011-016", "records": ["symposium-2011-016"], "disciplines": ["psychology"]}
 {"id": "symposium-2011-017", "records": ["symposium-2011-017"], "disciplines": ["biology", "chemical-engineering"]}
 {"id": "symposium-2011-019", "records": ["symposium-2011-019"], "disciplines": ["psychology"]}
 {"id": "symposium-2011-020", "records": ["symposium-2011-020"], "disciplines": ["chemistry"]}
@@ -5671,7 +5950,6 @@
 {"id": "symposium-2011-028", "records": ["symposium-2011-028"], "disciplines": ["political-science", "area-studies"]}
 {"id": "symposium-2011-030", "records": ["symposium-2011-030"], "disciplines": ["neuroscience", "medicine"]}
 {"id": "symposium-2011-031", "records": ["symposium-2011-031"], "disciplines": ["journalism-communication", "area-studies"]}
-{"id": "symposium-2011-032", "records": ["symposium-2011-032"], "disciplines": ["anthropology", "public-health"]}
 {"id": "symposium-2011-033", "records": ["symposium-2011-033"], "disciplines": ["computer-science", "cognitive-linguistics"]}
 {"id": "symposium-2011-035", "records": ["symposium-2011-035"], "disciplines": ["sociology", "philosophy"]}
 {"id": "symposium-2011-036", "records": ["symposium-2011-036"], "disciplines": ["philosophy"]}
@@ -5682,16 +5960,13 @@
 {"id": "symposium-2011-041", "records": ["symposium-2011-041"], "disciplines": ["communication-disorders", "neuroscience"]}
 {"id": "symposium-2011-042", "records": ["symposium-2011-042"], "disciplines": ["physics-astronomy", "materials-science"]}
 {"id": "symposium-2011-043", "records": ["symposium-2011-043"], "disciplines": ["religion", "anthropology"]}
-{"id": "symposium-2011-045", "records": ["symposium-2011-045"], "disciplines": ["literature-languages", "film-media", "area-studies"]}
 {"id": "symposium-2011-046", "records": ["symposium-2011-046"], "disciplines": ["creative-writing"]}
 {"id": "symposium-2011-050", "records": ["symposium-2011-050"], "disciplines": ["biology"]}
-{"id": "symposium-2011-051", "records": ["symposium-2011-051"], "disciplines": ["sociology", "public-policy"]}
 {"id": "symposium-2011-052", "records": ["symposium-2011-052"], "disciplines": ["history", "literature-languages", "education"]}
 {"id": "symposium-2011-053", "records": ["symposium-2011-053"], "disciplines": ["education", "race-ethnicity"]}
 {"id": "symposium-2011-054", "records": ["symposium-2011-054"], "disciplines": ["journalism-communication", "area-studies"]}
 {"id": "symposium-2011-055", "records": ["symposium-2011-055"], "disciplines": ["art"]}
 {"id": "symposium-2011-056", "records": ["symposium-2011-056"], "disciplines": ["education", "public-policy"]}
-{"id": "symposium-2011-057", "records": ["symposium-2011-057"], "disciplines": ["cognitive-linguistics"]}
 {"id": "symposium-2011-058", "records": ["symposium-2011-058"], "disciplines": ["physics-astronomy"]}
 {"id": "symposium-2011-059", "records": ["symposium-2011-059"], "disciplines": ["medicine", "public-health"]}
 {"id": "symposium-2011-062", "records": ["symposium-2011-062"], "disciplines": ["public-health"]}
@@ -5707,7 +5982,6 @@
 {"id": "symposium-2011-075", "records": ["symposium-2011-075"], "disciplines": ["creative-writing", "race-ethnicity"]}
 {"id": "symposium-2011-077", "records": ["symposium-2011-077"], "disciplines": ["sociology"]}
 {"id": "symposium-2011-079", "records": ["symposium-2011-079"], "disciplines": ["creative-writing"]}
-{"id": "symposium-2011-080", "records": ["symposium-2011-080"], "disciplines": ["psychology"]}
 {"id": "symposium-2011-083", "records": ["symposium-2011-083"], "disciplines": ["sociology"]}
 {"id": "symposium-2011-084", "records": ["symposium-2011-084"], "disciplines": ["creative-writing", "theatre-performance"]}
 {"id": "symposium-2011-085", "records": ["nurj:issuu-nurj_v7_2011-2012-17", "symposium-2011-085"], "disciplines": ["sociology", "area-studies", "religion"]}
@@ -5723,25 +5997,16 @@
 {"id": "symposium-2011-097", "records": ["symposium-2011-097"], "disciplines": ["biology"]}
 {"id": "symposium-2011-099", "records": ["symposium-2011-099"], "disciplines": ["physics-astronomy"]}
 {"id": "symposium-2011-100", "records": ["symposium-2011-100"], "disciplines": ["history", "area-studies"]}
-{"id": "symposium-2011-101", "records": ["symposium-2011-101"], "disciplines": ["earth-environment"]}
 {"id": "symposium-2011-102", "records": ["symposium-2011-102"], "disciplines": ["race-ethnicity", "gender-sexuality"]}
 {"id": "symposium-2011-104", "records": ["symposium-2011-104"], "disciplines": ["medicine", "biomedical-engineering"]}
 {"id": "symposium-2011-106", "records": ["symposium-2011-106"], "disciplines": ["film-media", "area-studies", "gender-sexuality"]}
-{"id": "symposium-2011-107", "records": ["symposium-2011-107"], "disciplines": ["business-finance", "psychology"]}
 {"id": "symposium-2011-108", "records": ["symposium-2011-108"], "disciplines": ["materials-science", "chemistry"]}
 {"id": "symposium-2011-109", "records": ["symposium-2011-109"], "disciplines": ["materials-science"]}
-{"id": "symposium-2011-110", "records": ["symposium-2011-110"], "disciplines": ["psychology"]}
 {"id": "symposium-2011-112", "records": ["symposium-2011-112"], "disciplines": ["chemistry"]}
 {"id": "symposium-2011-113", "records": ["symposium-2011-113"], "disciplines": ["physics-astronomy"]}
-{"id": "symposium-2011-114", "records": ["symposium-2011-114"], "disciplines": ["psychology"]}
 {"id": "symposium-2011-115", "records": ["symposium-2011-115"], "disciplines": ["biology"]}
-{"id": "symposium-2011-117", "records": ["symposium-2011-117"], "disciplines": ["earth-environment", "biology"]}
 {"id": "symposium-2011-118", "records": ["mmss-2011-006", "symposium-2011-118"], "disciplines": ["earth-environment", "public-policy"]}
-{"id": "symposium-2011-119", "records": ["symposium-2011-119"], "disciplines": ["psychology"]}
-{"id": "symposium-2011-120", "records": ["symposium-2011-120"], "disciplines": ["psychology"]}
 {"id": "symposium-2011-121", "records": ["symposium-2011-121"], "disciplines": ["history", "area-studies"]}
-{"id": "symposium-2011-122", "records": ["symposium-2011-122"], "disciplines": ["computer-science"]}
-{"id": "symposium-2011-124", "records": ["symposium-2011-124"], "disciplines": ["psychology"]}
 {"id": "symposium-2011-125", "records": ["symposium-2011-125"], "disciplines": ["public-health"]}
 {"id": "symposium-2011-126", "records": ["symposium-2011-126"], "disciplines": ["chemistry"]}
 {"id": "symposium-2011-127", "records": ["symposium-2011-127"], "disciplines": ["psychology"]}
@@ -5751,7 +6016,6 @@
 {"id": "symposium-2011-132", "records": ["symposium-2011-132"], "disciplines": ["neuroscience", "biomedical-engineering"]}
 {"id": "symposium-2011-133", "records": ["mmss-2010-001", "nurj:issuu-nurj_v7_2011-2012-09", "symposium-2011-133"], "disciplines": ["economics"]}
 {"id": "symposium-2011-134", "records": ["symposium-2011-134"], "disciplines": ["psychology", "neuroscience"]}
-{"id": "symposium-2011-135", "records": ["symposium-2011-135"], "disciplines": ["chemistry", "materials-science"]}
 {"id": "cs-2022-001", "records": ["cs-2022-001"], "disciplines": ["computer-science", "math-statistics"]}
 {"id": "cs-2022-002", "records": ["cs-2022-002"], "disciplines": ["computer-science", "education"]}
 {"id": "cs-2024-001", "records": ["cs-2024-001"], "disciplines": ["cognitive-linguistics", "computer-science"]}

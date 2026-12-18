@@ -4,7 +4,7 @@ A project is a connected group of records (see pipeline.records) under the
 links in data/links.jsonl whose relation is "same" with high confidence; a
 record no such link touches is a project alone. Projects are computed on
 loading and never stored. Only projects with at least one generated card
-(a SURG, thesis, NURJ or Leopold card's skip counts) are loaded: the rest have not been carded yet
+(a SURG, AY URG, thesis, NURJ or Leopold card's skip counts) are loaded: the rest have not been carded yet
 and are not searchable.
 
 Generated files keep their cards by the id of the record each was written
@@ -14,6 +14,12 @@ for, with data/overrides.jsonl applied on loading (see load_jsonl):
   nothing points to what the project is, written by reading the grant's
   record and its linked posters (prompts/surg_card.md). A card's gloss
   stands in for the abstract a grant without posters does not have.
+- generated/ay_urg_cards.jsonl: one card, or a skip, per project of
+  Academic Year URG grants that no other card stands for, kept under its
+  first AY URG's id and written by reading the project's records
+  (prompts/ay_urg_card.md). A grant that prints no title has a made_title,
+  as an untitled poster does. Like a SURG card, its gloss stands in for an
+  abstract when no poster presents the grant.
 - generated/poster_cards.jsonl: the card of every Expo or Symposium poster
   that no carded grant presents, written by reading the poster's record
   (prompts/poster_card.md). A poster whose program prints no title has a
@@ -39,13 +45,14 @@ Each project is a dict:
 - title: the head's title or, if the head prints none, the first of its
   other records' or listings' that does; None when none does. A project of
   fellowships alone has its latest title instead (see fellowship_title).
-- made_title: when title is None, its poster card's made_title, which the
+- made_title: when title is None, its poster or AY URG card's made_title, which the
   site shows as "Untitled Project: <made_title>"; otherwise None.
 - records: its records, SURG grants first, each source's by id
 - entries: its posters' listings, by id (see entries), their abstracts
   folded (see fold)
 - cards: the cards that stand for it in the index, each {owner, card, body,
-  gloss}. These are its grants' SURG cards that are not skips, and the poster
+  gloss}. These are its grants' SURG cards that are not skips, its AY URG
+  grants' card that is not a skip, and the poster
   cards of its posters that no such grant presents, and its thesis card that
   is not a skip, and its NURJ papers' cards that are not skips, and its
   fellowships' card that is not a skip. body is the text the card's document vector is built from
@@ -189,7 +196,9 @@ def fellowship_title(fellowships: list[dict]) -> str | None:
 def load_projects() -> list[dict]:
     """Every carded project, those headed by a grant first, each in head id order."""
     records = {r["id"]: r for r in load()}
-    surg_cards, poster_cards, thesis_cards, nurj_cards, leopold_cards = (load_jsonl(f"{GENERATED}/{name}.jsonl") for name in ("surg_cards", "poster_cards", "thesis_cards", "nurj_cards", "leopold_cards"))
+    surg_cards, ay_urg_cards, poster_cards, thesis_cards, nurj_cards, leopold_cards = (
+        load_jsonl(f"{GENERATED}/{name}.jsonl") for name in ("surg_cards", "ay_urg_cards", "poster_cards", "thesis_cards", "nurj_cards", "leopold_cards")
+    )
     links = same_links()
     # A grant may be linked to two listings of one poster: one link each.
     linked: dict[str, set[str]] = {}
@@ -203,7 +212,7 @@ def load_projects() -> list[dict]:
     projects = []
     for group in components(list(records), links):
         rs = sorted((records[i] for i in group), key=order)
-        if not any(r["id"] in generated for r in rs for generated in (surg_cards, poster_cards, thesis_cards, nurj_cards, leopold_cards)):
+        if not any(r["id"] in generated for r in rs for generated in (surg_cards, ay_urg_cards, poster_cards, thesis_cards, nurj_cards, leopold_cards)):
             continue
         cards = []
         # Posters a carded grant presents: that grant's card was written from them.
@@ -214,6 +223,12 @@ def load_projects() -> list[dict]:
                 presented |= {p["id"] for p in posters}
                 body = fold_abstracts([e["abstract"] for e in entries(posters)]) if posters else None
                 cards.append({"owner": r["id"], "card": c, "body": body or c["gloss"], "gloss": c["gloss"] if body else None})
+        ay_urgs = [r for r in rs if r["source"] == "ay_urg"]
+        if ay_urgs and (c := ay_urg_cards.get(ay_urgs[0]["id"])) and c["status"] == "card":
+            posters = [records[i] for i in sorted({i for g in ay_urgs for i in linked.get(g["id"], ())} - presented) if records[i]["kind"] == "presentation"]
+            presented |= {p["id"] for p in posters}
+            body = fold_abstracts([e["abstract"] for e in entries(posters)]) if posters else None
+            cards.append({"owner": ay_urgs[0]["id"], "card": c, "body": body or c["gloss"], "gloss": c["gloss"] if body else None})
         for r in rs:
             if (c := poster_cards.get(r["id"])) and r["id"] not in presented:
                 body = fold_abstracts([e["abstract"] for e in entries([r])])
