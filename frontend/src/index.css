@@ -811,10 +811,49 @@ h1 a {
   color: var(--error);
 }
 
-/* How many results the search has, over the first of them. */
-.notice.count {
-  margin: 0;
+/* How many results the search has, over the first of them, and the order
+   they are in, as a two-way switch at the row's end. */
+.tally {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
   font-size: var(--text-meta);
+}
+
+.tally p {
+  margin: 0;
+}
+
+.sort {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--track);
+}
+
+.sort button {
+  height: calc(var(--chip) - 4px);
+  border: 0;
+  border-radius: 6px;
+  padding: 0 10px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.sort button[aria-pressed='true'] {
+  background: var(--pill);
+  box-shadow: var(--pill-shadow);
+  color: var(--text);
+  cursor: default;
+}
+
+.sort button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 /* The heading of a part of the results, those filed under all the

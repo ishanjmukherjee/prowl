@@ -179,7 +179,15 @@ const PRESS_MS = 250
 // A search: its query, filters and page of results, and whether it asks for
 // the weaker matches too, the projects the query ranks that are unlikely to be
 // relevant (see search.Index.relevance in the backend).
-type Query = { q: string; sources: Source[]; from: string; to: string; disciplines: string[]; page: number; all: boolean }
+type Query = { q: string; sources: Source[]; from: string; to: string; disciplines: string[]; page: number; all: boolean; sort: Sort }
+
+// The orders a query's results come in: best match first, the default, or
+// newest first.
+type Sort = 'relevance' | 'recent'
+const SORTS: [Sort, string][] = [
+  ['relevance', 'Best match'],
+  ['recent', 'Newest'],
+]
 
 function readUrl(): Query {
   const p = new URLSearchParams(window.location.search)
@@ -201,15 +209,17 @@ function readUrl(): Query {
     // A page so large its offset loses precision would be sent in exponent form.
     page: page >= 1 && Number.isSafeInteger(page * PAGE) ? page : 1,
     all: p.get('all') === '1',
+    sort: p.get('sort') === 'recent' ? 'recent' : 'relevance',
   }
 }
 
 // The page's URL for a search at page n; page 1 is left out. A wholly chosen
 // area is named once, as area, in place of each of its disciplines.
-function searchUrl({ q, sources, from, to, disciplines, all }: Query, n: number) {
+function searchUrl({ q, sources, from, to, disciplines, all, sort }: Query, n: number) {
   const params = new URLSearchParams()
   if (q.trim()) params.set('q', q.trim())
   if (all && q.trim()) params.set('all', '1')
+  if (sort === 'recent' && q.trim()) params.set('sort', 'recent')
   for (const s of sources) params.append('source', s)
   if (from) params.set('from', from)
   if (to) params.set('to', to)
@@ -313,9 +323,10 @@ function visitHeaders(): Record<string, string> {
 // Why a search was sent: the page opened on it (as from a link), the query
 // was typed, a name on a result was clicked, a name was completed in the
 // search box, the example query it showed was taken, a filter was changed, a
-// page of results was chosen, the weaker matches were shown or left out, or
-// the visitor went back or forward to it.
-type Cause = 'load' | 'type' | 'name' | 'complete' | 'example' | 'filter' | 'page' | 'back' | 'weaker'
+// page of results was chosen, the weaker matches were shown or left out, the
+// results were put in another order, or the visitor went back or forward to
+// it.
+type Cause = 'load' | 'type' | 'name' | 'complete' | 'example' | 'filter' | 'page' | 'back' | 'weaker' | 'sort'
 // The cause of the search the search page opens on: typing on a project page,
 // or clicking a name there, switches to it with what was typed or clicked.
 let arrival: Cause = 'load'
@@ -1267,7 +1278,7 @@ function ProjectPage({ number, onSearch }: { number: string; onSearch: (q: strin
 
 function Search() {
   const [query, setQuery] = useState(readUrl)
-  const { q, sources, from, to, disciplines, page, all } = query
+  const { q, sources, from, to, disciplines, page, all, sort } = query
   const [results, setResults] = useState<Project[] | null>(null)
   // The disciplines the shown results' search offers, those none of its
   // results are in, and whether it had no query.
@@ -1329,6 +1340,14 @@ function Search() {
     setQuery(next)
   }
 
+  // Puts the results in another order, from the first page. The order lasts
+  // over new queries, as the filters do.
+  function sortBy(next: Sort) {
+    instant.current = true
+    cause.current = 'sort'
+    setQuery((s) => ({ ...s, sort: next, page: 1 }))
+  }
+
   function setPage(n: number) {
     instant.current = true
     cause.current = 'page'
@@ -1369,7 +1388,7 @@ function Search() {
   }, [])
 
   useEffect(() => {
-    const url = searchUrl({ q, sources, from, to, disciplines, page, all }, page)
+    const url = searchUrl({ q, sources, from, to, disciplines, page, all, sort }, page)
     window.history.replaceState(null, '', url)
     const params = new URLSearchParams(url.startsWith('?') ? url : '')
     // The URL keeps the whole query; the search uses only its start.
@@ -1424,7 +1443,7 @@ function Search() {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [q, sources, from, to, disciplines, page, all])
+  }, [q, sources, from, to, disciplines, page, all, sort])
 
   // The heading over the result at i on this page, if it is the first of its
   // part or of the page. The weaker matches are a part of their own, after
@@ -1527,17 +1546,28 @@ function Search() {
         )}
         {error && <p className="notice error">{error}</p>}
         {results !== null && !error && (total > 0 || after) && (
-          <p className="notice count">
-            {after ? (
-              <>
-                {total > 0 && `${counted(total, offered.browsing ? 'project' : 'result')} and `}
-                {counted(weaker, 'weaker match', 'weaker matches')}.{' '}
-                <button onClick={() => showWeaker(false)}>Leave them out</button>
-              </>
-            ) : (
-              counted(total, offered.browsing ? 'project' : 'result')
+          <div className="tally">
+            <p className="notice">
+              {after ? (
+                <>
+                  {total > 0 && `${counted(total, offered.browsing ? 'project' : 'result')} and `}
+                  {counted(weaker, 'weaker match', 'weaker matches')}.{' '}
+                  <button onClick={() => showWeaker(false)}>Leave them out</button>
+                </>
+              ) : (
+                counted(total, offered.browsing ? 'project' : 'result')
+              )}
+            </p>
+            {!offered.browsing && (
+              <div className="sort" role="group" aria-label="Order of results">
+                {SORTS.map(([value, label]) => (
+                  <button key={value} aria-pressed={sort === value} onClick={() => sort !== value && sortBy(value)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
             )}
-          </p>
+          </div>
         )}
         {results !== null && total === 0 && weaker === 0 && !error && (
           <p className="notice">

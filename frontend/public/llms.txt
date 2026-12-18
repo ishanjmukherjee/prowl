@@ -26,6 +26,7 @@ With two or more of `discipline` and `area`, the projects filed under all of the
 - `n`: how many results to return, 1 to 50 (default 20).
 - `offset`: how many results to skip, for the next page.
 - `all`: `all=1` gives the weaker matches too (see `weaker` below), after the matches.
+- `sort`: `sort=recent` puts the matches newest first, by the latest year of a record the filters keep, best match first within a year, and the weaker matches newest first after them. The default, `relevance`, is best match first. Without `q` the order is newest first either way.
 
 Example: `https://prowl.nu/api/search?q=machine+learning+for+medical+imaging&source=theses&from=2020&n=10`
 

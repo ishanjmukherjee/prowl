@@ -102,7 +102,7 @@ a result carries that no source prints is the disciplines the project is
 filed under, which the frontend sets apart from the source tags. Index rows are
 keyed by the record whose card they come from (see pipeline.projects.rows).
 
-Usage: uv run python -m search QUERY [--source surg|expo|theses|nurj|leopold ...] [--years FROM TO] [--discipline ID ...] [-n 10] [--everything]
+Usage: uv run python -m search QUERY [--source surg|expo|theses|nurj|leopold ...] [--years FROM TO] [--discipline ID ...] [-n 10] [--everything] [--newest]
 """
 
 import argparse
@@ -547,6 +547,7 @@ class Index:
         chosen: tuple[tuple[str, ...], ...] = (),
         everything: bool = False,
         with_weaker: bool = False,
+        newest_first: bool = False,
     ) -> tuple[list[dict], int, list[str], list[str], dict | None, int]:
         """The n projects after the first offset matching the filters, ranked
         for the query, or in browse order when it is empty; how many match in
@@ -556,7 +557,11 @@ class Index:
         as unlikely to be relevant (see Index.relevance). With with_weaker
         those follow the results, each in its own ranked order, and the
         count of all is of both; with everything none are left out, and the
-        query's whole ranking is given. sources is the source filters to keep, any of them; empty
+        query's whole ranking is given. With newest_first a query's results,
+        and its weaker matches after them, are each put newest first, by the
+        latest year of a record the filters keep, and in ranked order within
+        a year; the disciplines offered are still those of the best ranked.
+        Browsing is newest first already. sources is the source filters to keep, any of them; empty
         keeps every source. The sources and years keep a project with a record
         that meets both: a grant from one year and a paper from another is not
         a grant from the paper's year. chosen is the choices of
@@ -566,20 +571,22 @@ class Index:
 
         def page(ranked: list[int], offered: list[str], browsing: bool = False, weaker: list[int] = ()) -> tuple[list[dict], int, list[str], list[str], dict | None, int]:
             empty = self.empty(ranked)
+            if newest_first and not browsing:
+                ranked, weaker = newest(ranked), newest(list(weaker))
             ranked, held = parts(self.filed, choices, ranked, browsing)
             weaker = parts(self.filed, choices, list(weaker), browsing)[0]
             shown = ranked + weaker if with_weaker else ranked
             return [self.projects[i] for i in shown[offset : offset + n]], len(shown), offered, empty, held, len(weaker)
 
         kept = {s for f in sources for s in FILTERS[f]}
-        keep = np.array([
-            any(
-                (not sources or r["source"] in kept)
-                and (year_range is None or year_range[0] <= r["year"] <= year_range[1])
-                for r in p["records"]
-            )
-            for p in self.projects
-        ])
+
+        def held(r: dict) -> bool:
+            return (not sources or r["source"] in kept) and (year_range is None or year_range[0] <= r["year"] <= year_range[1])
+
+        def newest(ids: list[int]) -> list[int]:
+            return sorted(ids, key=lambda i: -max(r["year"] for r in self.projects[i]["records"] if held(r)))
+
+        keep = np.array([any(held(r) for r in p["records"]) for p in self.projects])
         quoted = phrases(query)
         if quoted:
             keep &= np.array([all(any(q.search(t) for t in texts) for q in quoted) for texts in self.shown])
@@ -651,10 +658,11 @@ def main() -> None:
     parser.add_argument("--years", nargs=2, type=int, metavar=("FROM", "TO"))
     parser.add_argument("--discipline", nargs="+", choices=disciplines.IDS, default=[], metavar="ID")
     parser.add_argument("-n", type=int, default=10)
+    parser.add_argument("--newest", action="store_true", help="put the results newest first")
     parser.add_argument("--everything", action="store_true", help="rank every project the query matches, the weaker matches among the rest")
     args = parser.parse_args()
 
-    results, total, offered, _, _, weaker = Index().search(args.query, tuple(args.source), tuple(args.years) if args.years else None, args.n, chosen=tuple((d,) for d in args.discipline), everything=args.everything)
+    results, total, offered, _, _, weaker = Index().search(args.query, tuple(args.source), tuple(args.years) if args.years else None, args.n, chosen=tuple((d,) for d in args.discipline), everything=args.everything, newest_first=args.newest)
     for rank, p in enumerate(results, 1):
         tags = [f"{TAGS[r['source']]} {r['year']}" for r in p["records"]]
         print(f"{rank:2}. {p['title'] or '(untitled)'}  [{', '.join(tags)}]")

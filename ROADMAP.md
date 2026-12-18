@@ -44,8 +44,6 @@
   - On "astronomy research i can do with public data", short title-only SURG cards with generic glosses held 5 of the dense top 7, ahead of abstract-backed Expo projects that fit better (Das-Ghosh's Local Bubble project came 13th, Clarendon's [OI] project 16th).
   - Against vague queries, abstract bodies are diluted by specifics (with voyage-4-nano, Das-Ghosh scored 0.422 on full text vs 0.479 on title + fields + concepts alone), while title-only glosses are field-level definitions. One candidate fix is a third vector per project built from title + fields + concepts.
   - BM25 length normalization also favours the ~33-token title-only cards.
-- [ ] Sort a query's results newest first, as a choice beside relevance.
-  - A query's results now end where its relevant projects do (`docs/search.md`, "Where results end"), so newest first sorts the dozens or hundreds of projects on the query, not all 7,500.
 - [ ] Sharpen where results end on queries the dense side misreads. "event study" keeps about 300 projects on events or studies, and "best pizza in chicago" over a hundred on Chicago. A reranker's score of query and project read together (see the reranker item) would be a better input to `Index.relevance` than the dense score; refit with `eval_cutoff fit`.
 - [ ] Bake in some recency bias.
   - The index reaches back to 1980, and ranking ignores dates entirely, so a 2004 paper and a 2025 project of equal relevance rank the same.
