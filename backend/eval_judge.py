@@ -116,7 +116,8 @@ GRADE_BRIEF = "prompts/eval_grade.md"
 
 SCREEN_BATCH = 40
 GRADE_BATCH = 20
-POOL = 20
+# As deep as eval_rank scores, so that no result it counts was left to the screen alone.
+POOL = 50
 ABSTRACT = 1500
 SCREEN_TEXT = 350
 # (harness, model, effort). agy names the effort in the model.
