@@ -49,10 +49,6 @@ Sources not yet indexed, and where to look for what the indexed ones lack.
         - Jessa Davidson, "Advancing and Protecting the Deferred Action for Childhood Arrivals Program" (2021-22): George Washington University, Class of 2023, per the title page. Annah Hillary, "*Citizens United* and Its Implications for Representative Democracy" (2021-22): University of Colorado Denver, per the title page.
       - Unidentified, so hold out unless NULJ confirms them: Ayanfe-Oluwa Idowu, "Analyzing the Legal Grounds by Which Russia Waged War Against Ukraine" (Vol. 3); LinkedIn searches for "Ayanfe Idowu" and "Ayanfeoluwa Idowu" found only unrelated people in Nigeria, and the Idowu in our data is Miracle Idowu. Edward Wong, "Schmitt and Hayek v. Citizens United" (Vol. 3); the name is too common, and searches with "Northwestern" and "political theory" found no matching student (the nearest, [edward-wong-wk](https://www.linkedin.com/in/edward-wong-wk/details/education/), studied engineering at Manchester).
       - The forum authors missing from the staff lists may skew the same way, so check them like this before indexing any.
-      - Journal authors checked so far (LinkedIn, searched while signed in, which biases results toward Northwestern students):
-        - Teddy Andrews, "Economic Inequality and the Law: Justice Through Tax Reform" (Vol. 4): University of Florida, so leave it out. His [profile](https://www.linkedin.com/in/teddyandrews1/) and [post announcing the paper](https://www.linkedin.com/posts/teddyandrews1_economic-inequality-and-the-law-ugcPost-7424450680125550592-chUR/).
-        - Vivian Zheng, Sahar Momin and Benjamin Greaves, "Representing AAPI Voters" (Vol. 3): Zheng's [profile](https://www.linkedin.com/in/vivianzheng24/) indicates the paper is by Rice University students. Momin and Greaves are unconfirmed.
-        - Unconfirmed: Liz Thomason, Ananya Ramesh, Zoe Wen and Chloe Hornbostel de Moura e Silva (Vol. 4); Ayanfe-Oluwa Idowu, Edward Wong and Brina Golubovic (Vol. 3).
     - Leave out the high school essay contest winners (`/hs-essay-contest-winners/`, `/hs-2022-winners/`, `/hs-2025-winners/`).
 
 ## NILR

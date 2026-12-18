@@ -38,4 +38,4 @@ Pushes to `main` deploy to Railway from the `Dockerfile`.
 
 ## More
 
-`AGENTS.md` documents each source, the pipeline, the query log, feedback, analytics and the roadmap in detail.
+`AGENTS.md` is the guide for working on the code. `docs/` holds the detail of each source, of search and of the frontend, and `ROADMAP.md` what is planned.

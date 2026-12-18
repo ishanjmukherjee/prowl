@@ -14,7 +14,6 @@ How search reads a query and files projects, and why.
   - Of the 1,953 keys the cards propose, 1,483 are expanded and 470 are left as typed. Against the 1,202 keys expanded before: 286 no longer are (AMP, CART, CCD, DNS, FEES, MARS, MIA, PIC, SEC), and 568 newly are. Most of those are keys no title or abstract writes (ACA, FEMA, NAFTA, IVF), where a card gives the acronym for words its project spells out or takes it from a thesis's full text; the old rule expanded only keys that titles and abstracts write in capitals. "cdms", which the cards write only inside "SuperCDMS", is added in `data/overrides.jsonl`.
   - Keys of up to three characters were judged twice and are expanded only where both readings expand them. The two readings split on 84 of the 855, nearly always over a rival meaning one reader weighed more, so a few acronyms with a clear leading meaning stay as typed (RBC, CSF, API, BMI).
   - After a new source is carded, `uv run python -m pipeline.acronyms` lists the keys to judge: those without a verdict, and those for which a card now proposes a meaning the verdict was not judged against. Until they are judged they are not expanded. The same command checks the queries in `data/eval/acronyms.jsonl`, which must gain an expansion or stay as typed.
-  - Not done: a query word matches a key only as a whole word, so "ipscs" and "iPSC-derived" are not expanded though "ipsc" is.
 
 ## Names
 
@@ -27,7 +26,6 @@ How search reads a query and files projects, and why.
     - `/api/names` lists every person's "First Last" and "Last First", 18,119 names in all, likeliest first by their number of projects (`people.People.completions`). The browser fetches them once, when the search box is first focused (131 KB compressed), and matches what is typed itself, as a request for each keystroke would fall behind the typing.
     - A whole word and the start of the next complete a name ("david u" offers David Uttal), unless the first word is one the projects' prose writes in lower case far more often than names begin with it ("young a", "gene s"). A word alone completes only once it begins no word of the projects' text, so "rob" on the way to "robotics" offers nothing, "welter" offers Welteroth Liana. A name is often written alone in capitals ("the Uttal lab"), which does not count against it; a capitalized word that is never part of a written name (Hong Kong, England, ELISA) does.
     - On `data/eval/names.jsonl`, typing a query letter by letter offers the right person before its end for 362 of the 400 "first last" queries and 268 of the 300 "last first", which accepting saves 41% and 46% of the letters of. On 4,000 of the cards' generated queries, gray text appears at some point in 341, 305 of them for the name or word the query goes on to type; about seven are topic words ("oak savan" offering Savannah Knupp, "wood b" Wood Bryan).
-    - Not done: nicknames ("chris l" does not offer Christopher Luey, though "chris luey" pins him), and a middle name between first and last.
 
 ## Disciplines
 

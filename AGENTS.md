@@ -1,6 +1,6 @@
 # Prowl
 
-Decades of Northwestern undergraduate research: [SURG](https://undergradresearch.northwestern.edu/funding/surg/) grants (2007–2024), [Expo](https://undergradresearch.northwestern.edu/share/expo/) projects (2003–2026), and honors theses (1980–2026). Search by topic, method, field, or person.
+Decades of Northwestern undergraduate research, searchable at prowl.nu: [SURG](https://undergradresearch.northwestern.edu/funding/surg/) and Academic Year URG grants, [Expo](https://undergradresearch.northwestern.edu/share/expo/) and Symposium posters, honors theses, NURJ papers and Leopold fellowships, from 1980 to 2026. Search by topic, method, field or person.
 
 ## Raw data
 
@@ -19,6 +19,8 @@ Material that is not public stays out of this repository, in private repositorie
 ## Deployment
 
 Railway builds the `Dockerfile` and deploys the `web` service at prowl.nu on every push to `main`. The service's health check path is `/api/health`, set in the Railway service settings rather than a `railway.json`, so Railway keeps traffic on the old container until the new one has loaded the index and answers; without it, each deploy served 502s for the 10 to 25 seconds the server takes to start.
+
+www.prowl.nu and web-production-b5a13.up.railway.app redirect permanently to the same path and query on prowl.nu (`REDIRECTED_HOSTS` in `backend/app.py`), so search engines find one copy of the site and shared links carry prowl.nu.
 
 prowl.nu is proxied by Cloudflare, which serves `/assets/` from its cache. Railway bills by the byte for what leaves it, so what Cloudflare caches costs nothing to serve.
 
@@ -39,8 +41,17 @@ The site logs every search with the results it returned, every project page load
 - Results update as a visitor types, so most logged searches are of a query half typed; the last before a pause, a click or the visit's end is the one they settled on. `shown` says which results were really on screen.
 - Open `/?internal=1` once in each browser you build or test the site in (`/?internal=0` undoes it), and its events are marked `internal`. Requests from scripts have no visit id.
 - The app logs only when `DATABASE_URL` is set, which on Railway refers to the Postgres service's. The database has no public address, so it is read from inside the project.
-- A search whose User-Agent is empty or names a bot, crawler, link preview or script (`BOT` in `backend/querylog.py`) is not logged, and `frontend/public/robots.txt` asks crawlers to keep to the home page and the project pages; it leaves `/api/` open, so that an agent someone points at the site can search for them, and `frontend/public/llms.txt` tells such an agent how. Every page links it in its head, names it in a `llms` meta tag, which tools that fetch pages for a model often pass on, and points to it in text that only a reader running no scripts sees (a project's page points to the project's JSON too), every 404 points to it, and `/.well-known/llms.txt` serves it as well. A request that asks for Markdown before HTML (`Accept: text/markdown`), as an agent's fetch can, gets it from `/` in place of the page, and from a project's page the project written out as Markdown (`prerender.project_markdown`). That file lists the API's parameters and the discipline ids by hand, so change it with them. Crawlers that run the page's scripts had been loading every filter and page of the search, about 260,000 loads a day, each one logged.
+- A search whose User-Agent is empty or names a bot, crawler, link preview or script (`BOT` in `backend/querylog.py`) is not logged. A crawler that calls itself a browser is logged like a visitor (see Crawlers and agents).
 - To read the log, from a checkout linked to the Railway project: `railway ssh --service web python -m querylog export --days 7` prints it as JSON lines, and `railway connect Postgres` opens `psql` on it. Both go over SSH, so the machine's key must be registered with Railway first (`railway ssh keys add`).
+
+## Crawlers and agents
+
+`frontend/public/robots.txt` asks crawlers to keep to the home page and the project pages. It leaves `/api/` open, so that an agent someone points at the site can search for them, and `frontend/public/llms.txt` tells such an agent how.
+
+- Every page links llms.txt in its head, names it in a `llms` meta tag, which tools that fetch pages for a model often pass on, and points to it in text that only a reader running no scripts sees (a project's page points to the project's JSON too), every 404 points to it, and `/.well-known/llms.txt` serves it as well.
+- A request that asks for Markdown before HTML (`Accept: text/markdown`), as an agent's fetch can, gets llms.txt from `/` in place of the page, and from a project's page the project written out as Markdown (`prerender.project_markdown`).
+- llms.txt lists the API's parameters and the discipline ids by hand, so change it with them.
+- Crawlers that run the page's scripts had been loading every filter and page of the search, about 260,000 loads a day, each one logged. From mid-November 2026 another, which calls itself Chrome 145 on Windows and ignores robots.txt, opened about 80,000 searches a day from some 850 addresses. It was most of Railway's network bill, and nearly all of the query log until its rows were deleted. When the bill or the log grows, group `railway logs --service web --http --json` by `clientUa` and `txBytes` to see who is fetching what.
 
 ## Feedback
 
