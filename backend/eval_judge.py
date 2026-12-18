@@ -62,8 +62,8 @@ What was read is recorded, so that a change costs only its own reading:
 Each batch is one call to headless Claude Code (pipeline.claude_code) or
 Antigravity (pipeline.agy), logged to data/provenance.jsonl with its tokens
 and what it would cost at list prices. A run stops before a harness's
-five-hour limit has less than its FLOOR percent left, or when the limit
-refuses a call, and exits 3; what it has read is kept (finished screen
+five-hour limit has less than its FLOOR percent left or its weekly limit
+less than WEEK_FLOOR, or when the limit refuses a call, and exits 3; what it has read is kept (finished screen
 batches in data/eval/work/, which git ignores), so the same command carries
 on after the limit resets.
 
@@ -73,6 +73,8 @@ Usage: uv run python -m eval_judge screen [--topic ID ...] [--jobs 8]
 """
 
 import argparse
+import contextlib
+import fcntl
 import hashlib
 import json
 import re
@@ -106,7 +108,7 @@ SCREEN_TEXT = 350
 # (harness, model, effort). agy names the effort in the model.
 SCREENER = ("claude", "claude-haiku-5-5", "medium")
 # The first judge grades everything; see CONFIRM for what the others grade.
-JUDGES = {"claude": ("claude", "claude-sonnet-5-5", "medium"), "gemini": ("agy", "gemini-4-neon-medium", None)}
+JUDGES = {"claude": ("claude", "claude-opus-5-5", "medium"), "gemini": ("agy", "gemini-4-neon-medium", None)}
 FIRST = next(iter(JUDGES))
 # The share of the first judge's 0s that the other judges also grade.
 CONFIRM = 0.1
@@ -114,6 +116,8 @@ CONFIRM = 0.1
 # taken off before that for the calls in flight when the reading comes in.
 FLOOR = {"claude": 20, "agy": 0}
 MARGIN = 2
+# A week's limit locks an account out for days, so a run also stops short of it.
+WEEK_FLOOR = 10
 AGY_FIVE_HOUR = "Gemini Models Five Hour Limit"
 RELEVANT = 2
 # A model's safety filter declining a batch, as Claude Code words it. Some
@@ -210,6 +214,16 @@ def rankings(index, query: str, n: int) -> dict[str, list[str]]:
     }
 
 
+@contextlib.contextmanager
+def grades_locked():
+    """Hold data/eval/grades.jsonl against another run's writes: two judges
+    can grade at once, each in its own process."""
+    WORK.mkdir(parents=True, exist_ok=True)
+    with (WORK / "grades.lock").open("w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+
 class Halt(Exception):
     pass
 
@@ -241,8 +255,10 @@ class Reader:
 
     def check(self, left: dict, resets: dict) -> None:
         key = claude_code.FIVE_HOUR if self.harness == "claude" else AGY_FIVE_HOUR
-        if key in left and left[key] <= FLOOR[self.harness] + MARGIN and not self.halted:
-            self.halted = f"{key} has {left[key]}% left (the floor is {FLOOR[self.harness]}%); it resets {resets.get(key, 'later')}"
+        week = key.replace("Five Hour", "Weekly")
+        for name, floor in ((key, FLOOR[self.harness] + MARGIN), (week, WEEK_FLOOR)):
+            if name in left and left[name] <= floor and not self.halted:
+                self.halted = f"{name} has {left[name]}% left (a run stops at {floor}%); it resets {resets.get(name, 'later')}"
 
     def call(self, prompt: str, schema: dict, batch: str, ids: list[str], items: int, valid) -> dict | None:
         """The answer to one batch; None if it failed three times; or REFUSED
@@ -487,14 +503,15 @@ def grade(args) -> int:
                 answer = {"grades": [{"n": n, "grade": None} for n in range(1, len(batch) + 1)]}
                 print(f"{name} declined a batch of {len(batch)} for {t['id']}; they keep the other judge's grade alone", flush=True)
             rows = [{"topic": t["id"], "need": t["need_key"], "project": batch[x["n"] - 1], "key": keys[batch[x["n"] - 1]], "judge": name, "grade": x["grade"]} for x in answer["grades"]]
-            with lock, GRADES.open("a") as f:
+            with lock, grades_locked(), GRADES.open("a") as f:
                 f.write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
             return True
 
         code = max(code, run(reader, args.jobs, work, one))
     # One line a grade, the last given standing, in a fixed order.
-    last = {(g["topic"], g["project"], g["judge"], g["need"], g["key"]): g for g in load(GRADES)}
-    save(GRADES, [last[k] for k in sorted(last)])
+    with grades_locked():
+        last = {(g["topic"], g["project"], g["judge"], g["need"], g["key"]): g for g in load(GRADES)}
+        save(GRADES, [last[k] for k in sorted(last)])
     return code
 
 
