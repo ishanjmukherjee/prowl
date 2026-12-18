@@ -30,6 +30,16 @@ from html.parser import HTMLParser
 from pipeline.disciplines import DISCIPLINES
 
 ORIGIN = "https://prowl.nu"
+
+# The picture a shared link shows, for every page: the wordmark over a line
+# saying what the site holds (design/card/draw.py draws it).
+CARD = (
+    f'<meta property="og:image" content="{ORIGIN}/card.png" />'
+    '<meta property="og:image:width" content="1200" />'
+    '<meta property="og:image:height" content="630" />'
+    '<meta property="og:image:alt" content="Prowl: search Northwestern undergraduate research projects" />'
+    '<meta name="twitter:card" content="summary_large_image" />'
+)
 LABEL = {id: label for id, label, _ in DISCIPLINES}
 # The name a record's tag gives its source, as the site's tags do.
 TAG = {"surg": "SURG", "ay_urg": "AY URG", "expo": "Expo", "symposium": "Symposium", "theses": "Thesis", "nurj": "NURJ", "leopold": "Leopold"}
@@ -220,8 +230,7 @@ def home(projects: list[dict]) -> str:
         f'<meta property="og:url" content="{ORIGIN}/" />'
         f'<meta property="og:description" content="{desc}" />'
         '<meta property="og:site_name" content="Prowl" />'
-        '<meta property="og:type" content="website" />'
-        '<meta name="twitter:card" content="summary" />'
+        '<meta property="og:type" content="website" />' + CARD
     )
 
 

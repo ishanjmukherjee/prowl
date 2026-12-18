@@ -27,6 +27,14 @@ The site is drawn by JavaScript, so its pages arrive as an empty shell, which se
 - Every project's page names its own address as canonical, since a poster's listings each have a number that leads to the project.
 - `/sitemap.xml` lists the home page and each project's page once, 7,558 addresses, and `robots.txt` names it. It is written when the server starts, so it changes with the index.
 
+## Link previews
+
+A link to any page of the site, shared in iMessage, Slack or the like, shows one picture: `frontend/public/card.png`, the wordmark over "Search 7,500 Northwestern undergraduate research projects since 1980", named in each page's head (`prerender.CARD`). Without one, iMessage showed only the title and address in a small pill, beside a stand-in compass for an icon. Its icon is now `frontend/public/apple-touch-icon.png`, since it seemed not to read the SVG favicon.
+
+- `design/card/draw.py` draws both. The card says the number of projects rounded down to a hundred, as the header does, so draw it again when the index passes the next hundred.
+- Following a designer's review, the card's wordmark is a warm black (#211C18) rather than the site's faintly violet text colour, and is centred by its ink rather than its box, since an italic leans: it stands 14px right of where its box would.
+- Apple keeps a link's preview once fetched, so test a change with a link it has not seen (`prowl.nu/?v=2`).
+
 ## Query log
 
 The site logs every search with the results it returned, every project page loaded, and each click, opened abstract and share of a result, to one Postgres table (`events`, in the Railway project's Postgres service). `backend/querylog.py` describes each field and writes the rows; the frontend sends the reports and the headers that tie a tab's requests together (`report` and `visitHeaders` in `frontend/src/App.tsx`).
@@ -62,6 +70,7 @@ The site's name in the header is drawn, not set in a typeface. `design/wordmark/
 
 - The letters are a humanist italic, the hand scholars wrote in before it was cut as type. A pen held at 30 degrees gives the strokes their thick and thin: nothing is thickened or thinned by drawing.
 - The word stands low and wide, its capital and ascender rising little over the x-height.
+- The letters are spaced by eye so the white between each pair reads even (`GAPS` in `draw.py`); the P's bowl reaches over the r.
 - Strokes that begin at the top are cut on one rising line and entered by a wedge. Strokes that end on the baseline are cut flat, all but the last: the l keeps the pen's exit, the one flourish in the word.
 - To change the drawing, edit the numbers in `draw.py` and run `uv run --with numpy --with shapely python design/wordmark/draw.py`. The docstrings of `draw.py` and `pen.py` say what each number moves. Check the result in the header at its real size, 40px tall on a desktop and 30px on a phone, before judging it enlarged.
 

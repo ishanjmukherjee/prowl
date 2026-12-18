@@ -43,14 +43,15 @@
   shows (see analytics.summarize), under the same password. internal=1
   counts the site's own testing too.
 - GET /p/NUMBER serves the frontend's page with the project's title, a
-  description and its canonical address in its head, for link previews and
-  search engines, and the project written out in its body for readers that
+  description, its canonical address and the site's card in its head, for
+  link previews and search engines, and the project written out in its body for readers that
   run no scripts (see prerender).
 - GET /sitemap.xml lists the home page and every project's page (see
   prerender.sitemap).
 - GET / serves the frontend's page with the number of projects in the index
   in its head, which the page's opening sentence gives, and a description of
-  the site for search results and link previews (see prerender.home).
+  the site and its card for search results and link previews (see
+  prerender.home).
 - GET / and GET /p/NUMBER answer a request that asks for Markdown before
   HTML (Accept: text/markdown), as an agent's fetch can: / with /llms.txt,
   and /p/NUMBER with the project as Markdown (see
@@ -393,8 +394,7 @@ if FRONTEND_DIR.exists():
             f'<meta property="og:url" content="{canonical}" />'
             f'<meta property="og:description" content="{desc}" />'
             f'<meta property="og:site_name" content="{SITE}" />'
-            f'<meta property="og:type" content="article" />'
-            '<meta name="twitter:card" content="summary" />'
+            f'<meta property="og:type" content="article" />' + prerender.CARD
         )
         body = prerender.project(r, similar)
         return HTMLResponse(
