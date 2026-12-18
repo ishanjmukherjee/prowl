@@ -113,7 +113,9 @@ def fetch(name: str, refresh: bool = False) -> Path:
 def lines(doc: pymupdf.Document, pages: range) -> list[dict]:
     """The pages' text lines in order, as {text, page, x0, x1, bold, italic,
     size}; a line of only Wingdings (the ornament between entries) as
-    {"separator": True}. Running headers and page numbers are dropped."""
+    {"separator": True}. Running headers and page numbers are dropped, and so
+    is the NUL the text layer gives for a glyph its font lacks (2008's
+    "TGF□ 1", printed with an empty box)."""
     out = []
     for n in pages:
         page = doc[n]
@@ -126,7 +128,7 @@ def lines(doc: pymupdf.Document, pages: range) -> list[dict]:
                     out.append({"separator": True, "page": n})
                     continue
                 spans = [s for s in spans if "Wingdings" not in s["font"]]
-                t = "".join(s["text"] for s in line["spans"] if "Wingdings" not in s["font"])
+                t = "".join(s["text"] for s in line["spans"] if "Wingdings" not in s["font"]).replace("\0", "")
                 if RUNNING_HEADER.fullmatch(t):
                     continue
                 out.append({

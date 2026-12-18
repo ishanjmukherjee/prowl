@@ -1,0 +1,7 @@
+{
+  "type": "object",
+  "properties": {
+    "relevant": {"type": "array", "items": {"type": "integer"}}
+  },
+  "required": ["relevant"]
+}

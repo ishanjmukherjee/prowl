@@ -70,7 +70,8 @@ def pdf_pages(path: Path) -> list[dict]:
             for b in page.get_text("dict")["blocks"]:
                 if b["type"] != 0:
                     continue
-                lines = ["".join(s["text"] for s in line["spans"]).rstrip().translate(LIGATURES) for line in b["lines"]]
+                # A glyph its font has no mapping for comes out of the text layer as NUL.
+                lines = ["".join(s["text"] for s in line["spans"]).replace("\0", "").rstrip().translate(LIGATURES) for line in b["lines"]]
                 if lines := [line for line in lines if line.strip()]:
                     blocks.append(lines)
             area = abs(page.rect)

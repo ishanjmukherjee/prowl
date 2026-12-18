@@ -13,15 +13,21 @@ Provenance and token use go to data/provenance.jsonl, one line per event:
   answered, model and harness, the brief and its git blob hash (so a brief
   edited later is told apart), conversation id, status, seconds, and usage
   as agy reports it: input_tokens (uncached), cache_read_tokens,
-  output_tokens (thinking included) and thinking_tokens.
+  output_tokens (thinking included) and thinking_tokens. A call made
+  through headless Claude Code (pipeline.claude_code, as eval_judge makes
+  them) is logged the same way, with its effort, the cache_write_tokens
+  Claude Code also reports, and dollars, the list-price cost Claude Code
+  gives for the call. A run whose ids would be too many to list (a screen
+  of 40 projects for one topic) names the topic and gives the count as items.
 - kept: which run's results went into the file, where more than one agent
   answered the same ids (two models compared, or a batch read twice): task,
   file, ids and the model whose answers were kept.
 - hand: results written or changed outside an agent run, such as verdicts
   read and set by the model driving the pipeline; model and harness say who.
-- quota: agy's account quota (percent of each limit remaining, and when its
-  window resets) before and after a run of batches, for estimating what a
-  five-hour window holds.
+- quota: the harness's account quota (percent of each limit remaining, and
+  when its window resets) before and after a run of batches, for estimating
+  what a five-hour window holds. Claude Code's limits are logged under
+  "Claude Code Five Hour Limit" and "Claude Code Weekly Limit".
 
 Who wrote the current version of an id in a file is the last kept or hand
 line that names both, or failing one, the last run that answered it. `report` sums tokens and their list-price cost by task and
@@ -103,10 +109,11 @@ def env() -> dict:
 
 
 def call(prompt: str, schema: dict, model: str) -> dict:
-    """One agy call in an empty directory; its JSON output."""
+    """One agy call in an empty directory; its JSON output. The prompt goes
+    as an argument, which can't hold the null bytes a few abstracts have."""
     with tempfile.TemporaryDirectory(prefix="agy-") as cwd:
         p = subprocess.run(
-            ["agy", "--print", prompt, "--model", model, "--output-format", "json", "--json-schema", json.dumps(schema)],
+            ["agy", "--print", prompt.replace("\0", ""), "--model", model, "--output-format", "json", "--json-schema", json.dumps(schema)],
             cwd=cwd,
             capture_output=True,
             text=True,
@@ -188,26 +195,32 @@ def cost(model: str, usage: dict) -> float:
     return (usage.get("input_tokens", 0) * base[0] + usage.get("cache_read_tokens", 0) * base[1] + usage.get("output_tokens", 0) * base[2]) / 1e6
 
 
+def dollars(run: dict) -> float:
+    """A run's list-price cost: as its harness reported it (Claude Code does), or from PRICES."""
+    return run["dollars"] if "dollars" in run else cost(run["model"], run["usage"])
+
+
 def report(_args) -> None:
     entries = [json.loads(line) for line in LEDGER.open()] if LEDGER.exists() else []
     runs = [e for e in entries if e["event"] == "run"]
     totals: dict[tuple, dict] = {}
     for e in runs:
-        t = totals.setdefault((e["task"], e["model"]), {"calls": 0, "failed": 0, "items": 0, "input": 0, "cached": 0, "output": 0, "thinking": 0, "seconds": 0.0, "dollars": 0.0})
+        t = totals.setdefault((e["task"], e["model"]), {"calls": 0, "failed": 0, "items": 0, "input": 0, "written": 0, "cached": 0, "output": 0, "thinking": 0, "seconds": 0.0, "dollars": 0.0})
         u = e["usage"]
         t["calls"] += 1
         t["failed"] += e["status"] != "ok"
-        t["items"] += len(e["ids"])
+        t["items"] += e.get("items", len(e["ids"]))
         t["input"] += u.get("input_tokens", 0)
+        t["written"] += u.get("cache_write_tokens", 0)
         t["cached"] += u.get("cache_read_tokens", 0)
         t["output"] += u.get("output_tokens", 0)
         t["thinking"] += u.get("thinking_tokens", 0)
         t["seconds"] += e["seconds"]
-        t["dollars"] += cost(e["model"], u)
-    print("task\tmodel\tcalls\tfailed\titems\tinput\tcached\toutput\tthinking\t$\t$/item\ts/call")
+        t["dollars"] += dollars(e)
+    print("task\tmodel\tcalls\tfailed\titems\tinput\twritten\tcached\toutput\tthinking\t$\t$/item\ts/call")
     for (task, model), t in sorted(totals.items()):
         per = t["dollars"] / t["items"] if t["items"] else 0
-        print(f"{task}\t{model}\t{t['calls']}\t{t['failed']}\t{t['items']}\t{t['input']}\t{t['cached']}\t{t['output']}\t{t['thinking']}\t{t['dollars']:.2f}\t{per:.4f}\t{t['seconds'] / t['calls']:.0f}")
+        print(f"{task}\t{model}\t{t['calls']}\t{t['failed']}\t{t['items']}\t{t['input']}\t{t['written']}\t{t['cached']}\t{t['output']}\t{t['thinking']}\t{t['dollars']:.2f}\t{per:.4f}\t{t['seconds'] / t['calls']:.0f}")
 
     # What a limit's window holds: list-price dollars spent over a span of
     # runs, over the points of the limit the span used up. Runs that overlap
@@ -217,28 +230,36 @@ def report(_args) -> None:
     # outside these runs, as by someone working at the same time, is counted
     # as theirs.
     quotas = sorted((e for e in entries if e["event"] == "quota"), key=lambda e: e["date"])
-    spans, depth = [], 0
-    for e in quotas:
-        if e["when"] == "before":
-            if depth == 0:
-                spans.append([e, None])
-            depth += 1
-        elif depth:
-            depth -= 1
-            spans[-1][1] = e
-    for key, window in (("Gemini Models Five Hour Limit", "five-hour window"), ("Gemini Models Weekly Limit", "week")):
+    for key, window in (
+        ("Gemini Models Five Hour Limit", "five-hour window"),
+        ("Gemini Models Weekly Limit", "week"),
+        ("Claude Code Five Hour Limit", "five-hour window"),
+        ("Claude Code Weekly Limit", "week"),
+    ):
+        # Each harness's readings make their own spans: a run on one says nothing of the other's limit.
+        spans, depth = [], 0
+        for e in quotas:
+            if key not in e["quota"]:
+                continue
+            if e["when"] == "before":
+                if depth == 0:
+                    spans.append([e, None])
+                depth += 1
+            elif depth:
+                depth -= 1
+                spans[-1][1] = e
         spent, points = 0.0, 0
         print()
         for before, after in spans:
-            if after is None or key not in before["quota"] or key not in after["quota"]:
+            if after is None:
                 continue
             reset = before.get("resets", {}).get(key), after.get("resets", {}).get(key)
             if all(reset) and reset[0] != reset[1]:
                 continue
             used = before["quota"][key] - after["quota"][key]
-            dollars = sum(cost(e["model"], e["usage"]) for e in runs if before["date"] <= e["date"] <= after["date"])
-            print(f"{key}, {before['date']} to {after['date']}: ${dollars:.2f} took {used} points")
-            spent += dollars
+            took = sum(dollars(e) for e in runs if before["date"] <= e["date"] <= after["date"] and e["harness"].startswith("agy" if key.startswith("Gemini") else "claude-code") and (e["model"].startswith("gemini") or not key.startswith("Gemini")))
+            print(f"{key}, {before['date']} to {after['date']}: ${took:.2f} took {used} points")
+            spent += took
             points += max(used, 0)
         if points:
             print(f"{window}: ${spent:.2f} of list-price use took {points} points, so about ${spent / points * 100:.0f} a {window}")
