@@ -51,6 +51,7 @@ The site logs every search with the results it returned, every project page load
 - Every page links llms.txt in its head, names it in a `llms` meta tag, which tools that fetch pages for a model often pass on, and points to it in text that only a reader running no scripts sees (a project's page points to the project's JSON too), every 404 points to it, and `/.well-known/llms.txt` serves it as well.
 - A request that asks for Markdown before HTML (`Accept: text/markdown`), as an agent's fetch can, gets llms.txt from `/` in place of the page, and from a project's page the project written out as Markdown (`prerender.project_markdown`).
 - llms.txt lists the API's parameters and the discipline ids by hand, so change it with them.
+- Each of them says who built the site, as the footer does for visitors: llms.txt, the note for readers that run no scripts, a project's Markdown, and every page's head, as an `author` meta tag, a `rel="author"` link and schema.org `WebSite` data naming its `creator` (`frontend/index.html`).
 - Crawlers that run the page's scripts had been loading every filter and page of the search, about 260,000 loads a day, each one logged. From mid-November 2026 another, which calls itself Chrome 145 on Windows and ignores robots.txt, opened about 80,000 searches a day from some 850 addresses. It was most of Railway's network bill, and nearly all of the query log until its rows were deleted. When the bill or the log grows, group `railway logs --service web --http --json` by `clientUa` and `txBytes` to see who is fetching what.
 
 ## Feedback

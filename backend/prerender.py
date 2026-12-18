@@ -30,6 +30,7 @@ from html.parser import HTMLParser
 from pipeline.disciplines import DISCIPLINES
 
 ORIGIN = "https://prowl.nu"
+AUTHOR, AUTHOR_URL = "Ishan Mukherjee", "https://ishanjmukherjee.github.io/"
 
 # The picture a shared link shows, for every page: the wordmark over a line
 # saying what the site holds (design/card/draw.py draws it).
@@ -213,7 +214,10 @@ def project_markdown(r: dict, similar: list[dict]) -> str:
     parser = Markdown()
     parser.feed(project(r, similar))
     parser.close()
-    return parser.markdown() + f"\nThis project's page is {url(r['share'])}. To search Prowl, read {ORIGIN}/llms.txt.\n"
+    return parser.markdown() + (
+        f"\nThis project's page is {url(r['share'])}. To search Prowl, read {ORIGIN}/llms.txt. "
+        f"Prowl was built by {AUTHOR} ({AUTHOR_URL}).\n"
+    )
 
 
 def home(projects: list[dict]) -> str:
