@@ -129,6 +129,25 @@ def test_visits_are_replayed_a_page_at_a_time():
     assert analytics.summarize([], [], None, at(3600), False, named, page=2) | {"over": None} == analytics.summarize([], [], None, at(3600), False, named) | {"over": None}
 
 
+def test_who_visited():
+    import visitors
+
+    iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1"
+    headers = {"x-edge-key": "k", "cf-connecting-ip": "129.105.1.1", "x-edge-city": "Evanston", "x-edge-region": "Illinois", "x-edge-country": "US", "x-edge-asn": "103"}
+    row = visitors.request(headers | {"user-agent": iphone, "x-client": "tz=America%2FChicago&ref=www.google.com"}, None, "k")
+    events = typed("v1", 0, "coral") + typed("v2", 100, "reef")
+    got = analytics.summarize(events, [], None, at(3600), False, named, who={"v1": row})
+    by = {tuple(t["q"] for t in v["story"]): v for v in got["recent"]}
+    assert by[("coral",)]["who"]["place"] == "Evanston, Illinois, US" and by[("reef",)]["who"] is None
+    assert by[("coral",)]["started"] == at(0).isoformat()
+    where = got["where"]
+    assert (where["described"], where["campus"], where["unreferred"]) == (1, {"on": 1, "off": 0}, 0)
+    assert where["networks"] == [{"name": "Northwestern University", "visits": 1}]
+    assert where["browsers"] == [{"name": "Mobile Safari on iOS", "visits": 1}]
+    assert where["referrers"] == [{"name": "www.google.com", "visits": 1}]
+    assert json.dumps(got)
+
+
 def test_a_search_nobody_clicked_on_needs_enough_visits():
     events = [e for i in range(analytics.UNCLICKED) for e in typed(f"v{i}", 100 * i, "reef")]
     assert [q["q"] for q in count(events)["unclicked"]] == ["reef"]
@@ -183,10 +202,10 @@ def test_only_the_visits_that_did_something_are_read():
             rows = [search("crawler", 0, "", 1, cause="load")] + typed("person", 10, "coral") + [search("person", 5, "", 0, cause="load")] + [search(None, 20, "coral", 1)]
             for e in rows:
                 conn.execute("INSERT INTO events (at, visit, kind, internal, data) VALUES (%s, %s, %s, %s, %s)", (e["at"], e["visit"], e["kind"], e["internal"], json.dumps(e["data"] | {"results": ["x"]})))
-        events, responses = analytics.read(url, None)
-        assert {e["visit"] for e in events} == {"person"} and len(events) == 6 and responses == []
+        events, responses, who = analytics.read(url, None)
+        assert {e["visit"] for e in events} == {"person"} and len(events) == 6 and responses == [] and who == {}
         assert events[0]["data"]["cause"] == "load" and "results" not in events[0]["data"]
-        assert analytics.read(url, at(3600)) == ([], [])
+        assert analytics.read(url, at(3600)) == ([], [], {})
         assert analytics.summarize(events, responses, None, at(3600), False, named)["searches"] == 1
     finally:
         clear()
@@ -202,11 +221,12 @@ def test_a_bots_search_is_not_logged():
     import querylog
 
     log = querylog.QueryLog.__new__(querylog.QueryLog)
-    log.thread, log.sha, log.queue = object(), None, querylog.queue.Queue(10)
+    log.thread, log.sha, log.queue, log.whole = object(), None, querylog.queue.Queue(10), querylog.OrderedDict()
     person = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15"
     for agent in (None, "", "Mozilla/5.0 (compatible; Googlebot/2.1)", "Mozilla/5.0 HeadlessChrome/130.0", "python-httpx/0.27"):
         log.put("abcdefgh12345678", "search", False, agent, {"q": "coral"})
     assert log.queue.empty()
     log.put("abcdefgh12345678", "search", False, person, {"q": "coral"})
     log.put("abcdefgh12345678", "project", False, "Mozilla/5.0 (compatible; Googlebot/2.1)", {"number": 1})
-    assert [(row[2], json.loads(row[4])["device"]) for row in (log.queue.get_nowait(), log.queue.get_nowait())] == [("search", "desktop"), ("project", "bot")]
+    rows = [row for row, _ in (log.queue.get_nowait(), log.queue.get_nowait())]
+    assert [(row[2], json.loads(row[4])["device"]) for row in rows] == [("search", "desktop"), ("project", "bot")]

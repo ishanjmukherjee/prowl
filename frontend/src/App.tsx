@@ -272,9 +272,33 @@ const internal = (() => {
   }
 })()
 
+// What the browser says of where it is and what it shows, for the log's
+// visits table (see backend/visitors.py): its time zone, first language,
+// screen and window, and the site that linked here, if another.
+const clientInfo = (() => {
+  const info = new URLSearchParams()
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+    if (tz) info.set('tz', tz)
+  } catch {
+    // Left out.
+  }
+  if (navigator.language) info.set('lang', navigator.language)
+  info.set('screen', `${screen.width}x${screen.height}@${Math.round(devicePixelRatio * 100) / 100}`)
+  info.set('view', `${innerWidth}x${innerHeight}`)
+  try {
+    const from = document.referrer ? new URL(document.referrer).hostname : ''
+    if (from && from !== location.hostname) info.set('ref', from)
+  } catch {
+    // Left out.
+  }
+  return info.toString()
+})()
+
 // The headers that tell the log whose request this is.
 function visitHeaders(): Record<string, string> {
-  return internal ? { 'X-Visit': visit(), 'X-Internal': '1' } : { 'X-Visit': visit() }
+  const headers = { 'X-Visit': visit(), 'X-Client': clientInfo }
+  return internal ? { ...headers, 'X-Internal': '1' } : headers
 }
 
 // Why a search was sent: the page opened on it (as from a link), the query
@@ -300,7 +324,7 @@ function report(
   place: Place,
   more: { link?: string; record?: string } = {},
 ) {
-  beacon(JSON.stringify({ kind, visit: visit(), internal, ...place, ...more }))
+  beacon(JSON.stringify({ kind, visit: visit(), internal, ...place, ...more, client: clientInfo }))
 }
 
 // Why the feedback question was put: the visitor came back from a link they
@@ -310,7 +334,7 @@ type AskCause = 'back' | 'wait'
 // Tells the log what became of the feedback question: it came into view, or
 // the visitor closed it.
 function reportAsk(kind: 'ask' | 'dismiss', cause: AskCause) {
-  beacon(JSON.stringify({ kind, visit: visit(), internal, seq: shownSeq, cause }))
+  beacon(JSON.stringify({ kind, visit: visit(), internal, seq: shownSeq, cause, client: clientInfo }))
 }
 
 function beacon(body: string) {
@@ -642,7 +666,7 @@ function sendFeedback(response: string, answers: Partial<Omit<Draft, 'response'>
   const sent = feedbackSent.then(async () => {
     try {
       // keepalive lets a tapped answer still arrive when the page is left.
-      const resp = await fetch('/api/feedback', { method: 'POST', body, keepalive: true })
+      const resp = await fetch('/api/feedback', { method: 'POST', body, keepalive: true, headers: { 'X-Client': clientInfo } })
       return resp.ok
     } catch {
       return false

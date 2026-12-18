@@ -56,9 +56,16 @@ keystroke aborts still reaches the server, so shown says which results were
 really on screen: a search is seen if a later event of its visit names its
 seq as shown, or as its own seq.
 
-No IP address, cookie or User-Agent is stored. Queries often name people, so
-the log is private: it stays in the database, never in this repository.
-Nothing is deleted from it.
+Every event keeps the address its request came from (ip, the visitor's, not
+Cloudflare's), and the visits table keeps, once a visit, what its requests
+say of it: its address, User-Agent, where Cloudflare places the address and
+whose network it is, and the browser's time zone, language, screen and
+referrer (see visitors, which describes each column). A visit gets its row
+with its first event, or with its first feedback; the browser's fields fill
+in from a later request where the first lacked them. No cookie is stored.
+Queries often name people, and the addresses and places say who many of
+them are, so the log is private: it stays in the database, never in this
+repository. Nothing is deleted from it.
 
 Logging must never slow or break a search: put() only adds to a bounded queue
 that one thread writes from. While the database is unreachable the queue
@@ -66,8 +73,9 @@ holds up to MAX_QUEUE events, and those that arrive when it is full are
 dropped.
 
 Usage: python -m querylog export [--days N]
-prints the log as JSON lines, oldest first. The database is reachable only
-inside the Railway project, so run it in the deployed service:
+prints the log as JSON lines, oldest first, and python -m querylog visits
+[--days N] the visits table. The database is reachable only inside the
+Railway project, so run it in the deployed service:
 railway ssh --service web python -m querylog export --days 7
 """
 
@@ -80,7 +88,10 @@ import re
 import sys
 import threading
 import time
+from collections import OrderedDict
 from datetime import UTC, datetime
+
+import visitors
 
 KINDS = ("click", "expand", "share")  # what a browser may report of a result; the server writes search and project
 ASKS = ("ask", "dismiss")  # what a browser may report of the feedback question
@@ -91,6 +102,7 @@ BATCH = 500
 # Browser events accepted a minute, over all visitors: the endpoint is open,
 # so this bounds what a flood can write.
 MAX_REPORTS = 600
+REMEMBERED = 100_000  # visits whose row the writer knows to be whole
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS events (
@@ -103,7 +115,36 @@ CREATE TABLE IF NOT EXISTS events (
 );
 CREATE INDEX IF NOT EXISTS events_at ON events (at);
 CREATE INDEX IF NOT EXISTS events_visit ON events (visit, at);
+ALTER TABLE events ADD COLUMN IF NOT EXISTS ip inet;
+CREATE TABLE IF NOT EXISTS visits (
+    visit text PRIMARY KEY,
+    first timestamptz NOT NULL,
+    ip inet,
+    edge boolean NOT NULL,
+    user_agent text,
+    city text,
+    region text,
+    region_code text,
+    country text,
+    continent text,
+    postal text,
+    latitude double precision,
+    longitude double precision,
+    cf_timezone text,
+    asn bigint,
+    timezone text,
+    language text,
+    screen text,
+    view text,
+    referrer text
+);
 """
+# A visit's first row stands; the browser's fields fill in where it lacked them.
+FILL = ("timezone", "language", "screen", "view", "referrer")
+VISIT_INSERT = (
+    f"INSERT INTO visits (visit, first, {', '.join(visitors.FIELDS)}) VALUES ({', '.join(['%s'] * (len(visitors.FIELDS) + 2))}) "
+    f"ON CONFLICT (visit) DO UPDATE SET {', '.join(f'{c} = COALESCE(visits.{c}, EXCLUDED.{c})' for c in FILL)}"
+)
 
 VISIT = re.compile(r"[A-Za-z0-9_-]{8,40}")
 ID = re.compile(r"[a-z_]+-\d{4}-\d+")
@@ -133,12 +174,13 @@ def number(value) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) and 0 <= value < 10**9 else None
 
 
-def report(body: bytes, known: set[str]) -> tuple[str | None, str, bool, dict] | None:
+def report(body: bytes, known: set[str]) -> tuple[str | None, str, bool, dict, str | None] | None:
     """A browser's report of what a visitor did with a result, or of what
-    became of the feedback question, as put() takes it, or None when it is
-    neither: the endpoint is open to anyone, so only the fields above are
-    kept, each checked, and a result's project and record must be among
-    known, the ids of the site's records and listings."""
+    became of the feedback question, as put() takes it, with the report's
+    client field for visitors.request; or None when it is neither: the
+    endpoint is open to anyone, so only the fields above are kept, each
+    checked, and a result's project and record must be among known, the ids
+    of the site's records and listings."""
     try:
         sent = json.loads(body)
     except ValueError:
@@ -148,7 +190,7 @@ def report(body: bytes, known: set[str]) -> tuple[str | None, str, bool, dict] |
     if sent.get("kind") in ASKS:
         cause = sent.get("cause")
         data = {"seq": number(sent.get("seq")), "cause": cause if cause in ASK_CAUSES else None}
-        return visit(sent.get("visit")), sent["kind"], sent.get("internal") is True, data
+        return visit(sent.get("visit")), sent["kind"], sent.get("internal") is True, data, client(sent)
     if sent.get("kind") not in KINDS:
         return None
     if not isinstance(sent.get("project"), str) or sent["project"] not in known or sent.get("on") not in PLACES:
@@ -162,7 +204,12 @@ def report(body: bytes, known: set[str]) -> tuple[str | None, str, bool, dict] |
         if not isinstance(link, str) or not LINK.fullmatch(link):
             return None
         data["link"] = link
-    return visit(sent.get("visit")), sent["kind"], sent.get("internal") is True, data
+    return visit(sent.get("visit")), sent["kind"], sent.get("internal") is True, data, client(sent)
+
+
+def client(sent: dict) -> str | None:
+    value = sent.get("client")
+    return value if isinstance(value, str) else None
 
 
 class QueryLog:
@@ -171,20 +218,37 @@ class QueryLog:
         self.sha = os.environ.get("RAILWAY_GIT_COMMIT_SHA")
         self.queue: queue.Queue = queue.Queue(MAX_QUEUE)
         self.reports = (0, 0)  # the minute being counted, and the browser events accepted in it
+        self.whole: OrderedDict[str, None] = OrderedDict()  # visits whose row has the browser's fields
         self.thread = None
         if self.url:
             self.thread = threading.Thread(target=self.write, name="querylog", daemon=True)
             self.thread.start()
 
-    def put(self, visit: str | None, kind: str, internal: bool, user_agent: str | None, data: dict) -> None:
-        """Queue an event; dropped when logging is off, when it is a bot's
-        search, or when the queue is full."""
+    def put(self, visit: str | None, kind: str, internal: bool, user_agent: str | None, data: dict, who: dict | None = None) -> None:
+        """Queue an event, with what visitors.request says of its visitor
+        (who); dropped when logging is off, when it is a bot's search, or
+        when the queue is full."""
         by = device(user_agent)
         if not self.thread or (kind == "search" and by == "bot"):
             return
-        row = (datetime.now(UTC), visit, kind, internal, json.dumps(data | {"device": by, "sha": self.sha}))
+        at = datetime.now(UTC)
+        row = (at, visit, kind, internal, json.dumps(data | {"device": by, "sha": self.sha}), who and who["ip"])
+        self.enqueue(row, at, visit, who)
+
+    def seen(self, visit: str | None, who: dict) -> None:
+        """Record what a request that is not an event (a feedback part) says
+        of its visit, if the visit has no row yet."""
+        if self.thread:
+            self.enqueue(None, datetime.now(UTC), visit, who)
+
+    def enqueue(self, row: tuple | None, at: datetime, visit: str | None, who: dict | None) -> None:
+        """Queue an event's row and its visit's, the latter only while the
+        writer has not seen the visit whole."""
+        visiting = (visit, at, *(who[f] for f in visitors.FIELDS)) if visit and who and visit not in self.whole else None
+        if row is None and visiting is None:
+            return
         try:
-            self.queue.put_nowait(row)
+            self.queue.put_nowait((row, visiting))
         except queue.Full:
             pass
 
@@ -204,13 +268,13 @@ class QueryLog:
             self.thread.join(timeout=5)
 
     def write(self) -> None:
-        """The writer thread: makes the table, then inserts events in
-        batches. While the database cannot be reached it keeps its batch and
-        tries again, the queue holding what arrives meanwhile; an event the
-        database refuses is dropped."""
+        """The writer thread: makes the tables, then inserts events and
+        their visits' rows in batches. While the database cannot be reached
+        it keeps its batch and tries again, the queue holding what arrives
+        meanwhile; a row the database refuses is dropped."""
         import psycopg
 
-        insert = "INSERT INTO events (at, visit, kind, internal, data) VALUES (%s, %s, %s, %s, %s)"
+        insert = "INSERT INTO events (at, visit, kind, internal, data, ip) VALUES (%s, %s, %s, %s, %s, %s)"
         conn, batch, failures = None, [], 0
         while True:
             try:
@@ -219,21 +283,26 @@ class QueryLog:
                     conn.execute(SCHEMA)
                 if not batch:
                     batch = self.take()
-                rows = [row for row in batch if row is not None]
-                try:
-                    with conn.transaction(), conn.cursor() as cur:
-                        cur.executemany(insert, rows)
-                except psycopg.OperationalError:
-                    raise
-                except psycopg.DatabaseError:
-                    # One of them is refused; write the others.
-                    for row in rows:
-                        try:
-                            conn.execute(insert, row)
-                        except psycopg.OperationalError:
-                            raise
-                        except psycopg.DatabaseError as e:
-                            print(f"querylog: dropped an event ({type(e).__name__})", file=sys.stderr, flush=True)
+                items = [item for item in batch if item is not None]
+                self.insert(conn, insert, [row for row, _ in items if row is not None], "an event")
+                # One row a visit a batch: its first, filled in from the rest.
+                firsts: dict[str, list] = {}
+                for _, v in items:
+                    if v is None:
+                        continue
+                    if v[0] not in firsts:
+                        firsts[v[0]] = list(v)
+                    else:
+                        got = firsts[v[0]]
+                        for c in FILL:
+                            i = 2 + visitors.FIELDS.index(c)
+                            got[i] = got[i] if got[i] is not None else v[i]
+                self.insert(conn, VISIT_INSERT, [tuple(v) for v in firsts.values()], "a visit")
+                for v in firsts.values():
+                    if v[2 + visitors.FIELDS.index("timezone")] is not None:
+                        self.whole[v[0]] = None
+                        if len(self.whole) > REMEMBERED:
+                            self.whole.popitem(last=False)
                 if None in batch:
                     return
                 batch, failures = [], 0
@@ -248,6 +317,27 @@ class QueryLog:
                 if None in batch:
                     return
                 time.sleep(min(60, 5 * failures))
+
+    @staticmethod
+    def insert(conn, sql: str, rows: list[tuple], what: str) -> None:
+        """Write rows in one transaction, or one by one if one is refused."""
+        import psycopg
+
+        if not rows:
+            return
+        try:
+            with conn.transaction(), conn.cursor() as cur:
+                cur.executemany(sql, rows)
+        except psycopg.OperationalError:
+            raise
+        except psycopg.DatabaseError:
+            for row in rows:
+                try:
+                    conn.execute(sql, row)
+                except psycopg.OperationalError:
+                    raise
+                except psycopg.DatabaseError as e:
+                    print(f"querylog: dropped {what} ({type(e).__name__})", file=sys.stderr, flush=True)
 
     def take(self) -> list:
         """The next events to write, waiting up to a minute for the first;
@@ -272,9 +362,23 @@ def export(days: int | None) -> None:
         raise SystemExit("Set DATABASE_URL to the log's database.")
     where = "WHERE at >= now() - make_interval(days => %s)" if days is not None else ""
     with psycopg.connect(url) as conn, conn.cursor(name="export") as cur:
-        cur.execute(f"SELECT at, visit, kind, internal, data FROM events {where} ORDER BY at, id", (days,) if days is not None else None)
-        for at, visit_id, kind, internal, data in cur:
-            print(json.dumps({"at": at.isoformat(), "visit": visit_id, "kind": kind, "internal": internal} | data, ensure_ascii=False))
+        cur.execute(f"SELECT at, visit, kind, internal, host(ip), data FROM events {where} ORDER BY at, id", (days,) if days is not None else None)
+        for at, visit_id, kind, internal, ip, data in cur:
+            print(json.dumps({"at": at.isoformat(), "visit": visit_id, "kind": kind, "internal": internal, "ip": ip} | data, ensure_ascii=False))
+
+
+def export_visits(days: int | None) -> None:
+    import psycopg
+    from psycopg.rows import dict_row
+
+    url = os.environ.get("DATABASE_URL")
+    if not url:
+        raise SystemExit("Set DATABASE_URL to the log's database.")
+    where = "WHERE first >= now() - make_interval(days => %s)" if days is not None else ""
+    with psycopg.connect(url, row_factory=dict_row) as conn, conn.cursor(name="visits") as cur:
+        cur.execute(f"SELECT * FROM visits {where} ORDER BY first", (days,) if days is not None else None)
+        for row in cur:
+            print(json.dumps(row | {"first": row["first"].isoformat(), "ip": row["ip"] and str(row["ip"])}, ensure_ascii=False))
 
 
 def main() -> None:
@@ -282,8 +386,10 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     exporting = commands.add_parser("export", help="print the log as JSON lines, oldest first")
     exporting.add_argument("--days", type=int, help="only the last N days")
+    listing = commands.add_parser("visits", help="print the visits table as JSON lines, oldest first")
+    listing.add_argument("--days", type=int, help="only visits begun in the last N days")
     args = parser.parse_args()
-    export(args.days)
+    (export if args.command == "export" else export_visits)(args.days)
 
 
 if __name__ == "__main__":

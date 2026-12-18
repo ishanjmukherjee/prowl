@@ -267,6 +267,11 @@
       .visit q {
         font-weight: 600;
       }
+      .visit .who {
+        margin: 2px 0 0;
+        color: var(--muted);
+        overflow-wrap: anywhere;
+      }
       .pager {
         display: flex;
         align-items: center;
@@ -325,6 +330,16 @@
         <section><h2>Sources people left for</h2><div id="left"></div></section>
       </div>
       <section><h2>The feedback question</h2><div id="ask"></div></section>
+      <section>
+        <h2>Who visited</h2>
+        <p class="hint" id="where-hint"></p>
+      </section>
+      <div class="pair">
+        <section><h2>Where they were</h2><div id="places"></div></section>
+        <section><h2>Whose network</h2><div id="networks"></div></section>
+        <section><h2>Browsers</h2><div id="browsers"></div></section>
+        <section><h2>Sites that linked here</h2><div id="referrers"></div></section>
+      </div>
       <section id="replays">
         <h2>Visits</h2>
         <p class="hint" id="replays-hint"></p>
@@ -337,7 +352,9 @@
       </section>
       <p class="hint">
         Only visits that did something are counted: typed a search, changed a filter, clicked, or saw the feedback question. A search is not logged at all when its browser's User-Agent is
-        empty or contains bot, crawl, spider, slurp, preview, facebookexternalhit, curl, wget, python, httpx or headless.
+        empty or contains bot, crawl, spider, slurp, preview, facebookexternalhit, curl, wget, python, httpx or headless. Places are where Cloudflare places a visitor's address, which
+        for a phone on a cellular network is often its carrier's hub; times are the visitor's own, from their browser. Network names:
+        <a href="https://db-ip.com" target="_blank" rel="noreferrer">IP Geolocation by DB-IP</a>.
       </p>
     </main>
     <div id="tip" hidden></div>
@@ -422,6 +439,47 @@
         a.target = '_blank'
         a.rel = 'noreferrer'
         return a
+      }
+
+      // The time a visit began, on the visitor's clocks.
+      function theirTime(at, zone) {
+        try {
+          const time = new Intl.DateTimeFormat(undefined, { timeZone: zone, weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(at))
+          return `${time} their time (${zone.replace(/_/g, ' ')})`
+        } catch {
+          return null
+        }
+      }
+
+      // What the visits table says of a visit, on one line.
+      function who(v) {
+        const w = v.who
+        const parts = []
+        const local = w.timezone && theirTime(v.started, w.timezone)
+        if (local) parts.push(local + (w.timezone_from === 'address' ? ', by address' : ''))
+        if (w.place) {
+          const place = el('a', null, w.place)
+          if (w.latitude != null && w.longitude != null) {
+            place.href = `https://www.openstreetmap.org/?mlat=${w.latitude}&mlon=${w.longitude}#map=11/${w.latitude}/${w.longitude}`
+            place.target = '_blank'
+            place.rel = 'noreferrer'
+          }
+          parts.push(place)
+        }
+        if (w.campus) parts.push("on Northwestern's network")
+        else if (w.network || w.asn) parts.push(w.network || `AS${w.asn}`)
+        const software = [w.browser, w.os && `on ${w.os}`].filter(Boolean).join(' ')
+        if (software) parts.push(software)
+        if (w.device) parts.push(w.device)
+        if (w.screen) parts.push(`screen ${w.screen.replace('x', '×')}`)
+        if (w.view) parts.push(`window ${w.view.replace('x', '×')}`)
+        if (w.language) parts.push(w.language)
+        if (w.referrer) parts.push(`from ${w.referrer}`)
+        if (w.ip) parts.push(w.ip)
+        if (!w.edge) parts.push('not through Cloudflare, so no place or network')
+        const p = el('p', 'who')
+        parts.forEach((part, i) => p.append(...(i ? [' · ', part] : [part])))
+        return p
       }
 
       function years(from, to) {
@@ -514,6 +572,19 @@
           meter($('ranks'), got.ranks.map((r) => [r.band, r.clicks]), 'No results were clicked in this period.')
           meter($('left'), got.left.map((l) => [SOURCES[l.source] || l.source, l.clicks]), 'Nobody followed a link off the site in this period.')
 
+          const where = got.where
+          const campus = where.campus.on + where.campus.off
+          $('where-hint').textContent = where.described
+            ? `${plural(where.described, 'visit', 'visits')} of ${got.visits.toLocaleString()} came with these details; visits before they were recorded have none.` +
+              (campus ? ` ${percent(where.campus.on / campus)} were on Northwestern's network.` : '') +
+              (where.unreferred ? ` ${plural(where.unreferred, 'visit', 'visits')} came from no other site, or one that did not say.` : '')
+            : 'No visit in this period came with these details; visits before they were recorded have none.'
+          const rows = (list) => list.map((r) => [r.name, r.visits])
+          table($('places'), ['Place', 'Visits'], rows(where.places), 'No places in this period.')
+          table($('networks'), ['Network', 'Visits'], rows(where.networks), 'No networks in this period.')
+          table($('browsers'), ['Browser', 'Visits'], rows(where.browsers), 'No browsers in this period.')
+          table($('referrers'), ['Site', 'Visits'], rows(where.referrers), 'No visit came from another site in this period.')
+
           const ask = got.ask
           if (!ask.shown) $('ask').replaceChildren(el('p', 'none', 'Not shown to anyone in this period.'))
           else {
@@ -543,7 +614,9 @@
                 when.append(time, ` · ${v.device === 'mobile' ? 'phone' : v.device || 'unknown'}${v.internal ? ' · own testing' : ''}`)
                 const ol = el('ol')
                 ol.append(...v.story.map(line))
-                div.append(when, ol)
+                div.append(when)
+                if (v.who) div.append(who(v))
+                div.append(ol)
                 return div
               }),
             )

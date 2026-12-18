@@ -68,7 +68,8 @@ A 404 also says where Prowl's data is, for agents that guess at addresses.
 
 Searches, project page loads and those reports go to the query log (see
 querylog), with the X-Visit, X-Seq, X-Shown, X-Cause and X-Internal headers
-the frontend sends.
+the frontend sends, and what the request says of its visitor: its address,
+Cloudflare's X-Edge-* headers and the browser's X-Client (see visitors).
 
 Requests for www.prowl.nu and the service's Railway address are redirected
 permanently to the same path and query on prowl.nu, the site's one canonical
@@ -100,6 +101,7 @@ import feedback
 import prerender
 import querylog
 import search
+import visitors
 from pipeline.disciplines import AREAS, IDS
 
 FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend" / "dist"
@@ -111,7 +113,10 @@ CANONICAL_HOST = "prowl.nu"
 REDIRECTED_HOSTS = {"www.prowl.nu", "web-production-b5a13.up.railway.app"}
 CAUSES = ("load", "type", "name", "complete", "filter", "page", "back")
 INDEX_MAX_AGE = 24 * 60 * 60  # what changes only with the index may be kept a day
-MAX_REPORT = 2000  # bytes of a browser's report; they run to about 200
+MAX_REPORT = 2000  # bytes of a browser's report; they run to about 300
+# The secret Cloudflare's Transform Rule sends, which says a request came
+# through Cloudflare (see visitors).
+EDGE_KEY = os.environ.get("EDGE_KEY")
 
 
 @asynccontextmanager
@@ -153,10 +158,16 @@ async def not_found(request: Request, exc: StarletteHTTPException) -> Response:
     return JSONResponse({"detail": exc.detail, "see": see}, status_code=404, headers=exc.headers)
 
 
+def visitor(request: Request, sent: str | None = None) -> dict:
+    """What a request says of its visitor (see visitors.request)."""
+    return visitors.request(request.headers, request.client and request.client.host, EDGE_KEY, sent)
+
+
 def log(request: Request, kind: str, data: dict) -> None:
     """Add what a request did to the query log, with the visit its headers name."""
     headers = request.headers
-    app.state.log.put(querylog.visit(headers.get("x-visit")), kind, headers.get("x-internal") == "1", headers.get("user-agent"), data)
+    visit = querylog.visit(headers.get("x-visit"))
+    app.state.log.put(visit, kind, headers.get("x-internal") == "1", headers.get("user-agent"), data, visitor(request))
 
 
 @app.get("/api/search")
@@ -226,8 +237,8 @@ async def event(request: Request) -> Response:
         if len(body) > MAX_REPORT:
             return Response(status_code=204)
     if (found := querylog.report(body, app.state.known)) and app.state.log.allow_report():
-        visit, kind, internal, data = found
-        app.state.log.put(visit, kind, internal, request.headers.get("user-agent"), data)
+        visit, kind, internal, data, sent = found
+        app.state.log.put(visit, kind, internal, request.headers.get("user-agent"), data, visitor(request, sent))
     return Response(status_code=204)
 
 
@@ -248,6 +259,7 @@ async def give_feedback(request: Request) -> Response:
     if part is feedback.SPAM:
         return Response(status_code=204)
     stored = await run_in_threadpool(store.write, part, request.headers.get("user-agent"))
+    app.state.log.seen(part["visit"], visitor(request))
     return Response(status_code=204 if stored else 503)
 
 
