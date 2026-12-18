@@ -44,7 +44,7 @@ A link to any page of the site, shared in iMessage, Slack or the like, shows one
 
 ## Footer
 
-Every page ends with "Built by Ishan Mukherjee", linking to his site, centred under a rule across the column (`Footer` in `frontend/src/App.tsx`), for visitors who want to know who made the site or have something to tell him. It sits below the page numbers, in the byline's grey at the metadata size. Set flush left without the rule, it read as a stray caption.
+Every page ends with "Built by Ishan Mukherjee", linking to ishanjmukherjee.github.io, centred under a rule across the column (`Footer` in `frontend/src/App.tsx`), for visitors who want to know who made the site or have something to say about it. It sits below the page numbers, in the byline's grey at the metadata size. Set flush left without the rule, it read as a stray caption.
 
 ## Wordmark
 
