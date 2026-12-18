@@ -90,7 +90,7 @@ IDF-weighted share of the query's words it holds, with weights fitted to
 judged results by eval_cutoff. A pinned project is always a result, and a
 quoted phrase is a cutoff of its own, so a search with one keeps every
 project that shows it. The projects left out are the weaker matches, which
-the search counts and gives when asked for everything.
+the search counts, and gives after the results when asked for them.
 
 A project's similar projects are those whose document or summary vectors are
 nearest any of its own; one without vectors uses a search for its title, or
@@ -546,14 +546,17 @@ class Index:
         offset: int = 0,
         chosen: tuple[tuple[str, ...], ...] = (),
         everything: bool = False,
+        with_weaker: bool = False,
     ) -> tuple[list[dict], int, list[str], list[str], dict | None, int]:
         """The n projects after the first offset matching the filters, ranked
         for the query, or in browse order when it is empty; how many match in
         all; the disciplines to offer; the empty ones; the parts
         the results are in (see the module docstring and parts); and how many
         more projects the filters keep that the query ranks but are left out
-        as unlikely to be relevant (see Index.relevance); with everything
-        none are, and the query's whole ranking is given. sources is the source filters to keep, any of them; empty
+        as unlikely to be relevant (see Index.relevance). With with_weaker
+        those follow the results, each in its own ranked order, and the
+        count of all is of both; with everything none are left out, and the
+        query's whole ranking is given. sources is the source filters to keep, any of them; empty
         keeps every source. The sources and years keep a project with a record
         that meets both: a grant from one year and a paper from another is not
         a grant from the paper's year. chosen is the choices of
@@ -565,7 +568,8 @@ class Index:
             empty = self.empty(ranked)
             ranked, held = parts(self.filed, choices, ranked, browsing)
             weaker = parts(self.filed, choices, list(weaker), browsing)[0]
-            return [self.projects[i] for i in ranked[offset : offset + n]], len(ranked), offered, empty, held, len(weaker)
+            shown = ranked + weaker if with_weaker else ranked
+            return [self.projects[i] for i in shown[offset : offset + n]], len(shown), offered, empty, held, len(weaker)
 
         kept = {s for f in sources for s in FILTERS[f]}
         keep = np.array([
@@ -614,7 +618,7 @@ class Index:
         relevant[pinned] = True
         weaker = [i for i in ranked if not relevant[i]]
         ranked = [i for i in ranked if relevant[i]]
-        return page(ranked, self.offered(ranked[:FACET_N]), weaker=weaker)
+        return page(ranked, self.offered((ranked or (weaker if with_weaker else []))[:FACET_N]), weaker=weaker)
 
     def named(self, query: str) -> dict[str, list[str]]:
         """For each project search puts first because the query names someone
@@ -647,7 +651,7 @@ def main() -> None:
     parser.add_argument("--years", nargs=2, type=int, metavar=("FROM", "TO"))
     parser.add_argument("--discipline", nargs="+", choices=disciplines.IDS, default=[], metavar="ID")
     parser.add_argument("-n", type=int, default=10)
-    parser.add_argument("--everything", action="store_true", help="keep the weaker matches too, after the rest")
+    parser.add_argument("--everything", action="store_true", help="rank every project the query matches, the weaker matches among the rest")
     args = parser.parse_args()
 
     results, total, offered, _, _, weaker = Index().search(args.query, tuple(args.source), tuple(args.years) if args.years else None, args.n, chosen=tuple((d,) for d in args.discipline), everything=args.everything)

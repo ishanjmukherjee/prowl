@@ -811,6 +811,12 @@ h1 a {
   color: var(--error);
 }
 
+/* How many results the search has, over the first of them. */
+.notice.count {
+  margin: 0;
+  font-size: var(--text-meta);
+}
+
 /* The heading of a part of the results, those filed under all the
    disciplines chosen or the rest, with how many projects that is. */
 .tier {

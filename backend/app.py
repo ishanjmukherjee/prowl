@@ -7,8 +7,8 @@
   the query names a person by (search.Index.named), for the site to mark; "total" counts the matches at every offset.
   A query's matches are the projects likely to be relevant to it
   (search.Index.relevance), and "weaker" counts the further projects it
-  ranks that the filters keep; with all=1 they are matches too, and the
-  query's whole ranking is given.
+  ranks that the filters keep; with all=1 they follow the matches, each
+  part in its ranked order, and "total" counts both.
   An empty or missing q browses all projects, most recent first. source may
   be given more than once and keeps the projects any of them has a record of;
   discipline, likewise, keeps the projects filed under any of them;
@@ -204,7 +204,7 @@ def search_projects(
     choices = (*((d,) for d in dict.fromkeys(discipline or ()) if d not in covered), *(tuple(AREAS[a]) for a in areas))
     chosen = tuple(d for choice in choices for d in choice)
     sources = tuple(dict.fromkeys(source or ()))
-    results, total, offered, empty, filed, weaker = app.state.index.search(q, sources, years, n, offset, choices, everything)
+    results, total, offered, empty, filed, weaker = app.state.index.search(q, sources, years, n, offset, choices, with_weaker=everything)
     cause = request.headers.get("x-cause")
     log(request, "search", {
         "q": q.replace("\x00", ""),  # Postgres refuses JSON holding a NUL

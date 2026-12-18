@@ -492,6 +492,11 @@ function Marked({ text }: { text: string }) {
   return parts
 }
 
+// A count and its noun, "1 result" or "1,204 results".
+function counted(n: number, one: string, many = `${one}s`) {
+  return `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
+}
+
 function list(names: string[]) {
   if (names.length <= 2) return names.join(' and ')
   return `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`
@@ -1279,9 +1284,11 @@ function Search() {
   // The search the shown results answer: its number, and how many results
   // rank above the first shown.
   const [listed, setListed] = useState({ seq: 0, offset: 0 })
+  // How many projects the search matches, and how many more it ranks as
+  // weaker matches, and whether those follow the matches on the pages.
   const [total, setTotal] = useState(0)
-  // How many more projects the search ranks that are left out as weaker matches.
   const [weaker, setWeaker] = useState(0)
+  const [after, setAfter] = useState(false)
   const [filed, setFiled] = useState<Filed | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -1397,8 +1404,9 @@ function Search() {
           setResults(data.results)
           setOffered({ ids: data.disciplines, empty: data.empty, browsing: !used })
           setQuotes(quotePattern(used))
-          setTotal(data.total)
+          setTotal(all ? data.total - (data.weaker ?? 0) : data.total)
           setWeaker(data.weaker ?? 0)
+          setAfter(all && (data.weaker ?? 0) > 0)
           setFiled(data.filed ?? null)
           setError('')
         } catch (e) {
@@ -1417,10 +1425,19 @@ function Search() {
   }, [q, sources, from, to, disciplines, page, all])
 
   // The heading over the result at i on this page, if it is the first of its
-  // part or of the page.
+  // part or of the page. The weaker matches are a part of their own, after
+  // those of the disciplines chosen.
   function part(i: number) {
-    if (!filed) return null
     const at = listed.offset + i
+    if (after && at >= total) {
+      if (i > 0 && at !== total) return null
+      return (
+        <h2 key="part weaker" className="tier">
+          Weaker matches <span>{weaker.toLocaleString('en-US')}</span>
+        </h2>
+      )
+    }
+    if (!filed) return null
     if (i > 0 && at !== filed.all) return null
     const every = at < filed.all
     const name = filed.of === 2 ? (every ? 'both' : 'either') : every ? `all ${filed.of}` : 'any'
@@ -1434,7 +1451,7 @@ function Search() {
   // The feedback question, once it is put, and how many results come before it.
   const [asking, changeAsking] = useAsk(results !== null && total > 0 && q.trim() !== '', listed.seq)
   const askAt = asking && asking.state !== 'closed' && results ? Math.min(asking.slot, results.length) : -1
-  const pages = Math.ceil(total / PAGE)
+  const pages = Math.ceil((total + (after ? weaker : 0)) / PAGE)
   const length = q.trim().length
   const toggled = (id: string) => (disciplines.includes(id) ? disciplines.filter((d) => d !== id) : [...disciplines, id])
   // The sources with one chosen or dropped, in the order of their chips.
@@ -1507,13 +1524,26 @@ function Search() {
           </p>
         )}
         {error && <p className="notice error">{error}</p>}
+        {results !== null && !error && (total > 0 || after) && (
+          <p className="notice count">
+            {after ? (
+              <>
+                {total > 0 && `${counted(total, offered.browsing ? 'project' : 'result')} and `}
+                {counted(weaker, 'weaker match', 'weaker matches')}.{' '}
+                <button onClick={() => showWeaker(false)}>Leave them out</button>
+              </>
+            ) : (
+              counted(total, offered.browsing ? 'project' : 'result')
+            )}
+          </p>
+        )}
         {results !== null && total === 0 && weaker === 0 && !error && (
           <p className="notice">
             No projects match. Try different words or widen the filters, or{' '}
             <button onClick={() => feedbackForm.open('no')}>tell us what you were looking for</button>.
           </p>
         )}
-        {results !== null && total === 0 && weaker > 0 && !error && (
+        {results !== null && total === 0 && weaker > 0 && !after && !error && (
           <p className="notice">
             No projects match well. Try different words or widen the filters,{' '}
             <button onClick={() => showWeaker(true)}>show the {weaker.toLocaleString('en-US')} weaker matches</button>,
@@ -1535,15 +1565,10 @@ function Search() {
             </NameSearch.Provider>
           </Filter.Provider>
         </Quotes.Provider>
-        {results !== null && total > 0 && page >= pages && weaker > 0 && !error && (
+        {results !== null && total > 0 && page >= pages && weaker > 0 && !after && !error && (
           <p className="notice">
             That is every project likely to match.{' '}
             <button onClick={() => showWeaker(true)}>Show {weaker.toLocaleString('en-US')} weaker matches</button>
-          </p>
-        )}
-        {results !== null && all && q.trim() && !error && (
-          <p className="notice">
-            These include the weaker matches. <button onClick={() => showWeaker(false)}>Leave them out</button>
           </p>
         )}
         {pages > 1 && <Pager page={page} pages={pages} href={(n) => searchUrl(query, n)} onGo={goTo} />}
