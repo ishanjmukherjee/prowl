@@ -252,7 +252,9 @@ def compare(a: dict, b: dict, name_a: str, name_b: str, measure: str) -> None:
     print(f"{name_a} ({a['ranker']}) against {name_b} ({b['ranker']}) on {len(shared)} topics with answers")
     print(f"{'measure':20} {name_a[:10]:>10} {name_b[:10]:>10} {'change':>8} {'up':>4} {'down':>5} {'p':>7}")
     for m in MEASURES + ("advisors@10", "advisors@20", "recent advisors@10", "fields@10"):
-        pairs = [(x, y) for k in shared if (x := topic_score(a["topics"][k], m)) is not None and (y := topic_score(b["topics"][k], m)) is not None]
+        # As in the report: advisor measures over advisor topics, fields over curiosity topics.
+        only = "advisor" if "advisors" in m else "curiosity" if m.startswith("fields") else None
+        pairs = [(x, y) for k in shared if only in (None, a["topics"][k]["intent"]) and (x := topic_score(a["topics"][k], m)) is not None and (y := topic_score(b["topics"][k], m)) is not None]
         if len(pairs) < 2:
             continue
         deltas = [y - x for x, y in pairs]
