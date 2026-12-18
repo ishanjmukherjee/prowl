@@ -133,7 +133,7 @@ def score(ranker: str) -> dict:
     stale = sum(1 for r in corpus if texts.get(r["id"], {}).get("key") != r["key"]) + len(set(texts) - {r["id"] for r in corpus})
     if stale:
         print(f"warning: {stale} projects are new or changed since they were judged; run eval_judge screen and grade", file=sys.stderr)
-    grades = eval_judge.grades(corpus)
+    grades, lines = eval_judge.grades(corpus), eval_judge.grades(corpus, declined=True)
     screened = {r["topic"]: r for r in eval_judge.load(eval_judge.SCREEN)}
     by_id = {p["id"]: p for p in index.projects}
     year = {p["id"]: max(r["year"] for r in p["records"]) for p in index.projects}
@@ -162,7 +162,8 @@ def score(ranker: str) -> dict:
             "title_only": sum(not texts[id]["abstract"] for id in relevant),
             "unnamed": sum(id not in named for id in relevant),
             "advisors": len(gold),
-            "one_judge": sum(len(x) < len(eval_judge.JUDGES) for x in g.values()),
+            "awaited": sum(eval_judge.awaited(t["id"], id, x) for id, x in lines[t["id"]].items()),
+            "one_judge": sum(len(g[id]) < len(eval_judge.JUDGES) for id in relevant),
             "forms": {},
         }
         for form, query in t["queries"].items():
@@ -202,8 +203,10 @@ def report(run: dict, per_topic: bool) -> None:
     print(f"ranking: {run['ranker']}; {len(rows)} topics judged by {' and '.join(run['judges'])}, {len(answered)} with answers and {len(empty)} with none")
     if run["skipped"]:
         print(f"not yet judged, so left out: {' '.join(run['skipped'])}")
+    if waiting := sum(r["awaited"] for r in rows.values()):
+        print(f"{waiting} projects still await a judge's grade; until then they count on the grades they have")
     if lone := sum(r["one_judge"] for r in rows.values()):
-        print(f"{lone} of the graded projects have one judge's grade so far, and count on that judge's word")
+        print(f"{lone} of the {sum(r['relevant'] for r in rows.values())} relevant projects rest on one judge's grade")
     print(f"relevant projects a topic: median {median(r['relevant'] for r in answered.values()):.0f}, from {min(r['relevant'] for r in answered.values())} to {max(r['relevant'] for r in answered.values())}")
 
     print(f"\n{'intent':12} {'topics':>6} " + " ".join(f"{m:>8}" for m in MEASURES) + f" {'worst R@20':>11}")

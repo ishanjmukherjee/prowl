@@ -21,7 +21,10 @@ both are recorded alike. call() answers in the shape of agy's JSON output:
 The call is made in an empty directory with no tools, no settings, no MCP
 servers and a one-line system prompt in place of Claude Code's own, so the
 model reads the prompt and nothing else: not a CLAUDE.md, a memory or the
-machine's files.
+machine's files. Prompt caching is off: Claude Code writes every prompt to
+its cache, at twice the price of reading it once, and no two of a batch
+run's prompts share enough to read it back (a 13,000-token prompt to Haiku
+cost $0.0029 with the cache and $0.0016 without).
 
 Usage: uv run python -m pipeline.claude_code PROMPT [--model M] [--effort E]
 prints one call's answer, usage and quota, to check that the machine is signed in.
@@ -30,6 +33,7 @@ prints one call's answer, usage and quota, to check that the machine is signed i
 import argparse
 import datetime
 import json
+import os
 import subprocess
 import tempfile
 
@@ -55,6 +59,7 @@ def call(prompt: str, schema: dict, model: str, effort: str = "medium", timeout:
                 text=True,
                 check=False,
                 timeout=timeout,
+                env={**os.environ, "DISABLE_PROMPT_CACHING": "1"},
             )
         except subprocess.TimeoutExpired:
             return {"status": "ERROR", "error": f"no answer in {timeout} seconds", "usage": {}}

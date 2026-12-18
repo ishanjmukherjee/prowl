@@ -23,13 +23,19 @@ or for a project without one its card's gloss. data/eval/screen.jsonl holds
 one line a topic: {topic, need, through, kept}. A project the screen leaves
 out has grade 0.
 
-grade: each of JUDGES, two models of different families, grades 0 to 3 every
-project the screen kept, and the top POOL of the hybrid, BM25 and dense
-rankings for each of the topic's queries, under prompts/eval_grade.md, in
-batches of GRADE_BATCH. A judge sees what a result shows (the title, sources,
-advisors and abstract, cut at ABSTRACT characters) and never the card, which
-is what the ranking reads. data/eval/grades.jsonl holds one line a grade:
-{topic, need, project, key, judge, grade}.
+grade: JUDGES, two models of different families, grade projects 0 to 3 under
+prompts/eval_grade.md, in batches of GRADE_BATCH. A judge sees what a result
+shows (the title, sources, advisors and abstract, cut at ABSTRACT characters)
+and never the card, which is what the ranking reads. data/eval/grades.jsonl
+holds one line a grade: {topic, need, project, key, judge, grade}.
+
+- The first judge grades every project the screen kept, and the top POOL of
+  the hybrid, BM25 and dense rankings for each of the topic's queries.
+- The second grades those the first gave 1 or more, and CONFIRM of its 0s,
+  picked by a hash of the topic and project. A project needs a 2 from both
+  to count, so a second grade cannot change what a 0 or 1 from the first
+  already settled; the 1s and the sample of 0s are graded to measure how
+  far the judges agree, and so that the rule can be revisited.
 
 Claude's safety filter declines a few batches of biology abstracts whatever
 is asked of them. Such a batch is not asked again. A screen batch goes to
@@ -99,7 +105,11 @@ ABSTRACT = 1500
 SCREEN_TEXT = 350
 # (harness, model, effort). agy names the effort in the model.
 SCREENER = ("claude", "claude-haiku-5-5", "medium")
+# The first judge grades everything; see CONFIRM for what the others grade.
 JUDGES = {"claude": ("claude", "claude-sonnet-5-5", "medium"), "gemini": ("agy", "gemini-4-neon-medium", None)}
+FIRST = next(iter(JUDGES))
+# The share of the first judge's 0s that the other judges also grade.
+CONFIRM = 0.1
 # Percent of each harness's five-hour limit a run leaves unused. MARGIN is
 # taken off before that for the calls in flight when the reading comes in.
 FLOOR = {"claude": 20, "agy": 0}
@@ -301,22 +311,24 @@ def run(reader: Reader, jobs: int, work: list, one) -> int:
     """one(item) for every item of work, jobs at a time, until done or the
     reader halts; the exit code."""
     reader.quota("before")
-    failed = 0
-    if not reader.halted:
+    failed, halted = 0, reader.halted
+    if not halted:
         def guarded(item):
             try:
                 return one(item)
-            except Halt:
-                return "halt"
+            except Halt as e:
+                return e
 
         with ThreadPoolExecutor(jobs) as pool:
             for done in pool.map(guarded, work):
                 failed += done is False
+                if isinstance(done, Halt):
+                    halted = halted or str(done)
         reader.quota("after")
     if failed:
         print(f"{failed} batches failed three times; run again to retry them", flush=True)
-    if reader.halted:
-        print(f"stopped: {reader.halted}", flush=True)
+    if halted:
+        print(f"stopped: {halted}", flush=True)
         return 3
     return 1 if failed else 0
 
@@ -411,8 +423,25 @@ def relevant(by_judge: dict[str, int]) -> bool:
     return bool(by_judge) and min(by_judge.values()) >= RELEVANT
 
 
+def awaited(topic: str, project: str, given: dict) -> bool:
+    """Whether some judge is still to grade a project, given its lines (declined ones included)."""
+    return any(j not in given and confirms(j, topic, project, given) for j in JUDGES)
+
+
 def gain(by_judge: dict[str, int]) -> float:
     return sum(max(g - 1, 0) for g in by_judge.values()) / len(by_judge) if by_judge else 0.0
+
+
+def confirms(judge: str, topic: str, project: str, given: dict) -> bool:
+    """Whether judge is to grade a project, given the grades it has: the first
+    judge grades all; another grades what the first gave 1 or more or
+    declined, and CONFIRM of its 0s."""
+    if judge == FIRST:
+        return True
+    if FIRST not in given:
+        return False
+    first = given[FIRST]
+    return first is None or first >= 1 or int(short(f"{topic} {project}"), 16) % 1000 < CONFIRM * 1000
 
 
 def grade(args) -> int:
@@ -439,7 +468,7 @@ def grade(args) -> int:
         reader = Reader(JUDGES[name], "eval-grade", GRADES, GRADE_BRIEF)
         work = []
         for t in wanted:
-            todo = sorted(id for id in set(screened[t["id"]]["kept"]) | pools[t["id"]] if name not in have[t["id"]].get(id, {}))
+            todo = sorted(id for id in set(screened[t["id"]]["kept"]) | pools[t["id"]] if name not in have[t["id"]].get(id, {}) and confirms(name, t["id"], id, have[t["id"]].get(id, {})))
             work += [(t, todo[i : i + GRADE_BATCH]) for i in range(0, len(todo), GRADE_BATCH)]
         print(f"{name}: {len(work)} batches to grade with {reader.model}", flush=True)
         if not work:
@@ -473,7 +502,7 @@ def status(_args) -> int:
     corpus = load(CORPUS)
     latest = max((r["since"] for r in corpus), default=0)
     screened = {r["topic"]: r for r in load(SCREEN)}
-    have = grades(corpus)
+    have, full = grades(corpus), grades(corpus, declined=True)
     print(f"{len(corpus)} projects in the corpus as judged")
     print(f"{'topic':6} {'intent':11} {'kept':>5} {'graded':>7} " + " ".join(f"{j:>7}" for j in JUDGES) + f" {'relevant':>8}  query")
     counts = Counter()
@@ -482,11 +511,11 @@ def status(_args) -> int:
         state = "-" if s is None or s["need"] != t["need_key"] else str(len(s["kept"])) + ("" if s["through"] == latest else "*")
         g = have[t["id"]]
         by = [sum(j in x for x in g.values()) for j in JUDGES]
-        both = [x for x in g.values() if len(x) == len(JUDGES)]
-        counts["screened"] += state not in ("-",) and not state.endswith("*")
-        counts["graded"] += bool(both) and len(both) == len(g)
-        print(f"{t['id']:6} {t['intent']:11} {state:>5} {len(g):7} " + " ".join(f"{n:7}" for n in by) + f" {sum(relevant(x) for x in both):8}  {t['queries']['keywords']}")
-    print(f"{counts['screened']} of {len(topics())} topics screened through the corpus (* is not), {counts['graded']} graded by every judge")
+        waiting = sum(awaited(t["id"], id, x) for id, x in full[t["id"]].items())
+        counts["screened"] += state != "-" and not state.endswith("*")
+        counts["graded"] += bool(g) and not waiting
+        print(f"{t['id']:6} {t['intent']:11} {state:>5} {len(g):7} " + " ".join(f"{n:7}" for n in by) + f" {sum(relevant(x) for x in g.values()):8}{'?' if waiting or not g else ' '} {t['queries']['keywords']}")
+    print(f"{counts['screened']} of {len(topics())} topics screened through the corpus (* is not), {counts['graded']} graded by every judge due to (? is not)")
     return 0
 
 

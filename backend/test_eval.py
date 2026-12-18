@@ -1,0 +1,93 @@
+"""Checks of the ranking eval's arithmetic and bookkeeping (see eval_judge and eval_rank).
+
+Usage: uv run --with pytest pytest test_eval.py
+"""
+
+import json
+
+import eval_judge
+import eval_rank
+
+
+def test_a_marginal_grade_counts_for_nothing():
+    assert not eval_judge.relevant({"claude": 3, "gemini": 1})
+    assert eval_judge.relevant({"claude": 2, "gemini": 3})
+    assert not eval_judge.relevant({})
+    assert eval_judge.gain({"claude": 1, "gemini": 1}) == 0
+    assert eval_judge.gain({"claude": 2, "gemini": 3}) == 1.5
+
+
+def test_one_judge_alone_decides_when_the_other_declined():
+    assert eval_judge.relevant({"gemini": 2})
+    assert eval_judge.gain({"gemini": 3}) == 2
+
+
+def test_the_second_judge_grades_what_the_first_left_open():
+    assert eval_judge.confirms("claude", "t001", "p", {})
+    assert not eval_judge.confirms("gemini", "t001", "p", {})
+    assert eval_judge.confirms("gemini", "t001", "p", {"claude": 1})
+    assert eval_judge.confirms("gemini", "t001", "p", {"claude": 3})
+    assert eval_judge.confirms("gemini", "t001", "p", {"claude": None})
+    sampled = sum(eval_judge.confirms("gemini", "t001", f"p{n}", {"claude": 0}) for n in range(2000))
+    assert 120 < sampled < 280
+    assert eval_judge.awaited("t001", "p", {"claude": 2})
+    assert not eval_judge.awaited("t001", "p", {"claude": 2, "gemini": 1})
+
+
+def test_sync_numbers_only_what_changed(tmp_path, monkeypatch):
+    monkeypatch.setattr(eval_judge, "CORPUS", tmp_path / "corpus.jsonl")
+    first = eval_judge.sync({"a": {"key": "1"}, "b": {"key": "2"}})
+    assert [(r["id"], r["since"]) for r in first] == [("a", 1), ("b", 1)]
+    # b shows something new, c is new, a is as it was.
+    second = eval_judge.sync({"a": {"key": "1"}, "b": {"key": "9"}, "c": {"key": "3"}})
+    assert [(r["id"], r["since"]) for r in second] == [("a", 1), ("b", 2), ("c", 2)]
+    # Nothing changed: the file is left alone and no number is spent.
+    assert eval_judge.sync({"a": {"key": "1"}, "b": {"key": "9"}, "c": {"key": "3"}}) == second
+    # A project that is gone leaves the file.
+    assert [r["id"] for r in eval_judge.sync({"a": {"key": "1"}})] == ["a"]
+    assert [json.loads(line)["id"] for line in (tmp_path / "corpus.jsonl").open()] == ["a"]
+
+
+def test_ndcg_rewards_the_better_result_first():
+    gain = {"a": 2.0, "b": 1.0}
+    assert eval_rank.ndcg(["a", "b", "x"], gain, 10) == 1.0
+    assert eval_rank.ndcg(["b", "a", "x"], gain, 10) < 1.0
+    assert eval_rank.ndcg(["x", "y"], gain, 10) == 0.0
+    assert eval_rank.ndcg(["a"], {}, 10) == 0.0
+
+
+def test_recall_counts_only_the_top_k():
+    assert eval_rank.recall(["a", "x", "b"], {"a", "b"}, 2) == 0.5
+    assert eval_rank.recall(["a", "x", "b"], {"a", "b"}, 3) == 1.0
+
+
+def person(first: str, last: str) -> dict:
+    return {"first": first, "last": last}
+
+
+def test_one_advisor_under_two_spellings_is_one():
+    a, b, c, d = eval_rank.clusters([person("Ken", "Paller"), person("Kenneth", "Paller"), person("Mark", "Beeman"), person("", "Paller")])
+    assert a == b == d != c
+
+
+def test_a_bare_surname_two_advisors_share_joins_neither():
+    a, b, c = eval_rank.clusters([person("Wei", "Chen"), person("Lin", "Chen"), person("", "Chen")])
+    assert len({a, b, c}) == 3
+
+
+def test_ten_results_from_one_lab_are_one_advisor():
+    named = {"p1": {0}, "p2": {0}, "p3": {1}}
+    assert eval_rank.advisor_recall(["p1", "p2", "x"], named, {0, 1}, 10) == 0.5
+    assert eval_rank.advisor_recall(["p1", "p3"], named, {0, 1}, 10) == 1.0
+
+
+def test_randomization_sees_a_steady_gain_and_not_noise():
+    assert eval_rank.randomization([0.1] * 20) < 0.01
+    assert eval_rank.randomization([0.1, -0.1] * 10) == 1.0
+    assert eval_rank.randomization([0.0] * 5) == 1.0
+
+
+def test_separation_is_the_chance_an_answerable_query_scores_higher():
+    assert eval_rank.separation([0.8, 0.7], [0.5, 0.4]) == 1.0
+    assert eval_rank.separation([0.5], [0.5]) == 0.5
+    assert eval_rank.separation([], [0.5]) is None
