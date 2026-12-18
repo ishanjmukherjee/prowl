@@ -506,7 +506,8 @@ h1 a {
   background: var(--track);
   border: 1px solid transparent;
   border-radius: 8px;
-  padding: 6px calc(var(--inset) + var(--chevron) + var(--chevron-gap)) 6px var(--inset);
+  height: var(--chip);
+  padding: 0 calc(var(--inset) + var(--chevron) + var(--chevron-gap)) 0 var(--inset);
   cursor: pointer;
 }
 
