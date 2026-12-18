@@ -1,0 +1,59 @@
+# Roadmap
+
+- [ ] Expand acronyms that no card proposes, such as "rlhf", so a query that types one finds the projects that spell it out.
+- [ ] Mark the matched words and phrases in results for every query, not only quoted phrases. The guiding principle is that results should explain themselves.
+  - Today `Marked` in `frontend/src/App.tsx` highlights only quoted phrases.
+  - First, mark BM25 matches: the query words (by stem) wherever they appear in the title, people, advisors and abstract. This is cheap.
+  - Also mark lexical matches of query expansions: when an acronym in the query is expanded ("qpcr" to "qPCR, quantitative polymerase chain reaction"), mark the expansion where it appears, since today only the dense side sees it and an abstract that spells it out would otherwise show no mark.
+  - Reach goal, likely worth doing: dense matches often share no words with the query, so also mark the abstract sentence closest to the query, shaded more lightly than exact matches. Embed abstract sentences offline and score them against the query vector already computed.
+  - Further reach, worth considering: explain matches that came from a card. "Spectral geometry" finds the SURG grant "Can one hear the shape of a clarinet?" only through its card's concepts and generated queries, and the card shows just the title, year and author, so there is nothing to mark. A quiet line such as "Matched on: spectral geometry (inferred from the title)", with the gloss in a tooltip, would name the card term that actually caused the match (the winning generated query in the dense score, or the card fields BM25 hit).
+    - Show it only when card terms were decisive and the match is strong, never styled as data, so cards still never pass for real data.
+    - It would also make bad cards visible, to be fixed in `data/overrides.jsonl`.
+- [ ] Filter results by a set of disciplines (multi-select).
+    - [ ] Evaluate the discipline reading on projects whose discipline a source gives, with what gives it away hidden from the reader. Sets: Economics honors theses (Economics), Computer Science theses (Computer science), Political Science theses (Political science), MMSS theses (Economics or Math & statistics), Leopold Fellows once carded (History), and SURG grants and posters whose advisor's department is printed. Write their batches with the department, program and source name left out of `sources` and the cards, have fresh readers file them under `prompts/discipline.md`, and count how often the known discipline is the main one and how often it is among those given, per set and overall.
+      - The 92% and 86% above are measured on readings that saw the departments, so they show agreement with what the reader was told, not what the reader finds. A thesis on health economics filed as Public health first, or a Leopold fellowship on a court case filed as Law first, is a judgment, not an error, so read the misses before calling them misses, and report those separately from plain errors.
+      - Use what the misses show to revise the brief, then re-read only the projects the revision could change.
+- [ ] Autocomplete in the search box.
+  - Suggest completions as a visitor types: people's names (from `backend/people.py`), project titles, disciplines and common topic terms.
+  - Results already update as you type, so suggestions should help finish a query, not replace the live results.
+- [ ] More data sources, largest first. Counts are estimates from sampling each source (October 2026), not full parses.
+  - Indexed so far: `docs/sources.md`. Not yet, and where to look for what the indexed ones lack: `docs/leads.md`.
+- [ ] Match a double surname by its first part in name search.
+  - Names written "First Last" are split by taking the last word, with any particles and suffix, as the surname, so "Sebastian Marmol Gaviria" is stored as first "Sebastian Marmol", last "Gaviria". `people.People.match` needs a query word to match the surname, so "marmol" and "sebastian marmol" find no one, and "cabezas" pins Maria Cabezas but not Javiera Cabezas Parra.
+  - About 10 Expo presenters (Ortega Chavez, Polanco Molina, Maluff Masi, Morales Ghinaglia, Grosso Giordano, Noboa Hidalgo, Cabezas Parra, Assanuma Dutra, ...) and 9 Economics thesis students (Madrazo Labardini, Álvarez Gutiérrez, Haba Redondo, ...) are affected. SURG mostly is not: its pages give first and last names in separate columns.
+  - The text alone cannot settle it: "Aileen Bai Yang" may have a middle name. One option is to let the word just before the surname also count as a surname when it is not a known given name. A wrong pin hides a topic search's results, so judge any change on `data/eval/names.jsonl`.
+- [ ] Hyperlink advisors and faculty to their faculty pages.
+- [ ] Google OAuth accounts, so visitors can save cards to their profile.
+- [ ] Let visitors upload papers or their own research done at Northwestern that is not indexed yet, reviewed before it is indexed.
+- [x] Log the queries visitors type in, what they were shown and what they did with it (see Query log above).
+- [ ] Google Analytics.
+- [ ] A proper eval set for ranking.
+  - Today there is only the name-search set (`data/eval/names.jsonl`, built and run by `backend/eval_names.py`) the hand-written reranker queries below, where every target was already in the baseline top 5, `data/eval/known_items.jsonl`, 47 hand-written topic queries with one known target each (27 for grants and posters, 20 for Leopold faculty projects), and `data/eval/broad.jsonl`, 36 one- and two-word searches, both run by `backend/eval_topics.py`: `items` reports hit@1, hit@5, hit@10 and MRR by the target's source, and with `--without SOURCE` how many other targets a project of that source stands above; `broad` reports what each source takes of the top 10. When Leopold went in, no older target had a Leopold project above it, and Leopold projects were 18% of the top 10 on history-adjacent searches and none on other fields'. There is also `data/eval/acronyms.jsonl`, which checks only what text a query is embedded as (see above).
+  - Cover topic, method, plain-language, negation and person queries, with graded relevance over several projects per query rather than a single target, including queries whose answers the current ranking misses.
+  - Report standard metrics (e.g. nDCG@10, recall@k, hit@1) from one command, so ranking changes like the reranker or abstract bias are judged on it.
+- [ ] An agentic eval set of session-style tasks, such as "find three plausible advisors for X".
+  - An agent works each task through the site's search as a visitor would, rewriting queries and paging through results, and is scored against a set of gold fits.
+  - Measure how many query retries and how much scrolling it takes to find the gold fits, so ranking changes are judged on whole sessions, not single queries.
+- [ ] A fast reranker that adds barely any latency (server p50 is about 49ms).
+  - Tried on an M5 Pro CPU (4 threads), reranking the hybrid top-k over 21 negation and 27 general hand-written queries. Every target was already in the baseline top 5, so these queries only test reordering.
+  - Best affordable option: `cross-encoder/ettin-reranker-32m-v1` on title + gloss (not the abstract), k=20, at +53ms p50 (the 17m model: +21ms). Neither clearly beat the baseline (32m did better on 7 negation queries and worse on 5).
+  - Only the 400m and 1b Ettin models clearly won (1b moved negation hit@1 from 10 to 16), but they cost 0.9-2.4s. `mxbai-edge-colbert` costs about 2ms at query time but did not help. Full abstracts were worse and 4-5x slower than glosses.
+  - A reranker can lift a target the baseline buries, but by matching wording, not knowledge. For "how do roundworms sense heat", "Temperature Sensation in C. alexandriana" (a title-only SURG grant) comes 7th in the hybrid ranking, behind C. elegans projects; every Ettin size from 17m to 1b reranks the top 50 so it comes 1st or 2nd, on titles or on card text. But the 150m and 1b models also put it 1st for fish, snakes, nematodes and plants, so they match "sense heat" to "Temperature Sensation" and ignore the organism. A reranker that reads only titles cannot know what a title does not say.
+  - Next: a bigger eval, and a latency measurement on Railway.
+- [ ] Bias ranking toward results with an abstract.
+  - On "astronomy research i can do with public data", short title-only SURG cards with generic glosses held 5 of the dense top 7, ahead of abstract-backed Expo projects that fit better (Das-Ghosh's Local Bubble project came 13th, Clarendon's [OI] project 16th).
+  - Against vague queries, abstract bodies are diluted by specifics (with voyage-4-nano, Das-Ghosh scored 0.422 on full text vs 0.479 on title + fields + concepts alone), while title-only glosses are field-level definitions. One candidate fix is a third vector per project built from title + fields + concepts.
+  - BM25 length normalization also favours the ~33-token title-only cards.
+- [ ] Bake in some recency bias.
+  - Once the older sources above are indexed (Expo 2012-2019, SURG 2010-2019, NURJ from 2003, Economics theses from 2001), research goes back decades, and today ranking ignores dates entirely, so a 2004 paper and a 2025 project of equal relevance rank the same.
+  - The usual approach is a decay function of age folded into the relevance score, as in Elasticsearch's [`function_score`](https://www.elastic.co/guide/en/elasticsearch/reference/current/query-dsl-function-score-query.html) decays (gauss, exp or linear, tuned by `scale`, `offset` and `decay`). Adding a constant 1 to the decay makes it a multiplier between 1 and 2, so old but strong matches are nudged down rather than buried. Here that would multiply the RRF `fused` score in `backend/search.py`, with age taken from a project's latest year.
+  - Web engines apply freshness per query ("query deserves freshness"): strongly for news-like queries, barely for evergreen ones. Google Scholar keeps relevance as the default and offers a separate recent-first mode that it says ranks recent papers "the way researchers do" rather than sorting by date alone. The year filter already covers explicit intent, so a mild default bias may be enough.
+- [ ] Study a relatively open search engine like DuckDuckGo and how it handles the gamut of search issues (recency among them), and borrow what fits.
+- [ ] Spot check the LLM-judged SURG <-> Expo links.
+  - `data/links.jsonl` has one verdict per name-matched candidate pair, between a grant and a poster's record; only same/high pairs are linked (575 when last counted, one of them, `surg-2024-230` and `expo-2025-213`, promoted by hand from same/low).
+  - Check linked pairs for false merges, and same/low (68) and related (262) pairs for missed links like that one, which was missed because the grant title was vague.
+- [ ] Lead linked results with the most complete version of the project.
+  - Today a card linking a SURG grant to Expo presentations is headed by the SURG title, with the Expo entries nested under it. That is backwards: the grant title is a proposal written before the work, while the Expo title and abstract describe what was actually done.
+  - This gets worse as sources are added. A project that runs from SURG grant to Expo to NURJ paper or honors thesis should be headed by the paper or thesis, with the earlier stages shown after it.
+  - Settle on a display format that orders a project's linked records from most to least complete, so a linked SURG grant comes after its Expo presentation.
+- [x] Redirect the Railway address. web-production-b5a13.up.railway.app redirects permanently to the same path and query on prowl.nu, as www.prowl.nu does (`REDIRECTED_HOSTS` in `backend/app.py`), so search engines find one copy of the site and share links carry prowl.nu.
