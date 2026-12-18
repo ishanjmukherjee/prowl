@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "properties": {
+    "id": {"type": "string"},
+    "status": {"type": "string", "enum": ["card", "skip"]},
+    "gloss": {"type": "string"},
+    "fields": {"type": "array", "items": {"type": "string"}},
+    "concepts": {"type": "array", "items": {"type": "string"}},
+    "queries": {"type": "array", "items": {"type": "string"}},
+    "acronyms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {"acronym": {"type": "string"}, "expansion": {"type": "string"}},
+        "required": ["acronym", "expansion"]
+      }
+    },
+    "made_title": {"type": "string"},
+    "reason": {"type": "string"}
+  },
+  "required": ["id", "status", "gloss", "fields", "concepts", "queries", "acronyms", "made_title", "reason"]
+}

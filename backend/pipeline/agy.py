@@ -16,8 +16,9 @@ Provenance and token use go to data/provenance.jsonl, one line per event:
   output_tokens (thinking included) and thinking_tokens.
 - hand: results written or changed outside an agent run, such as verdicts
   read and set by the model driving the pipeline; model and harness say who.
-- quota: agy's account quota (percent of each limit remaining) before and
-  after a run of batches, for estimating what a five-hour window holds.
+- quota: agy's account quota (percent of each limit remaining, and when its
+  window resets) before and after a run of batches, for estimating what a
+  five-hour window holds.
 
 Who wrote the current version of an id in a file is the last run or hand line
 that names both. `report` sums tokens and their list-price cost by task and
@@ -68,7 +69,7 @@ Each item below is one JSON object per line. Answer with exactly one result per 
 
 
 def now() -> str:
-    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+    return datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
 
 
 def log(entry: dict) -> None:
@@ -81,14 +82,16 @@ def blob(path: Path) -> str:
 
 
 def harness() -> str:
-    out = subprocess.run(["agy", "--version"], capture_output=True, text=True).stdout.strip()
+    out = subprocess.run(["agy", "--version"], capture_output=True, text=True, check=False).stdout.strip()
     return f"agy {out}"
 
 
-def quota() -> dict:
-    """agy's quota, as {"<models> <limit>": percent remaining}."""
-    out = subprocess.run(["agy", "usage"], capture_output=True, text=True, env=env()).stdout
-    return {f"{m.group(1)} {m.group(2)}": int(m.group(3)) for m in re.finditer(r"^(.+?)\t(.+? Limit) Remaining\t(\d+)%", out, re.M)}
+def quota() -> tuple[dict, dict]:
+    """agy's quota, as {"<models> <limit>": percent remaining}, and when each
+    limit's window resets, where agy says."""
+    out = subprocess.run(["agy", "usage"], capture_output=True, text=True, check=False, env=env()).stdout
+    found = list(re.finditer(r"^(.+?)\t(.+? Limit) Remaining\t(\d+)%\t?(\S*)", out, re.MULTILINE))
+    return {f"{m.group(1)} {m.group(2)}": int(m.group(3)) for m in found}, {f"{m.group(1)} {m.group(2)}": m.group(4) for m in found if m.group(4)}
 
 
 def env() -> dict:
@@ -103,6 +106,7 @@ def call(prompt: str, schema: dict, model: str) -> dict:
             cwd=cwd,
             capture_output=True,
             text=True,
+            check=False,
             env=env(),
         )
     lines = [line for line in p.stdout.splitlines() if line.startswith("{")]
@@ -156,11 +160,13 @@ def run(args) -> None:
     print(f"{len(todo)} batches to run with {args.model}", flush=True)
     if not todo:
         return
-    log({"event": "quota", "date": now(), "when": "before", "task": args.task, "quota": quota()})
+    left, resets = quota()
+    log({"event": "quota", "date": now(), "when": "before", "task": args.task, "quota": left, "resets": resets})
     with ThreadPoolExecutor(args.jobs) as pool:
         for msg in pool.map(lambda b: run_batch(b, outdir / b.name, args, brief, brief_hash, schema, tool), todo):
             print(msg, flush=True)
-    log({"event": "quota", "date": now(), "when": "after", "task": args.task, "quota": quota()})
+    left, resets = quota()
+    log({"event": "quota", "date": now(), "when": "after", "task": args.task, "quota": left, "resets": resets})
 
 
 def hand(args) -> None:
@@ -195,21 +201,33 @@ def report(_args) -> None:
         per = t["dollars"] / t["items"] if t["items"] else 0
         print(f"{task}\t{model}\t{t['calls']}\t{t['failed']}\t{t['items']}\t{t['input']}\t{t['cached']}\t{t['output']}\t{t['thinking']}\t{t['dollars']:.2f}\t{per:.4f}\t{t['seconds'] / t['calls']:.0f}")
 
-    # A five-hour window's worth: list-price dollars spent between a pair of
-    # quota readings, over the points of the five-hour limit they used up.
-    # Readings are whole percents, so a pair that used few points says little;
-    # pairs are pooled, and those overlapping another run's are not told apart.
+    # A five-hour window's worth: list-price dollars spent over a span of
+    # runs, over the points of the five-hour limit the span used up. Runs that
+    # overlap (one's quota readings inside another's) are pooled into one span.
+    # Readings are whole percents, so a span that used few points says little.
+    # A span in which the window reset is left out, and use of the account
+    # outside these runs, as by someone working at the same time, is counted
+    # as theirs.
     key = "Gemini Models Five Hour Limit"
-    quotas = [e for e in entries if e["event"] == "quota" and key in e["quota"]]
+    quotas = sorted((e for e in entries if e["event"] == "quota" and key in e["quota"]), key=lambda e: e["date"])
+    spans, depth = [], 0
+    for e in quotas:
+        if e["when"] == "before":
+            if depth == 0:
+                spans.append([e, None])
+            depth += 1
+        elif depth:
+            depth -= 1
+            spans[-1][1] = e
     spent, points = 0.0, 0
-    for before, after in zip(quotas, quotas[1:]):
-        if before["when"] != "before" or after["when"] != "after" or before["task"] != after["task"]:
+    for before, after in spans:
+        if after is None or before.get("resets", {}).get(key) != after.get("resets", {}).get(key):
             continue
         used = before["quota"][key] - after["quota"][key]
-        if used <= 0:  # the window reset between readings, or too little was used to show
-            continue
-        spent += sum(cost(e["model"], e["usage"]) for e in runs if before["date"] <= e["date"] <= after["date"])
-        points += used
+        dollars = sum(cost(e["model"], e["usage"]) for e in runs if before["date"] <= e["date"] <= after["date"])
+        print(f"span {before['date']} to {after['date']}: ${dollars:.2f} took {used} points")
+        spent += dollars
+        points += max(used, 0)
     if points:
         print(f"\nfive-hour window: ${spent:.2f} of list-price use took {points} points, so about ${spent / points * 100:.0f} per window")
 
