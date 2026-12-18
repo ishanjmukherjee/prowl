@@ -101,7 +101,7 @@ from pathlib import Path
 
 import numpy as np
 
-from pipeline import agy, claude_code, served
+from pipeline import agy, claude_code
 from pipeline.records import DATA_DIR
 
 EVAL = DATA_DIR / "eval"
@@ -257,16 +257,13 @@ class Reader:
         self.task, self.file, self.brief = task, str(file.relative_to(agy.ROOT)), brief
         self.text = (agy.ROOT / brief).read_text()
         self.blob = agy.blob(agy.ROOT / brief)
-        self.tool = {"claude": claude_code.harness, "agy": agy.harness, "served": served.harness}[self.harness]()
+        self.tool = claude_code.harness() if self.harness == "claude" else agy.harness()
         self.halted: str | None = None
         self.calls = 0
         self.lock = threading.Lock()
 
     def quota(self, when: str) -> None:
-        """Log the harness's quota, and halt if its five-hour limit is at the floor.
-        A served model has no limit."""
-        if self.harness == "served":
-            return
+        """Log the harness's quota, and halt if its five-hour limit is at the floor."""
         if self.harness == "claude":
             r = claude_code.call("Answer with the word ok.", {"type": "object", "properties": {"answer": {"type": "string"}}, "required": ["answer"]}, "claude-haiku-5-5", "low")
             left, resets = r.get("quota", {}), r.get("resets", {})
@@ -293,12 +290,7 @@ class Reader:
             if self.halted:
                 raise Halt(self.halted)
             start = time.time()
-            if self.harness == "claude":
-                r = claude_code.call(prompt, schema, self.model, self.effort)
-            elif self.harness == "served":
-                r = served.call(prompt, schema, self.model, self.effort)
-            else:
-                r = agy.call(prompt, schema, self.model)
+            r = claude_code.call(prompt, schema, self.model, self.effort) if self.harness == "claude" else agy.call(prompt, schema, self.model)
             answer = r.get("structured_output")
             ok = r.get("status") == "SUCCESS" and answer is not None and valid(answer)
             limit = r.get("status") == "LIMIT" or (self.harness == "agy" and not ok and re.search(r"quota|rate.?limit|exhausted|\b429\b", str(r.get("error")), re.IGNORECASE))
@@ -331,7 +323,7 @@ class Reader:
                 return REFUSED
             if self.harness == "claude":
                 self.check(r.get("quota", {}), r.get("resets", {}))
-            elif self.harness == "agy":
+            else:
                 with self.lock:
                     self.calls += 1
                     due = self.calls % 10 == 0
