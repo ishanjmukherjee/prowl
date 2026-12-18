@@ -908,6 +908,13 @@ a.tag.on {
   margin: 0;
 }
 
+/* What a travel or language grant was for, under the byline. */
+.grant-note {
+  color: var(--muted);
+  font-size: var(--text-meta);
+  margin: 4px 0 0;
+}
+
 /* A faculty project's Leopold Fellows, a row a year: the year, then who. */
 .fellows ul {
   list-style: none;

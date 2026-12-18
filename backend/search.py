@@ -254,7 +254,11 @@ def public(p: dict) -> dict:
     {id, share, title, made_title, disciplines, records}: disciplines is
     the ids of those the project is filed under, the main one first (see
     pipeline.disciplines), and each record is {id, source, kind, year,
-    title, url} with, for a grant, its students and advisors; for a thesis or
+    title, url} with, for a grant, its students and advisors, and for an AY
+    URG grant also the kind of grant its list names it (grant: "Academic Year
+    URG", "Conference Travel Grant" or "Undergraduate Language Grant"), its
+    academic year, and note, the venue or purpose the list gives (None where
+    it gives neither); for a thesis or
     paper, its students, advisors, abstract (None where its source gives
     none) and pdf (the url of the PDF Prowl hosts for a NURJ paper or MMSS
     thesis, or None), and for a thesis its department, academic year and, for a
@@ -278,6 +282,9 @@ def public(p: dict) -> dict:
         out = {k: r[k] for k in ("id", "source", "kind", "year", "title", "url")}
         people = {"students": names(students(r)), "advisors": [advisor_name(a) for a in r["people"] if a["role"] == "advisor"]}
         if r["kind"] == "grant":
+            if r["source"] == "ay_urg":
+                extra = r["extra"]
+                out |= {"grant": extra["grant"], "academic_year": extra["academic_year"], "note": extra.get("venue") or extra.get("purpose")}
             return out | people
         if r["kind"] == "fellowship":
             extra = r["extra"]

@@ -36,8 +36,12 @@ type ProjectRecord = {
   listings?: Listing[]
   abstract?: string | null
   department?: string
-  academic_year?: string
+  academic_year?: string // a thesis's, fellowship's or AY URG grant's, as "2019-20"
   report?: string | null // a Computer Science thesis's technical report number
+  // An AY URG grant's kind as its list names it ("Conference Travel Grant"),
+  // and the venue or purpose the list gives, where it gives one.
+  grant?: string
+  note?: string | null
   pdf?: string | null // a NURJ paper's PDF or an MMSS thesis's paper, hosted at files.prowl.nu
   qa?: boolean // a NURJ paper whose url is a post with a Q&A with the student
   // A fellowship's project as its entry describes it, where it prints no
@@ -2369,6 +2373,14 @@ function Result({
         <p className="people">
           <People text={top.length ? byline(top) : facultyLine} />
         </p>
+        {/* What a travel or language grant was for, as its list says. */}
+        {grants
+          .filter((g) => g.note)
+          .map((g) => (
+            <p key={g.id} className="grant-note">
+              {g.grant}, {academicYear(g)}: {g.note![0].toUpperCase() + g.note!.slice(1)}
+            </p>
+          ))}
         {apart && <Links links={winners} />}
         {shown.map(({ section, heading, who }) => (
           <Abstract
@@ -2412,7 +2424,7 @@ function Result({
   )
 }
 
-// A fellowship's academic year, as "2019–20".
+// A fellowship's or AY URG grant's academic year, as "2019–20".
 const academicYear = (r: ProjectRecord) => r.academic_year!.replace('-', '–')
 
 // The rows a result shows of a project's fellowships before "Show earlier years".

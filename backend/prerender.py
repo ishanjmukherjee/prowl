@@ -93,7 +93,9 @@ def record(x: dict, shown: str) -> str:
     abstract and links."""
     tag = f"{TAG[x['source']]} {x['year']}"
     if x["kind"] == "grant":
-        return f"<section>{heading(f'{tag} grant', x['title'], shown)}{by(x['students'], x['advisors'], 'Awarded to')}{line(link(x['url'], 'Winners list'))}</section>"
+        what = f"{escape(x['grant'])}, {escape(x['academic_year'])}" if x["source"] == "ay_urg" else f"{tag} grant"
+        note = paragraph(x["note"][0].upper() + x["note"][1:]) if x.get("note") else ""
+        return f"<section>{heading(what, x['title'], shown)}{by(x['students'], x['advisors'], 'Awarded to')}{note}{line(link(x['url'], 'Winners list'))}</section>"
     if x["kind"] in ("thesis", "paper"):
         what = f"{escape(x['department'])} honors thesis" if x["kind"] == "thesis" else "NURJ paper"
         return (
