@@ -433,9 +433,9 @@ h1 a {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px 12px;
   justify-content: space-between;
-  margin-bottom: 16px;
+  margin-bottom: 8px;
 }
 
 /* The source filters: chips as the disciplines' are, since any number of
