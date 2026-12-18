@@ -29,7 +29,7 @@ prowl.nu is proxied by Cloudflare, which serves `/assets/` from its cache. Railw
 The site is drawn by JavaScript, so its pages arrive as an empty shell, which search engines that run no scripts, and any that index before running them, see as blank. Each project's page (`/p/NUMBER`) therefore arrives with the project written out in plain HTML (`backend/prerender.py`): its title, disciplines, each record with its people, abstract and links, a faculty project's fellows year by year, and its five similar projects. It says only what the result on the site says, from `search.public`. The app replaces it when it runs, and a browser running scripts hides it until then, so visitors never see it.
 
 - Every project's page names its own address as canonical, since a poster's listings each have a number that leads to the project.
-- `/sitemap.xml` lists the home page and each project's page once, 7,558 addresses, and `robots.txt` names it. It is written when the server starts, so it changes with the index.
+- `/sitemap.xml` lists the home page and each project's page once, 7,822 addresses, and `robots.txt` names it. It is written when the server starts, so it changes with the index.
 
 ## Query log
 
@@ -66,6 +66,16 @@ Every page has a Feedback button beside the wordmark, which opens a short form: 
 - `prowl.nu/analytics`, under the same password, counts how the site is used from the query log and these responses: visits, the searches people settled on and whether they led to a click or found nothing, what was opened, what became of the feedback question, and the latest visits one by one. `backend/analytics.py` says what each number counts and reads the log; `backend/analytics.html` is the page; `backend/test_analytics.py` checks the counting. It counts only visits that did something, since nearly every visit that only opens a page is a crawler's.
 - The endpoint is open, so it keeps only the fields the form sends, each checked, stores at most 3,000 parts a minute and 100 MB of them a day over all visitors, and drops a part that fills the form's hidden field, which only a script would.
 - `backend/test_feedback.py` checks all of this (`uv run --with pytest pytest test_feedback.py` in `backend/`); the checks of what is stored need a throwaway Postgres, which the file says how to start.
+
+## Agents and provenance
+
+Readings that need judgment (whether two records are one project, a project's search card, its disciplines, an acronym's expansion) are written by agents under the briefs in `prompts/`, and only merged by the scripts that batch them.
+
+- `backend/pipeline/agy.py` runs a brief over batches with headless Antigravity CLI agents (`agy --print`, one call per batch, the answer shaped by a JSON Schema beside the brief). It runs on the exe.dev VM `fire-lightrail`, which is signed in to agy; a shell there without an SSH session (as from exe.dev's exec) is refused as signed out unless `SSH_CONNECTION` is set, which the script does.
+- Gemini 4 Neon at medium effort is the default for new readings. Medium and high were compared on the AY URG links and cards: they agreed on 283 of 301 link verdicts and on every link high made, and medium's cards were as good and tighter, at about half the time.
+- Before a brief is run over everything, run it on a handpicked batch and read what comes back; fix the brief where the answers expose a real flaw.
+- `data/provenance.jsonl` records who wrote what, from the AY URG work on: every agent call (task, file, ids, model, brief and its git blob, tokens), which run's answers were kept when two read the same ids, and what was set by hand and by which model. Readings made before it began are not in it.
+- `uv run python -m pipeline.agy report` sums tokens and list-price dollars by task and model, and estimates what agy's five-hour and weekly limits hold from the quota readings taken before and after each run. Over the AY URG work in December 2026 ($14.72 of Neon at third-party list prices, $3 and $15 a million tokens in and out), that was about $32 a five-hour window and $110 to $130 a week; the readings are whole percents, and any other use of the account at the time counts as the runs'.
 
 ## More
 
