@@ -2369,3 +2369,41 @@
 {"a": "nurj:nurj-284", "b": "expo-2013-066", "relation": "unrelated", "confidence": "high", "method": "llm", "reason": "Different people: Ann Hyunji Lee's 2013 poster on ethnic politics in Singapore and Jung Hyun Lee's 2019 paper on North Korean defectors."}
 {"a": "nurj:nurj-2862", "b": "surg-2019-157", "relation": "same", "confidence": "high", "method": "llm", "reason": "Same student (Ganpicha (Peach) Sahasakul); the paper's animated adaptation of the Thai folktale The Golden Goby Fish is the grant's, and the same work as her Expo 2021 film."}
 {"a": "nurj:nurj-2862", "b": "surg-2020-192", "relation": "unrelated", "confidence": "high", "method": "llm", "reason": "Grant is an animated short on autism representation; the paper is an animated adaptation of a Thai folktale, as judged for her Expo 2021 film."}
+{"a": "ayurg-2006-012", "b": "surg-2007-015", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2007-008", "b": "surg-2008-025", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2007-008", "b": "symposium-2008-103", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2007-016", "b": "symposium-2008-005", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2007-020", "b": "symposium-2008-025", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2007-022", "b": "symposium-2008-092", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2007-028", "b": "symposium-2008-074", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2008-013", "b": "surg-2009-028", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2008-015", "b": "symposium-2009-106", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2008-020", "b": "surg-2008-063", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2008-030", "b": "symposium-2009-061", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2008-031", "b": "symposium-2009-156", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2008-032", "b": "symposium-2009-023", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2010-010", "b": "symposium-2011-101", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2010-011", "b": "symposium-2011-114", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2010-016", "b": "symposium-2011-057", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2010-019", "b": "symposium-2011-107", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2010-028", "b": "symposium-2011-080", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2011-002", "b": "expo-2012-077", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2011-021", "b": "expo-2012-103", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2011-024", "b": "expo-2012-042", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2012-020", "b": "expo-2013-100", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2012-032", "b": "expo-2013-053", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2012-036", "b": "expo-2013-103", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2012-037", "b": "expo-2013-105", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2012-053", "b": "expo-2012-096", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2013-013", "b": "expo-2014-050", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2013-016", "b": "expo-2014-061", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2013-026", "b": "expo-2014-089", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2013-029", "b": "expo-2014-095", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2013-037", "b": "expo-2014-119", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2013-043", "b": "expo-2014-139", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2014-015", "b": "ayurg-2014-084", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2014-029", "b": "expo-2015-034", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2014-047", "b": "expo-2015-069", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2014-092", "b": "expo-2015-054", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2014-093", "b": "expo-2015-105", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
+{"a": "ayurg-2014-094", "b": "expo-2015-107", "relation": "same", "confidence": "high", "method": "title", "reason": "Same title, and a student of one is a student of the other."}
