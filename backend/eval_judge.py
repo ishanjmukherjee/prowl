@@ -31,6 +31,11 @@ advisors and abstract, cut at ABSTRACT characters) and never the card, which
 is what the ranking reads. data/eval/grades.jsonl holds one line a grade:
 {topic, need, project, key, judge, grade}.
 
+Claude's safety filter declines a few batches of biology abstracts whatever
+is asked of them. Such a batch is not asked again. A screen batch goes to
+SCREEN_FALLBACK instead; a grade batch is left with the other judge's grades
+alone, and a line with no grade records that the judge declined.
+
 A project answers a topic (relevant) when every judge that graded it gave 2
 or 3; its gain, for measures that weigh results, is the judges' mean of
 grade - 1, floored at 0. So a 1, "marginal", counts for nothing, which is
@@ -101,6 +106,12 @@ FLOOR = {"claude": 20, "agy": 0}
 MARGIN = 2
 AGY_FIVE_HOUR = "Gemini Models Five Hour Limit"
 RELEVANT = 2
+# A model's safety filter declining a batch, as Claude Code words it. Some
+# batches of biology abstracts are declined whatever is asked of them.
+REFUSAL = re.compile(r"can't help with this|/legal/aup", re.IGNORECASE)
+REFUSED = "refused"
+# Who screens a batch the screener's filter declines.
+SCREEN_FALLBACK = ("agy", "gemini-4-neon-medium", None)
 
 
 def short(text: str) -> str:
@@ -127,9 +138,10 @@ def save(path: Path, rows: list[dict]) -> None:
 
 
 def shown(index) -> dict[str, dict]:
-    """Each project as the readers see it: {screen, judge, key}. judge is what
-    a result shows; screen is a line of it, with the card's gloss standing in
-    for an abstract the project lacks."""
+    """Each project as the readers see it: {screen, judge, key, abstract}.
+    judge is what a result shows; screen is a line of it, with the card's
+    gloss standing in for an abstract the project lacks; abstract says
+    whether it has one."""
     from search import TAGS, public
 
     out = {}
@@ -156,7 +168,7 @@ def shown(index) -> dict[str, dict]:
         if advisors:
             judge += f"Advisor: {', '.join(dict.fromkeys(advisors))[:300]}\n"
         judge += f"Abstract: {body[:ABSTRACT]}" if body else "(No abstract. The result shows only the title.)"
-        out[p["id"]] = {"screen": f"{title} ({tags}). {(body or gloss)[:SCREEN_TEXT]}", "judge": judge, "key": short(judge)}
+        out[p["id"]] = {"screen": f"{title} ({tags}). {(body or gloss)[:SCREEN_TEXT]}", "judge": judge, "key": short(judge), "abstract": bool(body)}
     return out
 
 
@@ -223,8 +235,10 @@ class Reader:
             self.halted = f"{key} has {left[key]}% left (the floor is {FLOOR[self.harness]}%); it resets {resets.get(key, 'later')}"
 
     def call(self, prompt: str, schema: dict, batch: str, ids: list[str], items: int, valid) -> dict | None:
-        """The answer to one batch, or None if it failed three times. valid
-        says whether an answer covers the batch. Raises Halt at the limit."""
+        """The answer to one batch; None if it failed three times; or REFUSED
+        if the model's safety filter declined the batch, which is not asked
+        again. valid says whether an answer covers the batch. Raises Halt at
+        the limit."""
         for _ in range(3):
             if self.halted:
                 raise Halt(self.halted)
@@ -258,6 +272,8 @@ class Reader:
             if limit:
                 self.halted = f"{self.tool}'s limit refused a call: {str(r.get('error'))[:120]}"
                 raise Halt(self.halted)
+            if not ok and REFUSAL.search(str(r.get("error"))):
+                return REFUSED
             if self.harness == "claude":
                 self.check(r.get("quota", {}), r.get("resets", {}))
             else:
@@ -314,7 +330,12 @@ def screen(args) -> int:
     done = {r["topic"]: r for r in load(SCREEN)}
     schema = json.loads((agy.ROOT / "prompts/eval_screen.schema.json").read_text())
     reader = Reader(SCREENER, "eval-screen", SCREEN, SCREEN_BRIEF)
+    fallback = Reader(SCREEN_FALLBACK, "eval-screen", SCREEN, SCREEN_BRIEF)
     lock = threading.Lock()
+    # The batches the screener's filter declined, by their projects: the same
+    # batch is declined for every topic, so later topics don't ask again.
+    refused_path = WORK / "screen" / "refused.json"
+    refused = set(json.loads(refused_path.read_text())) if refused_path.exists() else set()
 
     # A topic's batches: the projects its screen has not read, in corpus order.
     work = []
@@ -353,8 +374,14 @@ def screen(args) -> int:
         out = path(t, batch)
         if not out.exists():
             prompt = screen_prompt(reader.text, t, [texts[r["id"]]["screen"] for r in batch])
-            answer = reader.call(prompt, schema, f"{t['id']}/{out.stem}", [t["id"]], len(batch), lambda a: all(isinstance(n, int) and 1 <= n <= len(batch) for n in a.get("relevant", [None])))
-            if answer is None:
+            call = (prompt, schema, f"{t['id']}/{out.stem}", [t["id"]], len(batch), lambda a: all(isinstance(n, int) and 1 <= n <= len(batch) for n in a.get("relevant", [None])))
+            answer = REFUSED if out.stem in refused else reader.call(*call)
+            if answer == REFUSED:
+                with lock:
+                    refused.add(out.stem)
+                    refused_path.write_text(json.dumps(sorted(refused)))
+                answer = fallback.call(*call)
+            if answer is None or answer == REFUSED:
                 return False
             out.write_text(json.dumps(sorted({batch[n - 1]["id"] for n in answer["relevant"]})))
         with lock:
@@ -366,14 +393,16 @@ def screen(args) -> int:
     return run(reader, args.jobs, work, one)
 
 
-def grades(corpus: list[dict] | None = None) -> dict[str, dict[str, dict[str, int]]]:
+def grades(corpus: list[dict] | None = None, declined: bool = False) -> dict[str, dict[str, dict[str, int]]]:
     """topic -> project -> judge -> grade, for the grades that still stand:
-    of a topic's current need, a project as it now shows, and a judge in JUDGES."""
+    of a topic's current need, a project as it now shows, and a judge in
+    JUDGES. A judge whose safety filter declined a project's batch has a
+    line with no grade, which is left out unless declined is set."""
     keys = {r["id"]: r["key"] for r in corpus or load(CORPUS)}
     needs = {t["id"]: t["need_key"] for t in topics()}
     out: dict = defaultdict(lambda: defaultdict(dict))
     for g in load(GRADES):
-        if needs.get(g["topic"]) == g["need"] and keys.get(g["project"]) == g["key"] and g["judge"] in JUDGES:
+        if needs.get(g["topic"]) == g["need"] and keys.get(g["project"]) == g["key"] and g["judge"] in JUDGES and (declined or g["grade"] is not None):
             out[g["topic"]][g["project"]][g["judge"]] = g["grade"]
     return out
 
@@ -406,7 +435,7 @@ def grade(args) -> int:
     pools = {t["id"]: {id for q in t["queries"].values() for ranked in rankings(index, q, POOL).values() for id in ranked} if not args.no_pool else set() for t in wanted}
 
     for name in args.judge or list(JUDGES):
-        have = grades(corpus)
+        have = grades(corpus, declined=True)
         reader = Reader(JUDGES[name], "eval-grade", GRADES, GRADE_BRIEF)
         work = []
         for t in wanted:
@@ -425,6 +454,9 @@ def grade(args) -> int:
             )
             if answer is None:
                 return False
+            if answer == REFUSED:
+                answer = {"grades": [{"n": n, "grade": None} for n in range(1, len(batch) + 1)]}
+                print(f"{name} declined a batch of {len(batch)} for {t['id']}; they keep the other judge's grade alone", flush=True)
             rows = [{"topic": t["id"], "need": t["need_key"], "project": batch[x["n"] - 1], "key": keys[batch[x["n"] - 1]], "judge": name, "grade": x["grade"]} for x in answer["grades"]]
             with lock, GRADES.open("a") as f:
                 f.write("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
