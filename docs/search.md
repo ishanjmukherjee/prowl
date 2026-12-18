@@ -14,6 +14,18 @@ So the cards only propose. Each key is judged once for the whole site, under `pr
 
 After new records are carded, `uv run python -m pipeline.acronyms` lists the keys to judge, and checks `data/eval/acronyms.jsonl`, queries that must gain an expansion or stay as typed. Until a key is judged it isn't expanded.
 
+## Where results end
+
+The dense side scores every project for every query, so search used to return every project with vectors whatever was typed. A query's results are now the projects at least 50% likely to be relevant to it, by a logistic of three things search already computes (`Index.relevance` in `backend/search.py`); the rest are offered as weaker matches.
+
+- A fixed number of results was the first idea and was dropped: "coral reefs" has a couple of dozen fair answers and "biology" over a thousand, and on judged queries each kind wanted a different number (about 200 for field names, 50 for narrow questions, 10 for a person's name).
+- A threshold on the dense score alone fails too: good answers to some queries score lower than wrong ones to others ("Philosophy of Lovecraftian Fiction" scores higher for "cosmology" than most relevant projects do for "event study"). How far a project falls below the query's best is what lets one threshold serve every query.
+- Word coverage is weighted by IDF, since plain coverage let "study" carry "event study" to hundreds of projects. A phrase-match feature and gradient boosting were tried and added nothing.
+- Fitted only on queries written for the purpose, the weights did worse on gibberish than on anything else, giving "asdkjh qwe" results, until queries with no good answers were judged too.
+- Fitted without the queries from the query log and scored on them, the cutoff beat the best fixed number of results on what was asked for (F1 0.37 against 0.34) and roughly tied it on fair results (0.38 against 0.37), with a median of 73 results against 100. Its weakness is method phrases the dense side reads word by word: "natural experiment" and "event study" keep hundreds of projects on nature, experiments, events or studies. Quoting the phrase fixes it today.
+- A cross-encoder reranker's score as a fourth input was tried in December 2026 and dropped. To decide where results end it must score every project a query might keep, hundreds for "event study", and Ettin rerankers took 5 to 12ms a pair for the 17m and 32m models and 60 to 430ms for the 150m and 1b on a 4-core CPU. They also read worse than the dense side: across the judged queries the dense score put a relevant project above an irrelevant one 96% of the time, the 17m and 32m models 81 to 86%, and adding their score cut the fit's held-out log loss by 1 to 2%. On "event study" no size read the phrase much better than chance (0.62 to 0.71 against the dense side's 0.17). What worked was saying what the phrase means in the text the query is embedded as: with "event study" followed by a sentence defining the method, the dense side's 0.17 became 0.93, the results fell from 291 to 136, and their estimated precision rose from 0.21 to 0.81; "natural experiment" went from 0.29 to 0.65 and from 549 results to 164.
+- `eval_cutoff fit` refits the weights after the index or cards change, and prints them for `RELEVANCE`. The judgments are Claude Sonnet's under `prompts/relevance.md`, run through the `claude` CLI on `fire-lightrail` rather than agy, so that every set is graded by the same judge; they are not in `data/provenance.jsonl`.
+
 ## Names
 
 - When a query names a person, their projects come first, and the name that matched is marked on each, so a visitor sees why a project they didn't search for by topic came first, and which of several people with that name it is.
@@ -30,7 +42,7 @@ Every project is filed under one to three of 37 disciplines, the main one first,
 - Of the departments the sources print for a filed project, 92% have their discipline among the project's and 86% as its main one. The rest are mostly work outside its department's field, which the brief says to file as the work.
 - A project whose records change after filing is pending, and has no discipline until read again: `uv run python -m pipeline.disciplines` exits 1 while any is, `--batches` writes them for readers and `--merge` adds the verdicts. The server refuses to start with any pending, so a deploy can't go out with unfiled projects.
 
-Choosing several disciplines keeps projects filed under any of them, those under all of them first. Visitors who chose two expected only the projects under both, but most pairs share few or none, so the rest still follow. No counts are shown, since a query ranks every project and how many match in a discipline says nothing about it.
+Choosing several disciplines keeps projects filed under any of them, those under all of them first. Visitors who chose two expected only the projects under both, but most pairs share few or none, so the rest still follow. No counts are shown.
 
 ## Source and year filters
 

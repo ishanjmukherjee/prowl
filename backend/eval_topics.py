@@ -88,7 +88,7 @@ def items(without: str | None) -> None:
 
     scores, misses, displaced = defaultdict(list), [], []
     for row in rows:
-        ranked = index.search(row["query"], n=DEPTH)[0]
+        ranked = index.search(row["query"], n=DEPTH, everything=True)[0]
         targets = {project_of[x] for x in row["relevant"]}
         first = next((i for i, p in enumerate(ranked, 1) if p["id"] in targets), None)
         source = TAGS[source_of[row["relevant"][0]]]
@@ -125,7 +125,7 @@ def broad() -> None:
     taken: dict[str, Counter] = defaultdict(Counter)
     print(f"{'query':24} {'group':8} " + " ".join(f"{f:>8}" for f in FILTERS))
     for row in rows:
-        counts = Counter(f for p in index.search(row["query"], n=TOP)[0] for f in sources(p))
+        counts = Counter(f for p in index.search(row["query"], n=TOP, everything=True)[0] for f in sources(p))
         taken[row["group"]] += counts
         taken[row["group"]]["queries"] += 1
         print(f"{row['query']:24} {row['group']:8} " + " ".join(f"{counts[f]:8}" for f in FILTERS))

@@ -75,10 +75,22 @@ stand ahead of History.
 
 A search also says which disciplines are empty: those none of its results
 are filed under, again before any discipline is chosen, so that choosing one
-alone would leave nothing. It gives no counts beyond that. A query ranks
-every project that has vectors, so the number of its results in a discipline
-is how much of the index the discipline holds within the other filters, and
-says little about the query.
+alone would leave nothing. It gives no counts beyond that.
+
+Search ranks every project that has vectors for any query, so where the
+results end is decided apart from the ranking: a query's results are the
+projects whose chance of being relevant to it is at least CUTOFF, in the
+ranking's order (see Index.relevance). A fixed number of results cannot fit
+both "coral reefs", which about two dozen projects answer, and "biology",
+which over a thousand do; a threshold on the dense score alone cannot
+either, as the scores of good answers run lower for some queries than those
+of wrong ones for others. The chance is a logistic of the project's dense
+score, how far that falls below the best project's for the query, and the
+IDF-weighted share of the query's words it holds, with weights fitted to
+judged results by eval_cutoff. A pinned project is always a result, and a
+quoted phrase is a cutoff of its own, so a search with one keeps every
+project that shows it. The projects left out are the weaker matches, which
+the search counts, and gives after the results when asked for them.
 
 A project's similar projects are those whose document or summary vectors are
 nearest any of its own; one without vectors uses a search for its title, or
@@ -90,7 +102,7 @@ a result carries that no source prints is the disciplines the project is
 filed under, which the frontend sets apart from the source tags. Index rows are
 keyed by the record whose card they come from (see pipeline.projects.rows).
 
-Usage: uv run python -m search QUERY [--source surg|expo|theses|nurj|leopold ...] [--years FROM TO] [--discipline ID ...] [-n 10]
+Usage: uv run python -m search QUERY [--source surg|expo|theses|nurj|leopold ...] [--years FROM TO] [--discipline ID ...] [-n 10] [--everything] [--newest]
 """
 
 import argparse
@@ -120,6 +132,13 @@ from pipeline.scrape_surg import DATA_DIR, fold
 W_DOC = 1.0
 W_QUERY = 0.6  # query-query cosines run well above query-doc ones
 RRF_K = 60
+# The chance a project is relevant to a query (see Index.relevance) is the
+# logistic of a weighted sum: of its dense score, of how far that falls
+# below the best project's, and of the share of the query's words it holds,
+# each word weighted by its IDF. eval_cutoff fits the weights to judged
+# results and prints them for here.
+RELEVANCE = {"dense": 13.46, "gap": 9.18, "words": 2.14, "bias": -2.94}
+CUTOFF = 0.5  # a query's results are the projects at least this likely relevant
 # Low term-frequency saturation: containing a query word counts for more than
 # repeating it, which the cards' generated queries and concepts do a lot.
 BM25_K1 = 0.5
@@ -452,6 +471,30 @@ class Index:
         """The query with the expansions of its acronyms appended, for the dense side."""
         return acronyms.expand(query, self.acronyms)
 
+    def coverage(self, tokens: list[str]) -> np.ndarray:
+        """Per project, the share of the query's distinct BM25 tokens it
+        holds, each weighted by its IDF, so that holding "study" counts for
+        little and holding "event" for more; zero when there are none."""
+        tokens = list(dict.fromkeys(tokens))
+        if not tokens:
+            return np.zeros(len(self.projects))
+        held = np.array([self.bm25.get_scores([t]) > 0 for t in tokens])
+        df = held.sum(axis=1)
+        idf = np.log(1 + (len(self.projects) - df + 0.5) / (df + 0.5))
+        return idf @ held / idf.sum()
+
+    def relevance(self, dense: np.ndarray, words: np.ndarray) -> np.ndarray:
+        """Per project, the chance it is relevant to a query, from its dense
+        scores over every project (not only those the filters keep, so that a
+        filter does not change which are relevant) and its coverage of the
+        query's words (see RELEVANCE and eval_cutoff). A project without
+        vectors is relevant when it holds every word of the query."""
+        scored = np.isfinite(dense)
+        top = dense[scored].max()
+        dense = np.where(scored, dense, top)
+        x = RELEVANCE["dense"] * dense - RELEVANCE["gap"] * (top - dense) + RELEVANCE["words"] * words + RELEVANCE["bias"]
+        return np.where(scored, 1 / (1 + np.exp(-x)), (words >= 1 - 1e-9).astype(float))
+
     def dense_scores(self, query: str) -> np.ndarray:
         """Per-project dense score; -inf for projects without vectors."""
         sims = self.vecs @ self.embed(query)
@@ -471,7 +514,7 @@ class Index:
         i = self.position[p["id"]]
         if not self.has_vectors[i]:
             query = p["title"] or next((e["abstract"] for e in p["entries"] if e["abstract"]), None)
-            return [x for x in self.search(query, n=n + 1)[0] if x is not p][:n] if query else []
+            return [x for x in self.search(query, n=n + 1, everything=True)[0] if x is not p][:n] if query else []
         sims = (self.doc_vecs @ self.doc_vecs[self.doc_project == i].T).max(axis=1)
         best = np.full(len(self.projects), -np.inf)
         np.maximum.at(best, self.doc_project, sims)
@@ -502,11 +545,23 @@ class Index:
         n: int = 20,
         offset: int = 0,
         chosen: tuple[tuple[str, ...], ...] = (),
-    ) -> tuple[list[dict], int, list[str], list[str], dict | None]:
+        everything: bool = False,
+        with_weaker: bool = False,
+        newest_first: bool = False,
+    ) -> tuple[list[dict], int, list[str], list[str], dict | None, int]:
         """The n projects after the first offset matching the filters, ranked
         for the query, or in browse order when it is empty; how many match in
-        all; the disciplines to offer; the empty ones; and the parts
-        the results are in (see the module docstring and parts). sources is the source filters to keep, any of them; empty
+        all; the disciplines to offer; the empty ones; the parts
+        the results are in (see the module docstring and parts); and how many
+        more projects the filters keep that the query ranks but are left out
+        as unlikely to be relevant (see Index.relevance). With with_weaker
+        those follow the results, each in its own ranked order, and the
+        count of all is of both; with everything none are left out, and the
+        query's whole ranking is given. With newest_first a query's results,
+        and its weaker matches after them, are each put newest first, by the
+        latest year of a record the filters keep, and in ranked order within
+        a year; the disciplines offered are still those of the best ranked.
+        Browsing is newest first already. sources is the source filters to keep, any of them; empty
         keeps every source. The sources and years keep a project with a record
         that meets both: a grant from one year and a paper from another is not
         a grant from the paper's year. chosen is the choices of
@@ -514,20 +569,24 @@ class Index:
         projects that meet any; empty keeps every project."""
         choices = tuple(tuple(disciplines.IDS.index(d) for d in choice) for choice in chosen)
 
-        def page(ranked: list[int], offered: list[str], browsing: bool = False) -> tuple[list[dict], int, list[str], list[str], dict | None]:
+        def page(ranked: list[int], offered: list[str], browsing: bool = False, weaker: list[int] = ()) -> tuple[list[dict], int, list[str], list[str], dict | None, int]:
             empty = self.empty(ranked)
+            if newest_first and not browsing:
+                ranked, weaker = newest(ranked), newest(list(weaker))
             ranked, held = parts(self.filed, choices, ranked, browsing)
-            return [self.projects[i] for i in ranked[offset : offset + n]], len(ranked), offered, empty, held
+            weaker = parts(self.filed, choices, list(weaker), browsing)[0]
+            shown = ranked + weaker if with_weaker else ranked
+            return [self.projects[i] for i in shown[offset : offset + n]], len(shown), offered, empty, held, len(weaker)
 
         kept = {s for f in sources for s in FILTERS[f]}
-        keep = np.array([
-            any(
-                (not sources or r["source"] in kept)
-                and (year_range is None or year_range[0] <= r["year"] <= year_range[1])
-                for r in p["records"]
-            )
-            for p in self.projects
-        ])
+
+        def held(r: dict) -> bool:
+            return (not sources or r["source"] in kept) and (year_range is None or year_range[0] <= r["year"] <= year_range[1])
+
+        def newest(ids: list[int]) -> list[int]:
+            return sorted(ids, key=lambda i: -max(r["year"] for r in self.projects[i]["records"] if held(r)))
+
+        keep = np.array([any(held(r) for r in p["records"]) for p in self.projects])
         quoted = phrases(query)
         if quoted:
             keep &= np.array([all(any(q.search(t) for t in texts) for q in quoted) for texts in self.shown])
@@ -539,7 +598,8 @@ class Index:
         # leave nothing to score ("a", "the"); the dense side still ranks.
         tokens = tokenize([query])[0]
         bm25 = np.where(keep, self.bm25.get_scores(tokens), 0.0) if tokens else np.zeros(len(self.projects))
-        dense = np.where(keep, self.dense_scores(self.expand(query)), -np.inf)
+        scores = self.dense_scores(self.expand(query))
+        dense = np.where(keep, scores, -np.inf)
         fused = rrf(bm25, 0.0) + rrf(dense, -np.inf)
         # Projects without vectors stand in their BM25 rank for the dense one,
         # so a BM25-only match is not outranked for lack of vectors.
@@ -557,7 +617,15 @@ class Index:
         if quoted:
             taken |= set(ranked)
             ranked += [i for i in self.browse_orders[frozenset()] if keep[i] and i not in taken]
-        return page(ranked, self.offered(ranked[:FACET_N]))
+        if quoted or everything:
+            return page(ranked, self.offered(ranked[:FACET_N]))
+        # Only the projects likely to be relevant are results, the pinned
+        # always among them; the rest are weaker matches.
+        relevant = self.relevance(scores, self.coverage(tokens)) >= CUTOFF
+        relevant[pinned] = True
+        weaker = [i for i in ranked if not relevant[i]]
+        ranked = [i for i in ranked if relevant[i]]
+        return page(ranked, self.offered((ranked or (weaker if with_weaker else []))[:FACET_N]), weaker=weaker)
 
     def named(self, query: str) -> dict[str, list[str]]:
         """For each project search puts first because the query names someone
@@ -590,13 +658,15 @@ def main() -> None:
     parser.add_argument("--years", nargs=2, type=int, metavar=("FROM", "TO"))
     parser.add_argument("--discipline", nargs="+", choices=disciplines.IDS, default=[], metavar="ID")
     parser.add_argument("-n", type=int, default=10)
+    parser.add_argument("--newest", action="store_true", help="put the results newest first")
+    parser.add_argument("--everything", action="store_true", help="rank every project the query matches, the weaker matches among the rest")
     args = parser.parse_args()
 
-    results, total, offered, _, _ = Index().search(args.query, tuple(args.source), tuple(args.years) if args.years else None, args.n, chosen=tuple((d,) for d in args.discipline))
+    results, total, offered, _, _, weaker = Index().search(args.query, tuple(args.source), tuple(args.years) if args.years else None, args.n, chosen=tuple((d,) for d in args.discipline), everything=args.everything, newest_first=args.newest)
     for rank, p in enumerate(results, 1):
         tags = [f"{TAGS[r['source']]} {r['year']}" for r in p["records"]]
         print(f"{rank:2}. {p['title'] or '(untitled)'}  [{', '.join(tags)}]")
-    print(f"{total} in all; disciplines offered: {', '.join(offered)}")
+    print(f"{total} in all, {weaker} weaker matches left out; disciplines offered: {', '.join(offered)}")
 
 
 if __name__ == "__main__":

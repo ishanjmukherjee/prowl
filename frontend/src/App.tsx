@@ -176,8 +176,18 @@ const PRESS_MS = 250
 
 // The search in the page's URL. A value the controls can't show, as from an
 // old or hand-edited link, is dropped rather than sent on to the backend.
-// A search: its query, filters and page of results.
-type Query = { q: string; sources: Source[]; from: string; to: string; disciplines: string[]; page: number }
+// A search: its query, filters and page of results, and whether it asks for
+// the weaker matches too, the projects the query ranks that are unlikely to be
+// relevant (see search.Index.relevance in the backend).
+type Query = { q: string; sources: Source[]; from: string; to: string; disciplines: string[]; page: number; all: boolean; sort: Sort }
+
+// The orders a query's results come in: best match first, the default, or
+// newest first.
+type Sort = 'relevance' | 'recent'
+const SORTS: [Sort, string][] = [
+  ['relevance', 'Best match'],
+  ['recent', 'Newest'],
+]
 
 function readUrl(): Query {
   const p = new URLSearchParams(window.location.search)
@@ -198,14 +208,18 @@ function readUrl(): Query {
     ],
     // A page so large its offset loses precision would be sent in exponent form.
     page: page >= 1 && Number.isSafeInteger(page * PAGE) ? page : 1,
+    all: p.get('all') === '1',
+    sort: p.get('sort') === 'recent' ? 'recent' : 'relevance',
   }
 }
 
 // The page's URL for a search at page n; page 1 is left out. A wholly chosen
 // area is named once, as area, in place of each of its disciplines.
-function searchUrl({ q, sources, from, to, disciplines }: Query, n: number) {
+function searchUrl({ q, sources, from, to, disciplines, all, sort }: Query, n: number) {
   const params = new URLSearchParams()
   if (q.trim()) params.set('q', q.trim())
+  if (all && q.trim()) params.set('all', '1')
+  if (sort === 'recent' && q.trim()) params.set('sort', 'recent')
   for (const s of sources) params.append('source', s)
   if (from) params.set('from', from)
   if (to) params.set('to', to)
@@ -308,9 +322,11 @@ function visitHeaders(): Record<string, string> {
 
 // Why a search was sent: the page opened on it (as from a link), the query
 // was typed, a name on a result was clicked, a name was completed in the
-// search box, a filter was changed, a page of results was chosen, or the
-// visitor went back or forward to it.
-type Cause = 'load' | 'type' | 'name' | 'complete' | 'filter' | 'page' | 'back'
+// search box, the example query it showed was taken, a filter was changed, a
+// page of results was chosen, the weaker matches were shown or left out, the
+// results were put in another order, or the visitor went back or forward to
+// it.
+type Cause = 'load' | 'type' | 'name' | 'complete' | 'example' | 'filter' | 'page' | 'back' | 'weaker' | 'sort'
 // The cause of the search the search page opens on: typing on a project page,
 // or clicking a name there, switches to it with what was typed or clicked.
 let arrival: Cause = 'load'
@@ -486,6 +502,11 @@ function Marked({ text }: { text: string }) {
   }
   parts.push(text.slice(last))
   return parts
+}
+
+// A count and its noun, "1 result" or "1,204 results".
+function counted(n: number, one: string, many = `${one}s`) {
+  return `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
 }
 
 function list(names: string[]) {
@@ -1235,7 +1256,7 @@ function ProjectPage({ number, onSearch }: { number: string; onSearch: (q: strin
     <div className="page">
       <Header />
       <div className="controls">
-        <SearchBox value="" onChange={(q) => onSearch(q)} once />
+        <SearchBox value="" onChange={(q, filled) => onSearch(q, filled)} once />
       </div>
       <main>
         {error && <p className="notice error">{error}</p>}
@@ -1257,7 +1278,7 @@ function ProjectPage({ number, onSearch }: { number: string; onSearch: (q: strin
 
 function Search() {
   const [query, setQuery] = useState(readUrl)
-  const { q, sources, from, to, disciplines, page } = query
+  const { q, sources, from, to, disciplines, page, all, sort } = query
   const [results, setResults] = useState<Project[] | null>(null)
   // The disciplines the shown results' search offers, those none of its
   // results are in, and whether it had no query.
@@ -1275,7 +1296,11 @@ function Search() {
   // The search the shown results answer: its number, and how many results
   // rank above the first shown.
   const [listed, setListed] = useState({ seq: 0, offset: 0 })
+  // How many projects the search matches, and how many more it ranks as
+  // weaker matches, and whether those follow the matches on the pages.
   const [total, setTotal] = useState(0)
+  const [weaker, setWeaker] = useState(0)
+  const [after, setAfter] = useState(false)
   const [filed, setFiled] = useState<Filed | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -1290,17 +1315,37 @@ function Search() {
   // Why the next search is sent, for the query log.
   const cause = useRef<Cause>(arrival)
 
-  // A changed query or filter starts again from the first page.
+  // A changed query or filter starts again from the first page. A changed
+  // query leaves out the weaker matches again.
   function change(edit: Partial<Omit<Query, 'page'>>) {
     cause.current = 'q' in edit ? 'type' : 'filter'
-    setQuery((s) => ({ ...s, ...edit, page: 1 }))
+    setQuery((s) => ({ ...s, ...('q' in edit && { all: false }), ...edit, page: 1 }))
   }
 
-  // A completed name is searched at once, as it was not typed.
-  function complete(q: string) {
+  // A completed name or a taken example is searched at once, as it was not
+  // typed.
+  function complete(q: string, how: Filled) {
     instant.current = true
-    cause.current = 'complete'
-    setQuery((s) => ({ ...s, q, page: 1 }))
+    cause.current = how
+    setQuery((s) => ({ ...s, q, page: 1, all: false }))
+  }
+
+  // Shows the weaker matches too, or leaves them out again, on the page the
+  // visitor is on, as its own history entry.
+  function showWeaker(all: boolean) {
+    const next = { ...query, all }
+    window.history.pushState(null, '', searchUrl(next, page))
+    instant.current = true
+    cause.current = 'weaker'
+    setQuery(next)
+  }
+
+  // Puts the results in another order, from the first page. The order lasts
+  // over new queries, as the filters do.
+  function sortBy(next: Sort) {
+    instant.current = true
+    cause.current = 'sort'
+    setQuery((s) => ({ ...s, sort: next, page: 1 }))
   }
 
   function setPage(n: number) {
@@ -1319,7 +1364,7 @@ function Search() {
   // A name clicked on a result is searched for as if typed, the filters
   // kept, as its own history entry so that Back returns to the search before.
   function searchName(name: string) {
-    const next = { ...query, q: name, page: 1 }
+    const next = { ...query, q: name, page: 1, all: false }
     window.history.pushState(null, '', searchUrl(next, 1))
     instant.current = true
     cause.current = 'name'
@@ -1343,7 +1388,7 @@ function Search() {
   }, [])
 
   useEffect(() => {
-    const url = searchUrl({ q, sources, from, to, disciplines, page }, page)
+    const url = searchUrl({ q, sources, from, to, disciplines, page, all, sort }, page)
     window.history.replaceState(null, '', url)
     const params = new URLSearchParams(url.startsWith('?') ? url : '')
     // The URL keeps the whole query; the search uses only its start.
@@ -1380,7 +1425,9 @@ function Search() {
           setResults(data.results)
           setOffered({ ids: data.disciplines, empty: data.empty, browsing: !used })
           setQuotes(quotePattern(used))
-          setTotal(data.total)
+          setTotal(all ? data.total - (data.weaker ?? 0) : data.total)
+          setWeaker(data.weaker ?? 0)
+          setAfter(all && (data.weaker ?? 0) > 0)
           setFiled(data.filed ?? null)
           setError('')
         } catch (e) {
@@ -1396,13 +1443,22 @@ function Search() {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [q, sources, from, to, disciplines, page])
+  }, [q, sources, from, to, disciplines, page, all, sort])
 
   // The heading over the result at i on this page, if it is the first of its
-  // part or of the page.
+  // part or of the page. The weaker matches are a part of their own, after
+  // those of the disciplines chosen.
   function part(i: number) {
-    if (!filed) return null
     const at = listed.offset + i
+    if (after && at >= total) {
+      if (i > 0 && at !== total) return null
+      return (
+        <h2 key="part weaker" className="tier">
+          Weaker matches <span>{weaker.toLocaleString('en-US')}</span>
+        </h2>
+      )
+    }
+    if (!filed) return null
     if (i > 0 && at !== filed.all) return null
     const every = at < filed.all
     const name = filed.of === 2 ? (every ? 'both' : 'either') : every ? `all ${filed.of}` : 'any'
@@ -1416,7 +1472,7 @@ function Search() {
   // The feedback question, once it is put, and how many results come before it.
   const [asking, changeAsking] = useAsk(results !== null && total > 0 && q.trim() !== '', listed.seq)
   const askAt = asking && asking.state !== 'closed' && results ? Math.min(asking.slot, results.length) : -1
-  const pages = Math.ceil(total / PAGE)
+  const pages = Math.ceil((total + (after ? weaker : 0)) / PAGE)
   const length = q.trim().length
   const toggled = (id: string) => (disciplines.includes(id) ? disciplines.filter((d) => d !== id) : [...disciplines, id])
   // The sources with one chosen or dropped, in the order of their chips.
@@ -1444,7 +1500,7 @@ function Search() {
       <div className="controls">
         <SearchBox
           value={q}
-          onChange={(value, completed) => (completed ? complete(value) : change({ q: value }))}
+          onChange={(value, filled) => (filled ? complete(value, filled) : change({ q: value }))}
           loading={loading}
           autoFocus
         />
@@ -1489,10 +1545,41 @@ function Search() {
           </p>
         )}
         {error && <p className="notice error">{error}</p>}
-        {results !== null && total === 0 && !error && (
+        {results !== null && !error && (total > 0 || after) && (
+          <div className="tally">
+            <p className="notice">
+              {after ? (
+                <>
+                  {total > 0 && `${counted(total, offered.browsing ? 'project' : 'result')} and `}
+                  {counted(weaker, 'weaker match', 'weaker matches')}.{' '}
+                  <button onClick={() => showWeaker(false)}>Leave them out</button>
+                </>
+              ) : (
+                counted(total, offered.browsing ? 'project' : 'result')
+              )}
+            </p>
+            {!offered.browsing && (
+              <div className="sort" role="group" aria-label="Order of results">
+                {SORTS.map(([value, label]) => (
+                  <button key={value} aria-pressed={sort === value} onClick={() => sort !== value && sortBy(value)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        {results !== null && total === 0 && weaker === 0 && !error && (
           <p className="notice">
             No projects match. Try different words or widen the filters, or{' '}
             <button onClick={() => feedbackForm.open('no')}>tell us what you were looking for</button>.
+          </p>
+        )}
+        {results !== null && total === 0 && weaker > 0 && !after && !error && (
+          <p className="notice">
+            No projects match well. Try different words or widen the filters,{' '}
+            <button onClick={() => showWeaker(true)}>show the {weaker.toLocaleString('en-US')} weaker matches</button>,
+            or <button onClick={() => feedbackForm.open('no')}>tell us what you were looking for</button>.
           </p>
         )}
         {results !== null && filed && filed.all === 0 && filed.any > 0 && listed.offset === 0 && (
@@ -1510,6 +1597,12 @@ function Search() {
             </NameSearch.Provider>
           </Filter.Provider>
         </Quotes.Provider>
+        {results !== null && total > 0 && page >= pages && weaker > 0 && !after && !error && (
+          <p className="notice">
+            That is every project likely to match.{' '}
+            <button onClick={() => showWeaker(true)}>Show {weaker.toLocaleString('en-US')} weaker matches</button>
+          </p>
+        )}
         {pages > 1 && <Pager page={page} pages={pages} href={(n) => searchUrl(query, n)} onGo={goTo} />}
       </main>
       <Footer />
@@ -1517,8 +1610,6 @@ function Search() {
   )
 }
 
-// The search box, with the rotating example queries while it is empty. With
-// once, they stop after one pass, as usePrompt's once does.
 // The names the search box completes, as people.People.completions lists
 // them, likeliest first: each with its words as typed for matching, how many
 // letters of its first word alone must be typed before it is completed (null
@@ -1606,6 +1697,14 @@ function completion(value: string, names: Names): { rest: string; name: string }
   return null
 }
 
+// How the search box filled in a query rather than it being typed: a name
+// completed, or the example query it showed taken.
+type Filled = 'complete' | 'example'
+
+// The search box, with the rotating example queries while it is empty. With
+// once, they stop after one pass, as usePrompt's once does. Tab or the right
+// arrow in the empty box takes the example on show and searches it, as they
+// complete a name; the resting prompt is no query and is not taken.
 function SearchBox({
   value,
   onChange,
@@ -1614,7 +1713,7 @@ function SearchBox({
   once = false,
 }: {
   value: string
-  onChange: (value: string, completed?: boolean) => void
+  onChange: (value: string, filled?: Filled) => void
   loading?: boolean
   autoFocus?: boolean
   once?: boolean
@@ -1648,9 +1747,9 @@ function SearchBox({
 
   const ghost =
     names && focused && atEnd && !composing && !overflow && value !== dismissed ? completion(value, names) : null
-  const accept = () => {
-    if (!ghost) return
-    onChange(value + ghost.rest, true)
+  const example = !value && ROTATION[prompt] !== REST ? ROTATION[prompt] : null
+  const fill = (text: string, how: Filled) => {
+    onChange(text, how)
     requestAnimationFrame(() => {
       const el = input.current
       if (!el) return
@@ -1680,11 +1779,13 @@ function SearchBox({
           onCompositionStart={() => setComposing(true)}
           onCompositionEnd={() => setComposing(false)}
           onKeyDown={(e) => {
-            if (!ghost || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+            if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || composing) return
             if (e.key === 'Tab' || e.key === 'ArrowRight') {
+              if (!ghost && !example) return
               e.preventDefault()
-              accept()
-            } else if (e.key === 'Escape') {
+              if (ghost) fill(value + ghost.rest, 'complete')
+              else fill(example!, 'example')
+            } else if (ghost && e.key === 'Escape') {
               e.preventDefault()
               setDismissed(value)
             }
@@ -1702,7 +1803,7 @@ function SearchBox({
               className="rest"
               onPointerDown={(e) => {
                 e.preventDefault()
-                accept()
+                fill(value + ghost.rest, 'complete')
               }}
             >
               {ghost.rest}

@@ -220,7 +220,8 @@ def sync(texts: dict[str, dict]) -> list[dict]:
 
 def rankings(index, query: str, n: int) -> dict[str, list[str]]:
     """The top n project ids for a query under each ranking: the site's own
-    ("hybrid") and its two halves alone."""
+    ("hybrid") and its two halves alone. The site's is its whole ranking,
+    weaker matches where they rank and not after where its results end."""
     from search import tokenize
 
     ids = [p["id"] for p in index.projects]
@@ -228,7 +229,7 @@ def rankings(index, query: str, n: int) -> dict[str, list[str]]:
     bm25 = index.bm25.get_scores(tokens) if tokens else np.zeros(len(ids))
     dense = index.dense_scores(index.expand(query))
     return {
-        "hybrid": [p["id"] for p in index.search(query, n=n)[0]],
+        "hybrid": [p["id"] for p in index.search(query, n=n, everything=True)[0]],
         "bm25": [ids[i] for i in np.argsort(-bm25, kind="stable")[:n] if bm25[i] > 0],
         "dense": [ids[i] for i in np.argsort(-dense, kind="stable")[:n] if dense[i] > -np.inf],
     }
