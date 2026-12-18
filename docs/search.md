@@ -14,6 +14,17 @@ So the cards only propose. Each key is judged once for the whole site, under `pr
 
 After new records are carded, `uv run python -m pipeline.acronyms` lists the keys to judge, and checks `data/eval/acronyms.jsonl`, queries that must gain an expansion or stay as typed. Until a key is judged it isn't expanded.
 
+## Where results end
+
+The dense side scores every project for every query, so search used to return every project with vectors whatever was typed. A query's results are now the projects at least 50% likely to be relevant to it, by a logistic of three things search already computes (`Index.relevance` in `backend/search.py`); the rest are offered as weaker matches.
+
+- A fixed number of results was the first idea and was dropped: "coral reefs" has a couple of dozen fair answers and "biology" over a thousand, and on judged queries each kind wanted a different number (about 200 for field names, 50 for narrow questions, 10 for a person's name).
+- A threshold on the dense score alone fails too: good answers to some queries score lower than wrong ones to others ("Philosophy of Lovecraftian Fiction" scores higher for "cosmology" than most relevant projects do for "event study"). How far a project falls below the query's best is what lets one threshold serve every query.
+- Word coverage is weighted by IDF, since plain coverage let "study" carry "event study" to hundreds of projects. A phrase-match feature and gradient boosting were tried and added nothing.
+- Fitted only on queries written for the purpose, the weights did worse on gibberish than on anything else, giving "asdkjh qwe" results, until queries with no good answers were judged too.
+- Fitted without the queries from the query log and scored on them, the cutoff beat the best fixed number of results on what was asked for (F1 0.37 against 0.34) and roughly tied it on fair results (0.38 against 0.37), with a median of 73 results against 100. Its weakness is method phrases the dense side reads word by word: "natural experiment" and "event study" keep hundreds of projects on nature, experiments, events or studies. Quoting the phrase, or a reranker that reads query and project together, is the fix.
+- `eval_cutoff fit` refits the weights after the index or cards change, and prints them for `RELEVANCE`. The judgments are Claude Sonnet's under `prompts/relevance.md`, run through the `claude` CLI on `fire-lightrail` rather than agy, so that every set is graded by the same judge; they are not in `data/provenance.jsonl`.
+
 ## Names
 
 - When a query names a person, their projects come first, and the name that matched is marked on each, so a visitor sees why a project they didn't search for by topic came first, and which of several people with that name it is.

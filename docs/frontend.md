@@ -14,7 +14,7 @@ Results update as a visitor types, so whatever is on screen must stay put: the d
 
 ## Weaker matches
 
-- [x] A query's results stop where its relevant projects do (see "Where results end" in `docs/search.md`). After the last, "That is every project likely to match. Show N weaker matches" shows the query's whole ranking on the same page, as its own history entry, with "Leave them out" under each page of it. When nothing matches well, "No projects match well" offers the weaker matches beside the usual advice. The choice is `all=1` in the page's URL, and a new query starts without it.
+A query's results stop where its relevant projects do (`docs/search.md`), so a visitor who wants more must be able to get them: the weaker matches are offered after the last result, and in place of "No projects match" when nothing matches well. Showing them keeps the visitor on the page they were on rather than starting again, and a new query leaves them out again.
 
 ## Links on results
 

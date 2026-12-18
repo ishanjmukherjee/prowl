@@ -137,7 +137,7 @@ RRF_K = 60
 # below the best project's, and of the share of the query's words it holds,
 # each word weighted by its IDF. eval_cutoff fits the weights to judged
 # results and prints them for here.
-RELEVANCE = {"dense": 14.10, "gap": 9.27, "words": 2.48, "bias": -3.15}
+RELEVANCE = {"dense": 13.46, "gap": 9.18, "words": 2.14, "bias": -2.94}
 CUTOFF = 0.5  # a query's results are the projects at least this likely relevant
 # Low term-frequency saturation: containing a query word counts for more than
 # repeating it, which the cards' generated queries and concepts do a lot.

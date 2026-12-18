@@ -13,13 +13,17 @@ judge them, and fits those weights to the judgments.
 data/eval/relevance.jsonl holds the judgments, one row per (query, project):
 {query, set, id, rank, weight, grade, second}.
 
-- The queries are the 36 of data/eval/broad.jsonl ("broad"), the 47 of
-  data/eval/known_items.jsonl ("known") and the 62 of
-  data/eval/relevance_queries.jsonl: "topic", 38 of one to four words, from
-  fields to methods; "name", four advisors; and "stray", 20 that the index
-  has little or nothing on (gibberish, "the", "best pizza in chicago"), without which
-  the weights learned that the top of every ranking is relevant and gave
-  gibberish results. None comes from the query log.
+- The queries are those of data/eval/broad.jsonl ("broad") and
+  data/eval/known_items.jsonl ("known"), and of
+  data/eval/relevance_queries.jsonl: "topic", one to four words, from
+  fields to methods; "name", four advisors; "stray", queries the index has
+  little or nothing on (gibberish, "the", "best pizza in chicago"), without
+  which the weights learned that the top of every ranking is relevant and
+  gave gibberish results; and "logged", searches visitors settled on in the
+  query log from 2026-11-13, where the log then began, to 2026-12-18. Those were read before
+  they went in: names of people, which pin rather than rank, half-typed
+  words ("glioblas") and anything that might be a name ("Puma") were left
+  out, and typos ("trasnformers") kept.
 - Each query's ranking (search with everything) was sampled in strata: every
   one of its first 30 projects, then one in 4 to rank 100, one in 12 to 300,
   one in 40 to 1,000 and one in 400 after, from a random start. weight is
@@ -32,11 +36,18 @@ data/eval/relevance.jsonl holds the judgments, one row per (query, project):
   the first 700 characters of an abstract): 2 for what the query asks for,
   1 for a fair result, 0 for a wrong one. The results of one query were
   judged in batches of about 25, shuffled so that rank does not show.
-  second is Codex's grade, for one batch in five (2,845 rows), to measure
-  how far two judges agree: they give the same grade to 84%, agree whether
-  a result is relevant at all (grade 1 or 2) on 88% (Cohen's kappa 0.74),
-  and on whether it is a 2 on 95% (kappa 0.83). No cutoff can agree with a
-  judge much better than another judge does.
+  second is Codex's grade, for one batch in five, to measure how far two
+  judges agree: when first measured (4,030 rows) they gave the same grade to
+  83%, agreed whether a result is relevant at all (grade 1 or 2) on 88%
+  (Cohen's kappa 0.73), and on whether it is a 2 on 95% (kappa 0.81). No
+  cutoff can agree with a judge much better than another judge does.
+- The judge calls many far-down results fair for a vague query ("region",
+  "academics", "future"), and one such result at rank 3,000 stands for 400,
+  so recall of grade 1 or 2 is low for any cutoff on those queries and
+  says little. --grade 2 scores against what was asked alone.
+- Judgments are of the index when the query was sampled; projects added
+  since have none, so a query's relevant projects are estimated over the
+  projects it had then.
 
 fit reads the judgments, recomputes the features from the index as it is,
 and fits the weights by logistic regression, weighting each judged project
@@ -44,15 +55,17 @@ by its weight and each query equally, with "relevant" as grade 1 or 2. It
 reports, over five folds of queries (the weights fitted without the queries
 scored), each query's precision and recall of relevant projects (estimated
 with the weights) and how many projects the cutoff keeps, averaged by set,
-beside fixed numbers of results. Search keeps a pinned project (see
-people.People.pins) whatever its chance, as fit does.
+beside fixed numbers of results. --hold SET instead scores one set with
+weights fitted on the others: with "logged", how weights fitted on queries
+written for the purpose do on what visitors type. Search keeps a pinned
+project (see people.People.pins) whatever its chance, as fit does.
 
 Usage:
   uv run python -m eval_cutoff sample DIR    rank and sample each query not yet judged, writing what to judge to DIR
   uv run python -m eval_cutoff judge DIR [--cli claude|codex] [--every K]
                                              judge DIR's batches with that CLI (where it is signed in); resumable
   uv run python -m eval_cutoff merge DIR     add DIR's judgments to data/eval/relevance.jsonl
-  uv run python -m eval_cutoff fit [--queries]
+  uv run python -m eval_cutoff fit [--queries] [--hold SET] [--grade 1|2]
 """
 
 import argparse
@@ -209,7 +222,7 @@ def logistic(X: np.ndarray, y: np.ndarray, w: np.ndarray, ridge: float = 1e-3) -
     return np.r_[coef, beta[-1] - coef @ mu]
 
 
-def fit(per_query: bool) -> None:
+def fit(per_query: bool, hold: str | None, grade: int) -> None:
     import search
     from search import Index, tokenize
 
@@ -266,16 +279,24 @@ def fit(per_query: bool) -> None:
     rng = random.Random(0)
     rng.shuffle(names)
     held_out = {}
-    for k in range(FOLDS):
-        test = names[k::FOLDS]
+    if hold:
+        # Every query of the held set scored with weights fitted on the other sets alone.
+        test = [q for q in names if by_query[q]["set"] == hold]
         beta = weights([q for q in names if q not in test])
-        held_out |= {q: chance(q, beta) for q in test}
+        held_out = {q: chance(q, beta) for q in test}
+    else:
+        for k in range(FOLDS):
+            test = names[k::FOLDS]
+            beta = weights([q for q in names if q not in test])
+            held_out |= {q: chance(q, beta) for q in test}
+
+    reported = {q: v for q, v in by_query.items() if q in held_out}
 
     def scored(kept_of) -> dict[str, tuple[float, float, int]]:
         out = {}
-        for query, q in by_query.items():
+        for query, q in reported.items():
             kept = kept_of(query) | pinned[query]
-            labels = [(kept[i], wt, g >= 1) for i, (wt, g) in q["labels"].items()]
+            labels = [(kept[i], wt, g >= grade) for i, (wt, g) in q["labels"].items()]
             relevant = sum(wt for _, wt, rel in labels if rel)
             hit = sum(wt for k, wt, rel in labels if k and rel)
             shown = sum(wt for k, wt, _ in labels if k)
@@ -288,13 +309,13 @@ def fit(per_query: bool) -> None:
     current = np.array([search.RELEVANCE[k] for k in ("dense", "gap", "words", "bias")])
     rules["search.RELEVANCE"] = scored(lambda query: chance(query, current) >= search.CUTOFF)
 
-    sets = sorted({q["set"] for q in by_query.values()})
-    print(f"\nprecision / recall / F1 of relevant projects (grade 1 or 2), and the median number kept; each query counts once")
-    print(f"{'':28}" + "".join(f"{s + ' (' + str(sum(s in (q['set'], 'all') for q in by_query.values())) + ')':>26}" for s in [*sets, "all"]))
+    sets = sorted({q["set"] for q in reported.values()})
+    print(f"\nprecision / recall / F1 of projects graded {'1 or 2' if grade == 1 else '2'}, and the median number kept; each query counts once")
+    print(f"{'':28}" + "".join(f"{s + ' (' + str(sum(s in (q['set'], 'all') for q in reported.values())) + ')':>26}" for s in [*sets, "all"]))
     for name, result in rules.items():
         cells = []
         for s in [*sets, "all"]:
-            got = [v for query, v in result.items() if s == "all" or by_query[query]["set"] == s]
+            got = [v for query, v in result.items() if s == "all" or reported[query]["set"] == s]
             p, r = np.mean([g[0] for g in got]), np.mean([g[1] for g in got])
             f1 = np.mean([2 * g[0] * g[1] / (g[0] + g[1]) if g[0] + g[1] else 0 for g in got])
             cells.append(f"{p:.2f} {r:.2f} {f1:.2f} {np.median([g[2] for g in got]):5.0f}")
@@ -305,8 +326,8 @@ def fit(per_query: bool) -> None:
     if per_query:
         held = rules[f"chance >= {search.CUTOFF} (held out)"]
         print(f"\n{'query':48} {'set':6} {'relevant':>8} {'kept':>6} {'P':>5} {'R':>5}")
-        for query, q in by_query.items():
-            relevant = sum(wt for wt, g in q["labels"].values() if g >= 1)
+        for query, q in reported.items():
+            relevant = sum(wt for wt, g in q["labels"].values() if g >= grade)
             p, r, k = held[query]
             print(f"{query[:48]:48} {q['set']:6} {relevant:8.0f} {k:6} {p:5.2f} {r:5.2f}")
 
@@ -323,6 +344,8 @@ def main() -> None:
             p.add_argument("--jobs", type=int, default=8)
     p = sub.add_parser("fit")
     p.add_argument("--queries", action="store_true", help="also list each query's estimated relevant projects and what the held-out cutoff keeps")
+    p.add_argument("--grade", type=int, choices=(1, 2), default=1, help="score against results of at least this grade (the weights are always fitted to grade 1 or 2)")
+    p.add_argument("--hold", metavar="SET", help="score only this set's queries, with weights fitted on the other sets")
     args = parser.parse_args()
     if args.command == "sample":
         sample(args.dir)
@@ -331,7 +354,7 @@ def main() -> None:
     elif args.command == "merge":
         merge(args.dir)
     else:
-        fit(args.queries)
+        fit(args.queries, args.hold, args.grade)
 
 
 if __name__ == "__main__":
