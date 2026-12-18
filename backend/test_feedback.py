@@ -204,8 +204,10 @@ def event(**sent) -> bytes:
 
 def test_what_became_of_the_question_is_an_event():
     sent = event(kind="ask", visit="abcdefgh12345678", internal=True, seq=4, cause="back", project="surg-2021-167", text="no")
-    assert querylog.report(sent, set()) == ("abcdefgh12345678", "ask", True, {"seq": 4, "cause": "back"})
-    assert querylog.report(event(kind="dismiss", seq="x", cause="bored"), set()) == (None, "dismiss", False, {"seq": None, "cause": None})
+    assert querylog.report(sent, set()) == ("abcdefgh12345678", "ask", True, {"seq": 4, "cause": "back"}, None)
+    assert querylog.report(event(kind="dismiss", seq="x", cause="bored"), set()) == (None, "dismiss", False, {"seq": None, "cause": None}, None)
+    assert querylog.report(event(kind="dismiss", client="tz=UTC"), set())[4] == "tz=UTC"
+    assert querylog.report(event(kind="dismiss", client=["tz=UTC"]), set())[4] is None
 
 
 def test_a_result_event_still_needs_a_known_project():

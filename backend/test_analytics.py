@@ -96,9 +96,67 @@ def test_the_numbers():
     assert got["left"] == [{"source": "surg", "clicks": 1}]
     assert got["ms"] == 103
     assert sum(o["visits"] for o in got["over"]) == 3 and got["over"][-1]["at"] == "2026-11-30T00:00:00"
-    assert [len(v["story"]) for v in got["recent"]] == [3, 3]  # newest first; v3 searched for nothing
+    assert [len(v["story"]) for v in got["recent"]] == [1, 3, 3]  # newest first; v3 only arrived at the home page
+    assert got["recent"][0]["story"] == [{"at": at(200).isoformat(), "kind": "browse", "sources": [], "disciplines": [], "from": None, "to": None, "total": 5}]
     assert count(events, internal=True)["visits"] == 4
     assert json.dumps(got)
+
+
+def test_a_visit_that_did_not_search_is_replayed():
+    events = [
+        did("v", 0, "project", project="a", number=7),
+        did("v", 10, "click", project="a", on="project", seq=None, rank=None, link="surg"),
+        did("v", 20, "click", project="b", on="similar", seq=None, rank=2, link="page"),
+        did("v", 21, "project", project="b", number=7),
+        search("v", 30, "", 1, cause="filter") | {"data": {"q": "", "seq": 1, "shown": None, "total": 40, "cause": "filter", "source": ["surg"], "discipline": ["economics"], "from": 2015, "to": 2015, "device": "desktop"}},
+        search("v", 31, "", 2, shown=1, cause="page") | {"data": {"q": "", "seq": 2, "shown": 1, "total": 40, "cause": "page", "source": ["surg"], "discipline": ["economics"], "from": 2015, "to": 2015, "offset": 20, "device": "desktop"}},
+    ]
+    got = count(events)
+    assert got["visits"] == 1 and got["searches"] == 0
+    story = got["recent"][0]["story"]
+    assert [t["kind"] for t in story] == ["project", "click", "click", "browse"]  # the page the similar click opened is told by the click; the page turn is the same browse
+    assert story[0]["project"] == {"title": "Project a", "number": 7}
+    assert story[3] | {"at": None} == {"at": None, "kind": "browse", "sources": ["surg"], "disciplines": ["Economics"], "from": 2015, "to": 2015, "total": 40}
+
+
+def test_visits_are_replayed_a_page_at_a_time():
+    events = [e for i in range(analytics.PAGE * 2 + 3) for e in typed(f"v{i}", 10 * i, "reef")]
+    first, third = count(events), analytics.summarize(events, [], None, at(3600), False, named, page=3)
+    assert (first["page"], first["pages"], len(first["recent"])) == (1, 3, analytics.PAGE)
+    assert (third["page"], len(third["recent"])) == (3, 3)
+    assert first["recent"][0]["at"] > first["recent"][-1]["at"] > third["recent"][0]["at"]
+    assert analytics.summarize(events, [], None, at(3600), False, named, page=9)["page"] == 3
+    assert analytics.summarize([], [], None, at(3600), False, named, page=2) | {"over": None} == analytics.summarize([], [], None, at(3600), False, named) | {"over": None}
+
+
+def test_who_visited():
+    import visitors
+
+    iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1"
+    headers = {"x-edge-key": "k", "cf-connecting-ip": "129.105.1.1", "x-edge-city": "Evanston", "x-edge-region": "Illinois", "x-edge-country": "US", "x-edge-asn": "103"}
+    row = visitors.request(headers | {"user-agent": iphone, "x-client": "tz=America%2FChicago&ref=www.google.com"}, None, "k")
+    events = typed("v1", 0, "coral") + typed("v2", 100, "reef")
+    got = analytics.summarize(events, [], None, at(3600), False, named, who={"v1": row})
+    by = {tuple(t["q"] for t in v["story"]): v for v in got["recent"]}
+    assert by[("coral",)]["who"]["place"] == "Evanston, Illinois, US" and by[("reef",)]["who"] is None
+    assert by[("coral",)]["started"] == at(0).isoformat()
+    where = got["where"]
+    assert (where["described"], where["campus"], where["unreferred"]) == (1, {"on": 1, "off": 0}, 0)
+    assert where["networks"] == [{"name": "Northwestern University", "visits": 1}]
+    assert where["browsers"] == [{"name": "Mobile Safari on iOS", "visits": 1}]
+    assert where["referrers"] == [{"name": "www.google.com", "visits": 1}]
+    assert json.dumps(got)
+
+
+def test_a_crawler_cloudflare_knows_is_left_out():
+    import visitors
+
+    headers = {"x-edge-key": "k", "cf-connecting-ip": "66.249.66.1", "user-agent": "Mozilla/5.0 (Linux; Android 6.0.1) Chrome/131.0.0.0 Mobile Safari/537.36"}
+    crawler = visitors.request(headers | {"x-edge-bot": "true"}, None, "k")
+    person = visitors.request(headers | {"x-edge-bot": "false"}, None, "k")
+    events = typed("v1", 0, "coral") + typed("v2", 100, "reef") + typed("v3", 200, "kelp")
+    got = analytics.summarize(events, [], None, at(3600), False, named, who={"v1": crawler, "v2": person})
+    assert got["visits"] == 2 and sorted(t["q"] for v in got["recent"] for t in v["story"]) == ["kelp", "reef"]
 
 
 def test_a_search_nobody_clicked_on_needs_enough_visits():
@@ -155,10 +213,10 @@ def test_only_the_visits_that_did_something_are_read():
             rows = [search("crawler", 0, "", 1, cause="load")] + typed("person", 10, "coral") + [search("person", 5, "", 0, cause="load")] + [search(None, 20, "coral", 1)]
             for e in rows:
                 conn.execute("INSERT INTO events (at, visit, kind, internal, data) VALUES (%s, %s, %s, %s, %s)", (e["at"], e["visit"], e["kind"], e["internal"], json.dumps(e["data"] | {"results": ["x"]})))
-        events, responses = analytics.read(url, None)
-        assert {e["visit"] for e in events} == {"person"} and len(events) == 6 and responses == []
+        events, responses, who = analytics.read(url, None)
+        assert {e["visit"] for e in events} == {"person"} and len(events) == 6 and responses == [] and who == {}
         assert events[0]["data"]["cause"] == "load" and "results" not in events[0]["data"]
-        assert analytics.read(url, at(3600)) == ([], [])
+        assert analytics.read(url, at(3600)) == ([], [], {})
         assert analytics.summarize(events, responses, None, at(3600), False, named)["searches"] == 1
     finally:
         clear()
@@ -174,11 +232,12 @@ def test_a_bots_search_is_not_logged():
     import querylog
 
     log = querylog.QueryLog.__new__(querylog.QueryLog)
-    log.thread, log.sha, log.queue = object(), None, querylog.queue.Queue(10)
+    log.thread, log.sha, log.queue, log.whole = object(), None, querylog.queue.Queue(10), querylog.OrderedDict()
     person = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15"
     for agent in (None, "", "Mozilla/5.0 (compatible; Googlebot/2.1)", "Mozilla/5.0 HeadlessChrome/130.0", "python-httpx/0.27"):
         log.put("abcdefgh12345678", "search", False, agent, {"q": "coral"})
     assert log.queue.empty()
     log.put("abcdefgh12345678", "search", False, person, {"q": "coral"})
     log.put("abcdefgh12345678", "project", False, "Mozilla/5.0 (compatible; Googlebot/2.1)", {"number": 1})
-    assert [(row[2], json.loads(row[4])["device"]) for row in (log.queue.get_nowait(), log.queue.get_nowait())] == [("search", "desktop"), ("project", "bot")]
+    rows = [row for row, _ in (log.queue.get_nowait(), log.queue.get_nowait())]
+    assert [(row[2], json.loads(row[4])["device"]) for row in rows] == [("search", "desktop"), ("project", "bot")]

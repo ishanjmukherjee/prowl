@@ -25,7 +25,9 @@ Every answer is optional, so any of found, role, text and email may be null.
 A part sets only the fields it names; one it names as null is cleared, as
 when a visitor takes a tapped answer back. Context is the first part's.
 
-No IP address, cookie or User-Agent is stored. A response may hold an email
+The table stores no IP address, cookie or User-Agent; the query log's
+visits table keeps those of the response's visit (see querylog), which a
+part also records if the visit has no row yet. A response may hold an email
 address and whatever its writer chose to say, so the table is private, as the
 query log is: it stays in the database, never in this repository.
 
