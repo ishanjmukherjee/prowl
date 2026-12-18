@@ -21,11 +21,12 @@ deleted with --delete. Cloudflare's edge keeps a file for a day
 (CACHE_CONTROL), so every file it replaces or deletes is purged from the
 prowl.nu zone's cache, which takes the token's cache purge permission too.
 
-It talks to R2's S3-compatible API with an API token from the environment (the
-repository's .env): CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN, a token
-with Workers R2 Storage edit permission. As R2's documentation describes, a
-token's S3 access key ID is the token's ID and its secret access key the
-SHA-256 of the token.
+It talks to R2's S3-compatible API with CLOUDFLARE_ACCOUNT_ID from the
+environment (the repository's .env) and the API token in ~/.cloudflare_token
+(TOKEN_FILE), or in CLOUDFLARE_API_TOKEN if that is set: a token with Workers
+R2 Storage edit permission, and cache purge on the prowl.nu zone. As R2's
+documentation describes, a token's S3 access key ID is the token's ID and its
+secret access key the SHA-256 of the token.
 
 Usage: uv run --env-file ../.env python -m pipeline.upload_files [--delete] [--dry-run]
 """
@@ -34,6 +35,7 @@ import argparse
 import hashlib
 import mimetypes
 import os
+from pathlib import Path
 
 import boto3
 import httpx
@@ -48,6 +50,17 @@ CACHE_CONTROL = "public, max-age=86400"
 LFS_POINTER = b"version https://git-lfs"
 # Upload in one part, whatever the size, so every object's ETag is its MD5.
 SINGLE_PART = TransferConfig(multipart_threshold=5 * 1024**3)
+TOKEN_FILE = Path.home() / ".cloudflare_token"
+
+
+def api_token() -> str:
+    """CLOUDFLARE_API_TOKEN if it is set, otherwise the token in TOKEN_FILE."""
+    if token := os.environ.get("CLOUDFLARE_API_TOKEN"):
+        return token
+    try:
+        return TOKEN_FILE.read_text().strip()
+    except FileNotFoundError:
+        raise SystemExit(f"no Cloudflare API token: set CLOUDFLARE_API_TOKEN or put one in {TOKEN_FILE}")
 
 
 def token_id(token: str, account: str) -> str:
@@ -57,13 +70,13 @@ def token_id(token: str, account: str) -> str:
         r = httpx.get("https://api.cloudflare.com/client/v4" + path, headers={"Authorization": f"Bearer {token}"}, timeout=30)
         if r.status_code == 200 and r.json().get("success"):
             return r.json()["result"]["id"]
-    raise SystemExit("CLOUDFLARE_API_TOKEN did not verify as a user or account token")
+    raise SystemExit("the Cloudflare API token did not verify as a user or account token")
 
 
 def purge(keys: list[str]) -> None:
     """Purge these objects' URLs from the edge cache, 30 to a request (the
     most Cloudflare takes)."""
-    headers = {"Authorization": f"Bearer {os.environ['CLOUDFLARE_API_TOKEN']}"}
+    headers = {"Authorization": f"Bearer {api_token()}"}
     api = "https://api.cloudflare.com/client/v4"
     zone = httpx.get(f"{api}/zones", params={"name": "prowl.nu"}, headers=headers, timeout=30).json()["result"][0]["id"]
     for i in range(0, len(keys), 30):
@@ -73,7 +86,7 @@ def purge(keys: list[str]) -> None:
 
 
 def client():
-    account, token = os.environ["CLOUDFLARE_ACCOUNT_ID"], os.environ["CLOUDFLARE_API_TOKEN"]
+    account, token = os.environ["CLOUDFLARE_ACCOUNT_ID"], api_token()
     return boto3.client(
         "s3",
         endpoint_url=f"https://{account}.r2.cloudflarestorage.com",
