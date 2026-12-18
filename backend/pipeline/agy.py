@@ -14,14 +14,17 @@ Provenance and token use go to data/provenance.jsonl, one line per event:
   edited later is told apart), conversation id, status, seconds, and usage
   as agy reports it: input_tokens (uncached), cache_read_tokens,
   output_tokens (thinking included) and thinking_tokens.
+- kept: which run's results went into the file, where more than one agent
+  answered the same ids (two models compared, or a batch read twice): task,
+  file, ids and the model whose answers were kept.
 - hand: results written or changed outside an agent run, such as verdicts
   read and set by the model driving the pipeline; model and harness say who.
 - quota: agy's account quota (percent of each limit remaining, and when its
   window resets) before and after a run of batches, for estimating what a
   five-hour window holds.
 
-Who wrote the current version of an id in a file is the last run or hand line
-that names both. `report` sums tokens and their list-price cost by task and
+Who wrote the current version of an id in a file is the last kept or hand
+line that names both, or failing one, the last run that answered it. `report` sums tokens and their list-price cost by task and
 model, and estimates the dollars of API use a five-hour window allows from
 the tokens spent between quota readings.
 
@@ -32,6 +35,7 @@ exe.dev's exec) is refused as signed out, so SSH_CONNECTION is set here.
 
 Usage:
   uv run python -m pipeline.agy run --task NAME --file PATH --brief prompts/X.md --schema prompts/X.schema.json --batches DIR --out DIR [--model M] [--jobs N]
+  uv run python -m pipeline.agy kept --task NAME --file PATH --model M [--note TEXT] ID ...
   uv run python -m pipeline.agy hand --task NAME --file PATH --model M --harness H --note TEXT ID ...
   uv run python -m pipeline.agy report
 """
@@ -169,6 +173,10 @@ def run(args) -> None:
     log({"event": "quota", "date": now(), "when": "after", "task": args.task, "quota": left, "resets": resets})
 
 
+def kept(args) -> None:
+    log({"event": "kept", "date": now(), "task": args.task, "file": args.file, "ids": args.ids, "model": args.model, "note": args.note})
+
+
 def hand(args) -> None:
     log({"event": "hand", "date": now(), "task": args.task, "file": args.file, "ids": args.ids, "model": args.model, "harness": args.harness, "note": args.note})
 
@@ -244,6 +252,12 @@ def main() -> None:
     r.add_argument("--out", required=True)
     r.add_argument("--model", default=MODEL)
     r.add_argument("--jobs", type=int, default=4)
+    k = sub.add_parser("kept")
+    k.add_argument("--task", required=True)
+    k.add_argument("--file", required=True)
+    k.add_argument("--model", required=True)
+    k.add_argument("--note", default="")
+    k.add_argument("ids", nargs="+")
     h = sub.add_parser("hand")
     h.add_argument("--task", required=True)
     h.add_argument("--file", required=True)
@@ -253,7 +267,7 @@ def main() -> None:
     h.add_argument("ids", nargs="+")
     sub.add_parser("report")
     args = parser.parse_args()
-    {"run": run, "hand": hand, "report": report}[args.cmd](args)
+    {"run": run, "kept": kept, "hand": hand, "report": report}[args.cmd](args)
 
 
 if __name__ == "__main__":

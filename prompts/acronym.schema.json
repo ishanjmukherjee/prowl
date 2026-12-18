@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "properties": {
+    "id": {"type": "string"},
+    "expansion": {"type": "string"},
+    "reason": {"type": "string"}
+  },
+  "required": ["id", "expansion", "reason"]
+}
