@@ -30,7 +30,7 @@ The site is drawn by JavaScript, so its pages arrive as an empty shell, which se
 
 - Every project's page names its own address as canonical, since a poster's listings each have a number that leads to the project.
 - `/sitemap.xml` lists the home page, each project's page once and the browse pages, 7,606 addresses, and `robots.txt` names it. It is written when the server starts, so it changes with the index.
-- `/browse` lists the years from 1980 to 2026, and `/browse/YEAR` lists every project with a record from that year, by kind of record and then by title, each linking to its page (`prerender.browse`). They are plain HTML, with no app, so a crawler that never reads the sitemap still reaches every project by links from the home page: the footer of every page links `/browse`, and each project's page links the years it is listed under. The server writes them when it starts, beside the sitemap.
+- `/browse` lists the years from 1980 to 2026, and `/browse/YEAR` lists every project with a record from that year, by kind of record and then by title, each linking to its page (`prerender.browse`). They are plain HTML, with no app, so a crawler that never reads the sitemap still reaches every project by links from the home page: the home page's note for readers that run no scripts links `/browse`, and each project's page links the years it is listed under. Visitors see no link to them, and are not meant to: they are for crawlers. The server writes them when it starts, beside the sitemap.
 
 ## Query log
 

@@ -246,7 +246,7 @@ def home(projects: list[dict]) -> str:
 # record from it, so that a crawler that starts at the home page reaches
 # every project by links alone, without the sitemap or the app.
 
-SEP = "\u2002·\u2002"  # between links on one line, as the footer's
+SEP = "\u2002·\u2002"  # between the links of a year's step
 WORDMARK = Path(__file__).resolve().parents[1] / "frontend" / "src" / "wordmark.json"
 # The parts of a year's page, in order, and the sources each holds. A project
 # goes under the first part one of its records from that year belongs to.
@@ -330,8 +330,7 @@ def chrome(heading: str, body: str) -> str:
     return (
         f'<div class="page browse"><header><h1><a href="/">{wordmark}</a></h1></header>'
         f'<main><h2 class="heading">{heading}</h2>{body}</main>'
-        '<footer class="credit">Built by <a href="https://ishanjmukherjee.github.io/">Ishan Mukherjee</a>'
-        ' · <a href="/browse">Browse by year</a></footer></div>'
+        '<footer class="credit">Built by <a href="https://ishanjmukherjee.github.io/">Ishan Mukherjee</a></footer></div>'
     )
 
 
