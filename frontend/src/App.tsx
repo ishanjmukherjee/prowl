@@ -547,7 +547,10 @@ function Wordmark() {
 function Footer() {
   return (
     <footer className="credit">
-      Built by <a href="https://ishanjmukherjee.github.io/">Ishan Mukherjee</a>
+      Built by{' '}
+      <a href="https://ishanjmukherjee.github.io/" target="_blank" rel="noopener">
+        Ishan Mukherjee
+      </a>
     </footer>
   )
 }
@@ -1437,10 +1440,11 @@ function Search() {
             )
           })}
         </div>
-        <div className="years">
-          <YearSelect value={from} onChange={(value) => change({ from: value })} label="From year" />
+        <div className="years" role="group" aria-labelledby="years-label">
+          <span id="years-label">Years:</span>
+          <YearSelect value={from} onChange={(value) => change({ from: value })} label="From year" unset={FIRST_YEAR} />
           <span>to</span>
-          <YearSelect value={to} onChange={(value) => change({ to: value })} label="To year" />
+          <YearSelect value={to} onChange={(value) => change({ to: value })} label="To year" unset={LAST_YEAR} />
         </div>
       </div>
 
@@ -1708,11 +1712,32 @@ function SearchBox({
   )
 }
 
-function YearSelect({ value, onChange, label }: { value: string; onChange: (value: string) => void; label: string }) {
+// One end of the year range. An end left unset shows the year it stands
+// for, the index's first or last, so the pair reads "1980 to 2026": the
+// whole span, which filters nothing. There is no "Any year" in the list, as
+// that year means the same; choosing it unsets the end again, so the address
+// keeps no bound that filters nothing. An end that narrows the results is
+// drawn as a chosen chip is, and the others as the discipline list's button,
+// so a glance at the row shows what is filtered.
+function YearSelect({
+  value,
+  onChange,
+  label,
+  unset,
+}: {
+  value: string
+  onChange: (value: string) => void
+  label: string
+  unset: number
+}) {
+  const narrows = value !== '' && value !== String(unset)
   return (
-    <span className="select">
-      <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>
-        <option value="">Any year</option>
+    <span className={narrows ? 'select on' : 'select'}>
+      <select
+        value={value || unset}
+        onChange={(e) => onChange(e.target.value === String(unset) ? '' : e.target.value)}
+        aria-label={label}
+      >
         {YEARS.map((y) => (
           <option key={y} value={y}>
             {y}
@@ -1762,8 +1787,8 @@ const LIST_MARGIN = 12 // kept clear between the open list and the window's bott
 //
 // A search that finds nothing offers nothing, and with nothing chosen the
 // row is then empty: the button alone stands at its start and reads "Any
-// discipline", as the year selects read "Any year". It keeps the row's
-// height, so the notice below does not move as a query stops matching.
+// discipline". It keeps the row's height, so the notice below does not move
+// as a query stops matching.
 function Disciplines({
   offered,
   browsing,
