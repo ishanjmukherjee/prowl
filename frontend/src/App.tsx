@@ -538,6 +538,16 @@ function Wordmark() {
   )
 }
 
+// Who built the site, under a rule at the foot of every page, for those who
+// want to find out more or have something to say about it.
+function Footer() {
+  return (
+    <footer className="credit">
+      Built by <a href="https://ishanjmukherjee.github.io/">Ishan Mukherjee</a>
+    </footer>
+  )
+}
+
 function Header({ lede }: { lede?: boolean }) {
   return (
     <header>
@@ -1208,6 +1218,7 @@ function ProjectPage({ number, onSearch }: { number: string; onSearch: (q: strin
           </NameSearch.Provider>
         )}
       </main>
+      <Footer />
     </div>
   )
 }
@@ -1469,6 +1480,7 @@ function Search() {
         </Quotes.Provider>
         {pages > 1 && <Pager page={page} pages={pages} href={(n) => searchUrl(query, n)} onGo={goTo} />}
       </main>
+      <Footer />
     </div>
   )
 }

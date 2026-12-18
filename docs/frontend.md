@@ -42,6 +42,10 @@ A link to any page of the site, shared in iMessage, Slack or the like, shows one
 - Following a designer's review, the card's wordmark is a warm black (#211C18) rather than the site's faintly violet text colour, and is centred by its ink rather than its box, since an italic leans: it stands 14px right of where its box would.
 - Apple keeps a link's preview once fetched, so test a change with a link it has not seen (`prowl.nu/?v=2`).
 
+## Footer
+
+Every page ends with "Built by Ishan Mukherjee", linking to his site, centred under a rule across the column (`Footer` in `frontend/src/App.tsx`), for visitors who want to know who made the site or have something to tell him. It sits below the page numbers, in the byline's grey at the metadata size. Set flush left without the rule, it read as a stray caption.
+
 ## Wordmark
 
 The site's name in the header is drawn, not set in a typeface. `design/wordmark/draw.py` draws the five letters as strokes of a broad-edged pen and writes their outline to `frontend/src/wordmark.json`, which the header renders as an SVG in the text colour (`Wordmark` in `frontend/src/App.tsx`).
