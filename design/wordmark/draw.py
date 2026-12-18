@@ -38,7 +38,7 @@ OVER = 10  # how far rounds and points pass the baseline, x-height and ascender 
 SLANT = 9
 NIB = 30  # the pen's angle
 CUT = 27  # the rise of the cut across the top of a stroke
-GAPS = [12, 12, 24, 28]  # between the ink of P r o w l, set by eye
+GAPS = [-28.2, -37.4, 42.5, 28]  # between the ink of P r o w l, set by eye; the P and r overlap
 
 
 @dataclass
