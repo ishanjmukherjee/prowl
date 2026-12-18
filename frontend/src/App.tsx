@@ -171,8 +171,10 @@ const PRESS_MS = 250
 
 // The search in the page's URL. A value the controls can't show, as from an
 // old or hand-edited link, is dropped rather than sent on to the backend.
-// A search: its query, filters and page of results.
-type Query = { q: string; sources: Source[]; from: string; to: string; disciplines: string[]; page: number }
+// A search: its query, filters and page of results, and whether it asks for
+// the weaker matches too, the projects the query ranks that are unlikely to be
+// relevant (see search.Index.relevance in the backend).
+type Query = { q: string; sources: Source[]; from: string; to: string; disciplines: string[]; page: number; all: boolean }
 
 function readUrl(): Query {
   const p = new URLSearchParams(window.location.search)
@@ -193,14 +195,16 @@ function readUrl(): Query {
     ],
     // A page so large its offset loses precision would be sent in exponent form.
     page: page >= 1 && Number.isSafeInteger(page * PAGE) ? page : 1,
+    all: p.get('all') === '1',
   }
 }
 
 // The page's URL for a search at page n; page 1 is left out. A wholly chosen
 // area is named once, as area, in place of each of its disciplines.
-function searchUrl({ q, sources, from, to, disciplines }: Query, n: number) {
+function searchUrl({ q, sources, from, to, disciplines, all }: Query, n: number) {
   const params = new URLSearchParams()
   if (q.trim()) params.set('q', q.trim())
+  if (all && q.trim()) params.set('all', '1')
   for (const s of sources) params.append('source', s)
   if (from) params.set('from', from)
   if (to) params.set('to', to)
@@ -281,7 +285,7 @@ function visitHeaders(): Record<string, string> {
 // was typed, a name on a result was clicked, a name was completed in the
 // search box, a filter was changed, a page of results was chosen, or the
 // visitor went back or forward to it.
-type Cause = 'load' | 'type' | 'name' | 'complete' | 'filter' | 'page' | 'back'
+type Cause = 'load' | 'type' | 'name' | 'complete' | 'filter' | 'page' | 'back' | 'weaker'
 // The cause of the search the search page opens on: typing on a project page,
 // or clicking a name there, switches to it with what was typed or clicked.
 let arrival: Cause = 'load'
@@ -1225,7 +1229,7 @@ function ProjectPage({ number, onSearch }: { number: string; onSearch: (q: strin
 
 function Search() {
   const [query, setQuery] = useState(readUrl)
-  const { q, sources, from, to, disciplines, page } = query
+  const { q, sources, from, to, disciplines, page, all } = query
   const [results, setResults] = useState<Project[] | null>(null)
   // The disciplines the shown results' search offers, those none of its
   // results are in, and whether it had no query.
@@ -1244,6 +1248,8 @@ function Search() {
   // rank above the first shown.
   const [listed, setListed] = useState({ seq: 0, offset: 0 })
   const [total, setTotal] = useState(0)
+  // How many more projects the search ranks that are left out as weaker matches.
+  const [weaker, setWeaker] = useState(0)
   const [filed, setFiled] = useState<Filed | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -1258,17 +1264,28 @@ function Search() {
   // Why the next search is sent, for the query log.
   const cause = useRef<Cause>(arrival)
 
-  // A changed query or filter starts again from the first page.
+  // A changed query or filter starts again from the first page. A changed
+  // query leaves out the weaker matches again.
   function change(edit: Partial<Omit<Query, 'page'>>) {
     cause.current = 'q' in edit ? 'type' : 'filter'
-    setQuery((s) => ({ ...s, ...edit, page: 1 }))
+    setQuery((s) => ({ ...s, ...('q' in edit && { all: false }), ...edit, page: 1 }))
   }
 
   // A completed name is searched at once, as it was not typed.
   function complete(q: string) {
     instant.current = true
     cause.current = 'complete'
-    setQuery((s) => ({ ...s, q, page: 1 }))
+    setQuery((s) => ({ ...s, q, page: 1, all: false }))
+  }
+
+  // Shows the weaker matches too, or leaves them out again, on the page the
+  // visitor is on, as its own history entry.
+  function showWeaker(all: boolean) {
+    const next = { ...query, all }
+    window.history.pushState(null, '', searchUrl(next, page))
+    instant.current = true
+    cause.current = 'weaker'
+    setQuery(next)
   }
 
   function setPage(n: number) {
@@ -1287,7 +1304,7 @@ function Search() {
   // A name clicked on a result is searched for as if typed, the filters
   // kept, as its own history entry so that Back returns to the search before.
   function searchName(name: string) {
-    const next = { ...query, q: name, page: 1 }
+    const next = { ...query, q: name, page: 1, all: false }
     window.history.pushState(null, '', searchUrl(next, 1))
     instant.current = true
     cause.current = 'name'
@@ -1311,7 +1328,7 @@ function Search() {
   }, [])
 
   useEffect(() => {
-    const url = searchUrl({ q, sources, from, to, disciplines, page }, page)
+    const url = searchUrl({ q, sources, from, to, disciplines, page, all }, page)
     window.history.replaceState(null, '', url)
     const params = new URLSearchParams(url.startsWith('?') ? url : '')
     // The URL keeps the whole query; the search uses only its start.
@@ -1349,6 +1366,7 @@ function Search() {
           setOffered({ ids: data.disciplines, empty: data.empty, browsing: !used })
           setQuotes(quotePattern(used))
           setTotal(data.total)
+          setWeaker(data.weaker ?? 0)
           setFiled(data.filed ?? null)
           setError('')
         } catch (e) {
@@ -1364,7 +1382,7 @@ function Search() {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [q, sources, from, to, disciplines, page])
+  }, [q, sources, from, to, disciplines, page, all])
 
   // The heading over the result at i on this page, if it is the first of its
   // part or of the page.
@@ -1457,10 +1475,17 @@ function Search() {
           </p>
         )}
         {error && <p className="notice error">{error}</p>}
-        {results !== null && total === 0 && !error && (
+        {results !== null && total === 0 && weaker === 0 && !error && (
           <p className="notice">
             No projects match. Try different words or widen the filters, or{' '}
             <button onClick={() => feedbackForm.open('no')}>tell us what you were looking for</button>.
+          </p>
+        )}
+        {results !== null && total === 0 && weaker > 0 && !error && (
+          <p className="notice">
+            No projects match well. Try different words or widen the filters,{' '}
+            <button onClick={() => showWeaker(true)}>show the {weaker.toLocaleString('en-US')} weaker matches</button>,
+            or <button onClick={() => feedbackForm.open('no')}>tell us what you were looking for</button>.
           </p>
         )}
         {results !== null && filed && filed.all === 0 && filed.any > 0 && listed.offset === 0 && (
@@ -1478,6 +1503,17 @@ function Search() {
             </NameSearch.Provider>
           </Filter.Provider>
         </Quotes.Provider>
+        {results !== null && total > 0 && page >= pages && weaker > 0 && !error && (
+          <p className="notice">
+            That is every project likely to match.{' '}
+            <button onClick={() => showWeaker(true)}>Show {weaker.toLocaleString('en-US')} weaker matches</button>
+          </p>
+        )}
+        {results !== null && all && q.trim() && !error && (
+          <p className="notice">
+            These include the weaker matches. <button onClick={() => showWeaker(false)}>Leave them out</button>
+          </p>
+        )}
         {pages > 1 && <Pager page={page} pages={pages} href={(n) => searchUrl(query, n)} onGo={goTo} />}
       </main>
       <Footer />

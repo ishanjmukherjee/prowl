@@ -23,12 +23,16 @@ without it (development, scripts) nothing is logged. Each row is
   - search: q as sent, source (the source filters chosen, empty for none;
     before 2026-11-25 the one chosen, or None), from, to, discipline (the ids of the
     disciplines chosen, empty for none), n, offset, total, results (the ids
-    of the projects returned, in order), ms (how long the search took), and
+    of the projects returned, in order), weaker (how many more projects the
+    query ranks that were left out as unlikely to be relevant, see
+    search.Index.relevance) and all (the visitor asked for those too), both
+    from 2026-12-18, ms (how long the search took), and
     from the browser seq (the search's number within the visit), shown (the
     seq of the results on screen when it was sent, None before any) and
     cause: "load" (the page opened on it, as from a link), "type", "name" (a
     name on a result was clicked), "complete" (a name completed in the
-    search box, sent at once), "filter", "page" or "back".
+    search box, sent at once), "filter", "page", "back" or "weaker" (the
+    visitor asked for the weaker matches, or to leave them out again).
   - project: number (the share number asked for), project (its id, None if
     there is no such project) and similar (the ids listed under it)
   - click, expand, share: project, and where the result was, as on:

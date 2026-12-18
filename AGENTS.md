@@ -71,7 +71,7 @@ Every page has a Feedback button beside the wordmark, which opens a short form: 
 Read the file for what you are changing:
 
 - `docs/sources.md`: each indexed source, where it is saved, and how it is parsed, linked and carded.
-- `docs/search.md`: how search reads a query (quoted phrases, acronyms, names, completion), how projects are filed under disciplines, and the filters.
+- `docs/search.md`: how search reads a query (quoted phrases, acronyms, names, completion), where its results end, how projects are filed under disciplines, and the filters.
 - `docs/frontend.md`: how results, the discipline chips, links, the feedback form, link previews and the wordmark look and behave.
 - `docs/leads.md`: sources not yet indexed, and where to look for what the indexed ones lack.
 - `ROADMAP.md`: what is planned.

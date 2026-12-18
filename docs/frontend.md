@@ -19,6 +19,10 @@ How results and the controls around them look and behave, and why.
     - They are plain grey words, not tags: a tag is what a source says of the project, and the disciplines are Prowl's filing, the one thing on a result that no source prints.
     - Each is a link to the search with that discipline chosen. On the search page a click chooses it in place, as its chip would, and one the results are filtered by is in the accent and drops the filter. On a project's page it opens every project in the discipline.
 
+## Weaker matches
+
+- [x] A query's results stop where its relevant projects do (see "Where results end" in `docs/search.md`). After the last, "That is every project likely to match. Show N weaker matches" shows the query's whole ranking on the same page, as its own history entry, with "Leave them out" under each page of it. When nothing matches well, "No projects match well" offers the weaker matches beside the usual advice. The choice is `all=1` in the page's URL, and a new query starts without it.
+
 ## Links on results
 
 - [x] Deep-link Expo results to the abstract's page in the program PDF (`#page=N`). `backend/pipeline/parse_expo.py` records the page each entry starts on, and the link reads "Expo 2024 listing (PDF)", or "Listing (PDF)" where the card leaves out the source and year (see below).

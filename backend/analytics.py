@@ -25,7 +25,10 @@ What is counted, and the numbers that decide it:
   query, which browses, never is.
 - A search led to a click when the visitor followed a link of one of its
   results, the title's or a source's. It found nothing when its results, as
-  last filtered, were none.
+  last filtered, were none. From 2026-12-18 a query's results are only the
+  projects likely to be relevant to it (see search.Index.relevance), where
+  before they were nearly every project, so from then on far more searches
+  find nothing.
 - The lists count the visits that made a search, not the times it was made.
   A search nobody clicked on is one made in UNCLICKED or more visits that had
   results and led to no click in any.

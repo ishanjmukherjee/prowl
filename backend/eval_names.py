@@ -173,7 +173,7 @@ def run(by: str | None, pins: bool) -> None:
     project_of = {x["id"]: p["id"] for p in index.projects for x in p["records"]}
     scores = defaultdict(list)
     for r in rows:
-        ranked = [p["id"] for p in index.search(r["query"], n=DEPTH)[0]]
+        ranked = [p["id"] for p in index.search(r["query"], n=DEPTH, everything=True)[0]]
         rel = {project_of.get(x, x) for x in r["relevant"]}
         first = next((i for i, pid in enumerate(ranked, 1) if pid in rel), None)
         k = len(rel)
