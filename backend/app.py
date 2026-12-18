@@ -116,7 +116,7 @@ SITE = "Prowl"
 DESCRIPTION_CHARS = 200
 CANONICAL_HOST = "prowl.nu"
 REDIRECTED_HOSTS = {"www.prowl.nu", "web-production-b5a13.up.railway.app"}
-CAUSES = ("load", "type", "name", "complete", "filter", "page", "back")
+CAUSES = ("load", "type", "name", "complete", "example", "filter", "page", "back")
 INDEX_MAX_AGE = 24 * 60 * 60  # what changes only with the index may be kept a day
 MAX_REPORT = 2000  # bytes of a browser's report; they run to about 300
 # The secret Cloudflare's Transform Rule sends, which says a request came

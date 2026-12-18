@@ -308,9 +308,9 @@ function visitHeaders(): Record<string, string> {
 
 // Why a search was sent: the page opened on it (as from a link), the query
 // was typed, a name on a result was clicked, a name was completed in the
-// search box, a filter was changed, a page of results was chosen, or the
-// visitor went back or forward to it.
-type Cause = 'load' | 'type' | 'name' | 'complete' | 'filter' | 'page' | 'back'
+// search box, the example query it showed was taken, a filter was changed, a
+// page of results was chosen, or the visitor went back or forward to it.
+type Cause = 'load' | 'type' | 'name' | 'complete' | 'example' | 'filter' | 'page' | 'back'
 // The cause of the search the search page opens on: typing on a project page,
 // or clicking a name there, switches to it with what was typed or clicked.
 let arrival: Cause = 'load'
@@ -1235,7 +1235,7 @@ function ProjectPage({ number, onSearch }: { number: string; onSearch: (q: strin
     <div className="page">
       <Header />
       <div className="controls">
-        <SearchBox value="" onChange={(q) => onSearch(q)} once />
+        <SearchBox value="" onChange={(q, filled) => onSearch(q, filled)} once />
       </div>
       <main>
         {error && <p className="notice error">{error}</p>}
@@ -1296,10 +1296,11 @@ function Search() {
     setQuery((s) => ({ ...s, ...edit, page: 1 }))
   }
 
-  // A completed name is searched at once, as it was not typed.
-  function complete(q: string) {
+  // A completed name or a taken example is searched at once, as it was not
+  // typed.
+  function complete(q: string, how: Filled) {
     instant.current = true
-    cause.current = 'complete'
+    cause.current = how
     setQuery((s) => ({ ...s, q, page: 1 }))
   }
 
@@ -1444,7 +1445,7 @@ function Search() {
       <div className="controls">
         <SearchBox
           value={q}
-          onChange={(value, completed) => (completed ? complete(value) : change({ q: value }))}
+          onChange={(value, filled) => (filled ? complete(value, filled) : change({ q: value }))}
           loading={loading}
           autoFocus
         />
@@ -1517,8 +1518,6 @@ function Search() {
   )
 }
 
-// The search box, with the rotating example queries while it is empty. With
-// once, they stop after one pass, as usePrompt's once does.
 // The names the search box completes, as people.People.completions lists
 // them, likeliest first: each with its words as typed for matching, how many
 // letters of its first word alone must be typed before it is completed (null
@@ -1606,6 +1605,14 @@ function completion(value: string, names: Names): { rest: string; name: string }
   return null
 }
 
+// How the search box filled in a query rather than it being typed: a name
+// completed, or the example query it showed taken.
+type Filled = 'complete' | 'example'
+
+// The search box, with the rotating example queries while it is empty. With
+// once, they stop after one pass, as usePrompt's once does. Tab or the right
+// arrow in the empty box takes the example on show and searches it, as they
+// complete a name; the resting prompt is no query and is not taken.
 function SearchBox({
   value,
   onChange,
@@ -1614,7 +1621,7 @@ function SearchBox({
   once = false,
 }: {
   value: string
-  onChange: (value: string, completed?: boolean) => void
+  onChange: (value: string, filled?: Filled) => void
   loading?: boolean
   autoFocus?: boolean
   once?: boolean
@@ -1648,9 +1655,9 @@ function SearchBox({
 
   const ghost =
     names && focused && atEnd && !composing && !overflow && value !== dismissed ? completion(value, names) : null
-  const accept = () => {
-    if (!ghost) return
-    onChange(value + ghost.rest, true)
+  const example = !value && ROTATION[prompt] !== REST ? ROTATION[prompt] : null
+  const fill = (text: string, how: Filled) => {
+    onChange(text, how)
     requestAnimationFrame(() => {
       const el = input.current
       if (!el) return
@@ -1680,11 +1687,13 @@ function SearchBox({
           onCompositionStart={() => setComposing(true)}
           onCompositionEnd={() => setComposing(false)}
           onKeyDown={(e) => {
-            if (!ghost || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+            if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || composing) return
             if (e.key === 'Tab' || e.key === 'ArrowRight') {
+              if (!ghost && !example) return
               e.preventDefault()
-              accept()
-            } else if (e.key === 'Escape') {
+              if (ghost) fill(value + ghost.rest, 'complete')
+              else fill(example!, 'example')
+            } else if (ghost && e.key === 'Escape') {
               e.preventDefault()
               setDismissed(value)
             }
@@ -1702,7 +1711,7 @@ function SearchBox({
               className="rest"
               onPointerDown={(e) => {
                 e.preventDefault()
-                accept()
+                fill(value + ghost.rest, 'complete')
               }}
             >
               {ghost.rest}

@@ -9,8 +9,8 @@ What is counted, and the numbers that decide it:
 
 - A visit is one tab's stay, as in the query log. Only a visit that did
   something is counted: typed a search, clicked a name, completed one in
-  the search box, changed a filter, turned a page, clicked, opened an
-  abstract, shared, or was shown the feedback question.
+  the search box, took an example query, changed a filter, turned a page,
+  clicked, opened an abstract, shared, or was shown the feedback question.
   Nearly every visit that only opened a page is a crawler's, whatever its
   User-Agent says, and one that is a person's cannot be told from those. A
   visit any of whose events is a bot's is left out, as is one Cloudflare
@@ -45,6 +45,7 @@ What is counted, and the numbers that decide it:
 - Days are those of ZONE, the university's.
 """
 
+import hashlib
 import os
 import statistics
 from collections import Counter, defaultdict
@@ -66,11 +67,15 @@ ZONE = ZoneInfo("America/Chicago")
 NAMES = {id: name for id, name, _ in DISCIPLINES}
 BANDS = (("Result 1", 1, 1), ("Results 2 to 3", 2, 3), ("Results 4 to 10", 4, 10), ("Beyond 10", 11, None))
 
-# What marks a visit as one that did something. The index holds only these
-# events, a few among the millions of page loads, so finding the visits to
-# count does not read the whole log.
-ACTED = "(kind IN ('click', 'expand', 'share', 'ask', 'dismiss') OR (kind = 'search' AND data->>'cause' IN ('type', 'name', 'complete', 'filter', 'page', 'back')))"
-INDEX = f"CREATE INDEX IF NOT EXISTS events_acted ON events (at) WHERE {ACTED}"
+# What marks a visit as one that did something: any search except those the
+# page opened on and those whose cause is unknown. The index holds only these events,
+# a few among the millions of page loads, so finding the visits to count does
+# not read the whole log. Its name carries a hash of ACTED, as Postgres uses a
+# partial index only for queries that imply its predicate: a changed ACTED gets
+# a new index, and read drops the old ones.
+ACTED = "(kind IN ('click', 'expand', 'share', 'ask', 'dismiss') OR (kind = 'search' AND data->>'cause' <> 'load'))"
+ACTED_INDEX = f"events_acted_{hashlib.sha1(ACTED.encode()).hexdigest()[:8]}"
+INDEX = f"CREATE INDEX IF NOT EXISTS {ACTED_INDEX} ON events (at) WHERE {ACTED}"
 made = False  # whether the tables and the index are known to exist
 
 
@@ -83,6 +88,7 @@ def read(url: str | None, since: datetime | None) -> tuple[list[dict], list[dict
     if not url:
         return None
     import psycopg
+    from psycopg import sql
     from psycopg.rows import dict_row
 
     try:
@@ -91,6 +97,12 @@ def read(url: str | None, since: datetime | None) -> tuple[list[dict], list[dict
                 conn.execute(querylog.SCHEMA)
                 conn.execute(feedback.SCHEMA)
                 conn.execute(INDEX)
+                stale = conn.execute(
+                    "SELECT indexname FROM pg_indexes WHERE tablename = 'events' AND indexname LIKE 'events\\_acted%%' AND indexname <> %s",
+                    (ACTED_INDEX,),
+                ).fetchall()
+                for row in stale:
+                    conn.execute(sql.SQL("DROP INDEX IF EXISTS {}").format(sql.Identifier(row["indexname"])))
             visits = conn.execute(
                 f"SELECT DISTINCT visit FROM events WHERE {ACTED} AND visit IS NOT NULL AND (%s::timestamptz IS NULL OR at >= %s)",
                 (since, since),
