@@ -148,6 +148,17 @@ def test_who_visited():
     assert json.dumps(got)
 
 
+def test_a_crawler_cloudflare_knows_is_left_out():
+    import visitors
+
+    headers = {"x-edge-key": "k", "cf-connecting-ip": "66.249.66.1", "user-agent": "Mozilla/5.0 (Linux; Android 6.0.1) Chrome/131.0.0.0 Mobile Safari/537.36"}
+    crawler = visitors.request(headers | {"x-edge-bot": "true"}, None, "k")
+    person = visitors.request(headers | {"x-edge-bot": "false"}, None, "k")
+    events = typed("v1", 0, "coral") + typed("v2", 100, "reef") + typed("v3", 200, "kelp")
+    got = analytics.summarize(events, [], None, at(3600), False, named, who={"v1": crawler, "v2": person})
+    assert got["visits"] == 2 and sorted(t["q"] for v in got["recent"] for t in v["story"]) == ["kelp", "reef"]
+
+
 def test_a_search_nobody_clicked_on_needs_enough_visits():
     events = [e for i in range(analytics.UNCLICKED) for e in typed(f"v{i}", 100 * i, "reef")]
     assert [q["q"] for q in count(events)["unclicked"]] == ["reef"]

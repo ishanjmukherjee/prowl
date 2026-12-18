@@ -25,7 +25,20 @@ What a request says of its visitor:
     visitor: a phone on a cellular network is often placed at its carrier's
     hub, and a VPN wherever it ends.
   - X-Edge-Asn: the number of the network the address belongs to.
+  - X-Edge-Bot: whether Cloudflare knows the client for a crawler or other
+    well-behaved bot (its cf.client.bot), "true" or "false". Crawlers that
+    run the page's scripts, as Google's does, get a visit id as a person's
+    browser does; the analytics page leaves out the visits this marks.
 - Its User-Agent, kept whole.
+- Its Client Hints, which Chrome, Edge and the browsers built on Chromium
+  send in place of what their User-Agent no longer says: it gives every Mac
+  as "Mac OS X 10.15", every Windows as "Windows NT 10.0" and an Android
+  phone as "K". The app asks for them in an Accept-CH header (ACCEPT_CH),
+  and the browser sends them with the requests the page makes after it.
+  Safari and Firefox send none. Sec-CH-UA-Platform and -Platform-Version
+  give the system and its real version, Sec-CH-UA-Model a phone's model, and
+  Sec-CH-UA-Full-Version-List (or Sec-CH-UA, sent unasked) the browser's
+  brands, which name a Brave or a Chromium that its User-Agent calls Chrome.
 - X-Client, which the frontend sends with every request and puts in its
   reports as client (clientInfo in frontend/src/App.tsx), as a query string:
   tz, the browser's time zone, which is the visitor's own, unlike the
@@ -79,8 +92,13 @@ NORTHWESTERN_ASNS = {103, 5099, 7326}
 # The columns of the visits table that a request fills, in order.
 FIELDS = (
     "ip", "edge", "user_agent", "city", "region", "region_code", "country", "continent", "postal", "latitude", "longitude",
-    "cf_timezone", "asn", "timezone", "language", "screen", "view", "referrer",
+    "cf_timezone", "asn", "timezone", "language", "screen", "view", "referrer", "bot", "platform", "platform_version",
+    "model", "brands",
 )  # fmt: skip
+# The Client Hints the app asks browsers for, beyond those they send unasked.
+ACCEPT_CH = "Sec-CH-UA-Platform-Version, Sec-CH-UA-Model, Sec-CH-UA-Full-Version-List"
+HINTS = {"platform": "sec-ch-ua-platform", "platform_version": "sec-ch-ua-platform-version", "model": "sec-ch-ua-model"}
+LONGEST_BRANDS = 300  # characters of a list of brands, which run to about 120
 EDGE = {
     "city": "x-edge-city",
     "region": "x-edge-region",
@@ -132,6 +150,14 @@ def number(value: str | None, kind=float, low=-180, high=180):
     return n if low <= n <= high else None
 
 
+def hint(value: str | None, longest: int = LONGEST) -> str | None:
+    """A Client Hint's value, which is written as a quoted string."""
+    value = text(value, longest)
+    if value and len(value) >= 2 and value[0] == value[-1] == '"':
+        value = value[1:-1].strip()
+    return value or None
+
+
 def client(value) -> dict:
     """The browser's own fields from an X-Client header or a report's client,
     each kept only if it looks as it should."""
@@ -165,6 +191,9 @@ def request(headers, peer: str | None, key: str | None, sent=None) -> dict:
         out["latitude"] = number(headers.get("x-edge-lat"), low=-90, high=90)
         out["longitude"] = number(headers.get("x-edge-lon"))
         out["asn"] = number(headers.get("x-edge-asn"), int, 1, 2**32 - 1)
+        out["bot"] = {"true": True, "false": False}.get((headers.get("x-edge-bot") or "").strip().lower())
+    out |= {field: hint(headers.get(name)) for field, name in HINTS.items()}
+    out["brands"] = text(headers.get("sec-ch-ua-full-version-list") or headers.get("sec-ch-ua"), LONGEST_BRANDS)
     return out | client(sent if sent is not None else headers.get("x-client"))
 
 
@@ -200,9 +229,44 @@ def software(user_agent: str | None) -> tuple[str | None, str | None, str | None
         return None, None, None
     got = parse(user_agent)
     agent = got.user_agent and got.user_agent.family != "Other" and f"{got.user_agent.family} {got.user_agent.major or ''}".strip()
-    system = got.os and got.os.family != "Other" and f"{got.os.family} {version(got.os.major, got.os.minor)}".strip()
+    family = got.os and ("macOS" if got.os.family == "Mac OS X" else got.os.family)
+    system = family and family != "Other" and f"{family} {version(got.os.major, got.os.minor)}".strip()
     device = got.device and got.device.family not in ("Other", "Spider") and got.device.family
     return agent or None, system or None, device or None
+
+
+BRAND = re.compile(r'"([^"]+)"\s*;\s*v\s*=\s*"([^"]+)"')
+SYSTEMS = {"macOS": "macOS", "Android": "Android", "Chrome OS": "ChromeOS", "Chromium OS": "ChromeOS"}
+
+
+def brand(brands: str | None) -> str | None:
+    """The browser a list of Client Hint brands names, with its major
+    version ("Brave 131"), leaving out Chromium, which every one of them is
+    built on, and the made-up brands Chrome adds so that no site relies on
+    the list's order ("Not_A Brand"); "Chromium 131" when that is all."""
+    named = [(b, v.split(".")[0]) for b, v in BRAND.findall(brands or "") if not re.search(r"not.a.brand", b, re.IGNORECASE)]
+    for b, v in named:
+        if b != "Chromium":
+            return f"{b} {v}"
+    return f"Chromium {named[0][1]}" if named else None
+
+
+def hinted(platform: str | None, platform_version: str | None) -> str | None:
+    """The operating system Client Hints name, with its version: "macOS
+    15.2", "Windows 11", "Android 14"; None where they do not say more than
+    the User-Agent. Windows reports 13 and up for Windows 11 and 1 to 10 for
+    10, as Microsoft documents."""
+    parts = [int(p) if p.isdigit() else None for p in (platform_version or "").split(".")]
+    if not platform or not parts or parts[0] is None:
+        return None
+    if platform == "Windows":
+        return "Windows 11" if parts[0] >= 13 else "Windows 10" if parts[0] >= 1 else None
+    if platform in SYSTEMS:
+        shown = [str(p) for p in parts[:2] if p is not None]
+        if len(shown) == 2 and shown[1] == "0":
+            shown = shown[:1]
+        return f"{SYSTEMS[platform]} {'.'.join(shown)}"
+    return None
 
 
 def describe(row: dict | None) -> dict | None:
@@ -211,6 +275,14 @@ def describe(row: dict | None) -> dict | None:
     if not row:
         return None
     browser, system, device = software(row.get("user_agent"))
+    # Where the User-Agent leaves them out, the Client Hints say which
+    # Chromium browser, which system and which phone. A browser the
+    # User-Agent already names (Edge, Opera, Samsung Internet) keeps its name.
+    named = brand(row.get("brands"))
+    if named and browser and browser.split(" ")[0] == "Chrome" and not named.startswith(("Google Chrome", "Microsoft Edge")):
+        browser = named
+    system = hinted(row.get("platform"), row.get("platform_version")) or system
+    device = row.get("model") or device
     place = [row.get("city"), row.get("region") if row.get("region") != row.get("city") else None, row.get("country")]
     timezone = row.get("timezone") or row.get("cf_timezone")
     return {
@@ -234,4 +306,5 @@ def describe(row: dict | None) -> dict | None:
         "screen": row.get("screen"),
         "view": row.get("view"),
         "referrer": row.get("referrer"),
+        "bot": row.get("bot"),
     }

@@ -84,6 +84,43 @@ def test_a_visit_is_described():
     assert visitors.describe(None) is None
 
 
+PIXEL = "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+PIXEL_HINTS = {
+    "sec-ch-ua-platform": '"Android"',
+    "sec-ch-ua-platform-version": '"14.0.0"',
+    "sec-ch-ua-model": '"Pixel 8"',
+    "sec-ch-ua-full-version-list": '"Google Chrome";v="131.0.6778.86", "Chromium";v="131.0.6778.86", "Not_A Brand";v="24.0.0.0"',
+}
+
+
+def test_client_hints_say_what_the_user_agent_does_not():
+    row = visitors.request(through_cloudflare(**{"user-agent": PIXEL}, **PIXEL_HINTS), None, KEY)
+    assert (row["platform"], row["platform_version"], row["model"]) == ("Android", "14.0.0", "Pixel 8")
+    got = visitors.describe(row)
+    assert (got["browser"], got["os"], got["device"]) == ("Chrome Mobile 131", "Android 14", "Pixel 8")
+    # Without them, the frozen User-Agent is all there is.
+    bare = visitors.describe(visitors.request(through_cloudflare(**{"user-agent": PIXEL}), None, KEY))
+    assert bare["os"] == "Android 10" and bare["device"] != "Pixel 8"
+    # A Mac's real version, Windows 11 and Brave, which its User-Agent calls Chrome.
+    mac = {"user-agent": MAC, "sec-ch-ua-platform": '"macOS"', "sec-ch-ua-platform-version": '"15.2.0"', "sec-ch-ua": '"Brave";v="131", "Chromium";v="131", "Not_A Brand";v="24"'}
+    got = visitors.describe(visitors.request(mac, None, KEY))
+    assert (got["browser"], got["os"]) == ("Brave 131", "macOS 15.2")
+    assert visitors.hinted("Windows", "15.0.0") == "Windows 11" and visitors.hinted("Windows", "10.0.0") == "Windows 10"
+    assert visitors.hinted("Windows", "0.3.0") is None and visitors.hinted("Linux", "") is None
+    # A computer reports an empty model.
+    assert visitors.request({"sec-ch-ua-model": '""'}, None, KEY)["model"] is None
+    # Safari names the Mac as macOS too, if not its version.
+    assert visitors.software(MAC.replace("Chrome/131.0.0.0 Safari", "Version/18.2 Safari"))[1] == "macOS 10.15"
+
+
+def test_cloudflares_bot_flag_is_believed_only_beside_the_key():
+    assert visitors.request(through_cloudflare(**{"x-edge-bot": "true"}), None, KEY)["bot"] is True
+    assert visitors.request(through_cloudflare(**{"x-edge-bot": "false"}), None, KEY)["bot"] is False
+    assert visitors.request(through_cloudflare(), None, KEY)["bot"] is None
+    assert visitors.request(through_cloudflare(**{"x-edge-bot": "true"}), None, "another-key")["bot"] is None
+
+
 def test_northwesterns_network():
     assert visitors.on_campus("165.124.3.4", None) and visitors.on_campus("199.74.100.1", None)
     assert visitors.on_campus("2001:db8::1", 103)  # an address of AS103's, which no IPv4 block holds
@@ -109,7 +146,7 @@ def test_the_writer_keeps_addresses_and_one_row_a_visit():
     try:
         log = querylog.QueryLog()
         first = visitors.request(through_cloudflare(**{"x-client": ""}), None, KEY)  # a request without the browser's fields
-        later = visitors.request(through_cloudflare(**{"cf-connecting-ip": "73.1.2.3", "x-edge-city": "Chicago"}), None, KEY)
+        later = visitors.request(through_cloudflare(**{"cf-connecting-ip": "73.1.2.3", "x-edge-city": "Chicago", "x-edge-bot": "false"}, **PIXEL_HINTS), None, KEY)
         log.put("abcdefgh12345678", "search", False, IPHONE, {"q": "coral"}, first)
         log.put("abcdefgh12345678", "click", False, IPHONE, {"project": "a"}, later)
         log.seen("abcdefgh12345678", later)
@@ -122,6 +159,8 @@ def test_the_writer_keeps_addresses_and_one_row_a_visit():
         row = rows[0]
         # The first request's address and place stand; the browser's fields come from the later one.
         assert (str(row["ip"]), row["city"], row["timezone"], row["referrer"]) == ("129.105.12.34", "Evanston", "America/Chicago", "www.google.com")
+        # The hints fill in too; whether Cloudflare knew a bot is the first request's.
+        assert (row["bot"], row["model"], row["platform_version"]) == (None, "Pixel 8", "14.0.0")
         assert "abcdefgh12345678" in log.whole
     finally:
         if old is None:
@@ -142,3 +181,15 @@ def test_a_visit_known_whole_is_not_queued_again():
     items = [log.queue.get_nowait() for _ in range(log.queue.qsize())]
     assert [(row is not None, visit is not None) for row, visit in items] == [(True, True), (True, False)]
     assert items[0][0][5] == "129.105.12.34"
+
+
+def test_pages_ask_for_client_hints(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    import app
+
+    monkeypatch.setenv("FEEDBACK_KEY", "pw")
+    client = TestClient(app.app, base_url="https://prowl.nu")
+    page = client.get("/analytics", auth=("me", "pw"))
+    assert page.status_code == 200 and page.headers["accept-ch"] == visitors.ACCEPT_CH
+    assert "accept-ch" not in client.get("/api/nothing").headers

@@ -138,9 +138,14 @@ CREATE TABLE IF NOT EXISTS visits (
     view text,
     referrer text
 );
+ALTER TABLE visits ADD COLUMN IF NOT EXISTS bot boolean;
+ALTER TABLE visits ADD COLUMN IF NOT EXISTS platform text;
+ALTER TABLE visits ADD COLUMN IF NOT EXISTS platform_version text;
+ALTER TABLE visits ADD COLUMN IF NOT EXISTS model text;
+ALTER TABLE visits ADD COLUMN IF NOT EXISTS brands text;
 """
 # A visit's first row stands; the browser's fields fill in where it lacked them.
-FILL = ("timezone", "language", "screen", "view", "referrer")
+FILL = ("timezone", "language", "screen", "view", "referrer", "platform", "platform_version", "model", "brands")
 VISIT_INSERT = (
     f"INSERT INTO visits (visit, first, {', '.join(visitors.FIELDS)}) VALUES ({', '.join(['%s'] * (len(visitors.FIELDS) + 2))}) "
     f"ON CONFLICT (visit) DO UPDATE SET {', '.join(f'{c} = COALESCE(visits.{c}, EXCLUDED.{c})' for c in FILL)}"

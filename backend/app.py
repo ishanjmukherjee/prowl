@@ -144,7 +144,11 @@ app = FastAPI(lifespan=lifespan)
 async def canonical_host(request: Request, call_next):
     if request.headers.get("host", "").split(":")[0].lower() in REDIRECTED_HOSTS:
         return RedirectResponse(str(request.url.replace(scheme="https", netloc=CANONICAL_HOST)), status_code=301)
-    return await call_next(request)
+    response = await call_next(request)
+    # A page asks for the Client Hints its requests then carry (see visitors).
+    if response.headers.get("content-type", "").startswith("text/html"):
+        response.headers["Accept-CH"] = visitors.ACCEPT_CH
+    return response
 
 
 @app.exception_handler(StarletteHTTPException)

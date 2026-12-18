@@ -13,8 +13,9 @@ What is counted, and the numbers that decide it:
   abstract, shared, or was shown the feedback question.
   Nearly every visit that only opened a page is a crawler's, whatever its
   User-Agent says, and one that is a person's cannot be told from those. A
-  visit any of whose events is a bot's is left out, and so is the site's own
-  testing unless it is asked for.
+  visit any of whose events is a bot's is left out, as is one Cloudflare
+  knows for a crawler (see visitors), and so is the site's own testing
+  unless it is asked for.
 - Results update as a visitor types, so most searches are of a query half
   typed. A visit's searches that were on screen (see querylog) are taken in
   order, those in a row with the same query, lowercased and its spaces
@@ -203,7 +204,7 @@ def summarize(
 
     visits = []
     for id, mine in by_visit.items():
-        if any(e["data"].get("device") == "bot" for e in mine) or (not internal and any(e["internal"] for e in mine)):
+        if any(e["data"].get("device") == "bot" for e in mine) or (who.get(id) or {}).get("bot") or (not internal and any(e["internal"] for e in mine)):
             continue
         if since is not None and mine[-1]["at"] < since:
             continue
