@@ -1464,8 +1464,7 @@ function Search() {
             )
           })}
         </div>
-        <div className="years" role="group" aria-labelledby="years-label">
-          <span id="years-label">Years:</span>
+        <div className="years" role="group" aria-label="Years">
           <YearSelect value={from} onChange={(value) => change({ from: value })} label="From year" unset={FIRST_YEAR} />
           <span>to</span>
           <YearSelect value={to} onChange={(value) => change({ to: value })} label="To year" unset={LAST_YEAR} />
