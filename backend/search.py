@@ -125,6 +125,7 @@ from pipeline.projects import (
     QUERY_MODEL_REVISION,
     load_projects,
     rows,
+    stage,
 )
 from pipeline.records import same_person
 from pipeline.scrape_surg import DATA_DIR, fold
@@ -191,8 +192,10 @@ def fellowships(p: dict) -> list[dict]:
 
 def bm25_text(p: dict) -> str:
     parts = [p["title"]]
+    # A grant's title is the project's only where no poster, thesis or paper
+    # prints one (see projects.last_title), so it is added here, once.
     for g in grants(p):
-        parts += names(students(g))
+        parts += [g["title"] if g["title"] != p["title"] else None, *names(students(g))]
     for e in p["entries"]:
         parts += names(e["presenters"])
     for r in p["records"]:
@@ -272,7 +275,8 @@ def public(p: dict) -> dict:
 
     {id, share, title, made_title, disciplines, records}: disciplines is
     the ids of those the project is filed under, the main one first (see
-    pipeline.disciplines), and each record is {id, source, kind, year,
+    pipeline.disciplines), records are in the order the project went
+    through them, earliest first (see projects.stage), and each record is {id, source, kind, year,
     title, url} with, for a grant, its students and advisors, and for an AY
     URG grant also the kind of grant its list names it (grant: "Academic Year
     URG", "Conference Travel Grant" or "Undergraduate Language Grant"), its
@@ -340,7 +344,7 @@ def public(p: dict) -> dict:
         "title": p["title"],
         "made_title": p["made_title"],
         "disciplines": p["disciplines"],
-        "records": [shown(r) for r in p["records"]],
+        "records": [shown(r) for r in sorted(p["records"], key=stage)],
     }
 
 

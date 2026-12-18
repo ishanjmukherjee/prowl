@@ -58,10 +58,10 @@ type Project = {
   title: string | null
   made_title: string | null
   disciplines: string[] // the ids of those it is filed under, the main one first
-  records: ProjectRecord[]
+  records: ProjectRecord[] // in the order the project went through them, earliest first
   named?: string[] // the names printed on it that the query names a person by
 }
-type ExpoEntry = Listing & { year: number; source: string }
+type ExpoEntry = Listing & { year: number; source: string; record: string }
 // The source filters, as the row of them reads.
 const SOURCES = [
   ['surg', 'Grants'],
@@ -2325,14 +2325,10 @@ function Result({
   const papers = project.records.filter((r) => r.kind === 'paper')
   const fellowships = project.records.filter((r) => r.kind === 'fellowship')
   const expo: ExpoEntry[] = project.records
-    .flatMap((r) => (r.listings ?? []).map((e) => ({ ...e, year: r.year, source: r.source })))
+    .flatMap((r) => (r.listings ?? []).map((e) => ({ ...e, year: r.year, source: r.source, record: r.id })))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
   const parts = sections(expo)
-  // A thesis or paper whose abstract a poster above already shows (an Expo
-  // poster often prints the thesis's, or most of it) shows only its heading.
-  const written = writings(theses, papers).map((w) =>
-    parts.some((s) => sameAbstract(s.abstract, w.abstract)) ? { ...w, abstract: '' } : w,
-  )
+  const written = writings(theses, papers)
 
   // The byline under the title: the awardees; for a project without a grant,
   // everyone who presented it; or for a thesis or paper alone, its authors.
@@ -2370,8 +2366,43 @@ function Result({
   const lists = [...new Map(fellowships.map((r) => [r.url, r])).values()].map((r) =>
     sourceLink(r.id, r.source, r.url, r.url.includes('previous') ? 'Previous Leopold Fellows' : `Leopold Fellows ${academicYear(r)}`),
   )
-  const years = [...new Map(parts.map((s) => [`${s.source} ${s.year}`, s])).values()]
-  const multiple = parts.length + written.length > 1
+  // The stages the project went through: a grant, a year's posters at one
+  // event, a thesis (however many departments list it) or a paper. With more
+  // than one, each stage is a section headed by what it was, newest first,
+  // under the title the work was last known by (the backend's
+  // projects.last_title), and a grant is one of them.
+  const stages = new Set(
+    project.records.map((r) => (r.kind === 'grant' || r.kind === 'paper' ? r.id : `${r.kind} ${r.source} ${r.year}`)),
+  )
+  const staged = stages.size > 1
+  const funded: Section[] = staged
+    ? grants.map((g) => ({
+        key: g.id,
+        year: g.year,
+        source: g.source,
+        title: g.title,
+        students: (g.students ?? []).map((name) => ({ name, advisors: g.advisors ?? [] })),
+        abstract: '',
+        abstractSource: null,
+        label: fundedBy(g),
+        records: [g],
+      }))
+    : []
+  // A section's place among the project's records, which come earliest first.
+  const at = new Map(project.records.map((r, i) => [r.id, i]))
+  const latest = (s: Section) =>
+    Math.max(...[...(s.entries ?? []).map((e) => e.record), ...(s.records ?? []).map((r) => r.id)].map((id) => at.get(id)!))
+  // An abstract is shown once, under the newest stage that gives it: an Expo
+  // poster often prints its thesis's, or most of it, and a NURJ paper its poster's.
+  const said: string[] = []
+  const ordered = [...parts, ...written, ...funded]
+    .sort((a, b) => latest(b) - latest(a))
+    .map((s) => {
+      if (!s.abstract) return s
+      if (said.some((t) => sameAbstract(t, s.abstract))) return { ...s, abstract: '', abstractSource: null }
+      said.push(s.abstract)
+      return s
+    })
   // Every listing gets its own link, also where its abstract is shown merged
   // with another's; a year's listings are told apart by their pages.
   const listed = new Map<number, number>()
@@ -2404,7 +2435,11 @@ function Result({
             : [sourceLink(r.id, 'nurj-pdf', r.pdf, label(`NURJ ${r.year}`, 'paper'), true)],
       ),
       ...(s.records ?? []).map((r) =>
-        r.kind === 'thesis' ? thesisLink(r) : sourceLink(r.id, r.source, r.url, label(`NURJ ${r.year}`, paperLink(r))),
+        r.kind === 'grant'
+          ? winnersLink(r)
+          : r.kind === 'thesis'
+            ? thesisLink(r)
+            : sourceLink(r.id, r.source, r.url, label(`NURJ ${r.year}`, paperLink(r))),
       ),
     ]
     return links.filter((l, i) => links.findIndex((m) => m.href === l.href && m.label === l.label) === i)
@@ -2428,30 +2463,22 @@ function Result({
     return own ? byline(repeat ? students.map((x) => ({ ...x, advisors: [] })) : students) : null
   }
 
-  // The sections the card shows under its title. A thesis or paper with
-  // nothing of its own to show, neither title, people nor abstract, has none.
-  const all = [
-    ...parts.map((s) => ({
+  // The sections the card shows under its title. Each is headed by its stage
+  // when the project went through several, and by its own title where that
+  // differs from the card's, as the work was known then. A thesis or paper
+  // with nothing of its own to show, neither title, people nor abstract, has none.
+  const all = ordered.map((s) => {
+    const own = sameTitle(s.title, project.title) || nearTitle(s.title, project.title) ? null : s.title ? `as “${s.title}”` : 'untitled'
+    return {
       section: s,
-      heading:
-        s.title !== project.title
-          ? `${SOURCE_NAMES[s.source]} ${s.year}: ${s.title ?? 'untitled'}`
-          : years.length > 1 || written.length
-            ? `${SOURCE_NAMES[s.source]} ${s.year}`
-            : null,
+      heading: own ? `${s.label}, ${own}` : staged ? s.label! : null,
       who: people(s.students),
-    })),
-    ...written.map((w) => ({
-      section: w,
-      heading: !sameTitle(w.title, project.title) ? `${w.label}: ${w.title}` : multiple ? w.label! : null,
-      who: people(w.students),
-    })),
-  ]
+    }
+  })
   const shown = all.filter((x) => x.section.entries || x.heading || x.who || x.section.abstract)
-  // With several sections, each one's links sit under it, and a grant's under
-  // the card's byline: the title and byline are the grant's, which has no
-  // section. A thesis or paper not shown has none either, so its links come
-  // after the last section. With one section or none, all the links do.
+  // With several sections, each one's links sit under it. A thesis or paper
+  // not shown has none, so its links come after the last section. With one
+  // section or none, all the links do, and a grant's winners list first.
   //
   // A link to a record's own document names the record's source and year
   // ("NURJ 2015 post", "Thesis 2015") unless it sits under a section heading
@@ -2460,32 +2487,45 @@ function Result({
   // it ("SURG 2015 winners").
   const apart = shown.length > 1
   const rest = all.filter((x) => !apart || !shown.includes(x)).map((x) => x.section)
-  const winners = grants.map((g) => sourceLink(g.id, g.source, g.url, `${SOURCE_NAMES[g.source]} ${g.year} winners`))
-  const below = [...(apart ? [] : winners), ...rest.flatMap((s) => sources(s, false)), ...rest.flatMap(credit), ...lists]
+  const winners = staged ? [] : grants.map(winnersLink)
+  const below = [...winners, ...rest.flatMap((s) => sources(s, false)), ...rest.flatMap(credit), ...lists]
+
+  // One tag a stage, but one a year for a thesis two departments list (the
+  // source links name the department), and one for all a project's
+  // fellowships, which can run to fifteen years: the academic years they span.
+  const tags: React.ReactElement[] = []
+  const tagged = new Set<string>()
+  for (const r of project.records) {
+    const key = r.kind === 'fellowship' ? 'leopold' : r.kind === 'grant' || r.kind === 'paper' ? r.id : `${r.kind} ${r.source} ${r.year}`
+    if (tagged.has(key)) continue
+    tagged.add(key)
+    if (r.kind === 'grant') tags.push(<Tag key={key} look="surg" source="surg" year={r.year} name={SOURCE_NAMES[r.source]} />)
+    else if (r.kind === 'presentation')
+      tags.push(<Tag key={key} look="expo" source="expo" year={r.year} name={SOURCE_NAMES[r.source]} />)
+    else if (r.kind === 'thesis') tags.push(<Tag key={key} look="thesis" source="theses" year={r.year} name="Thesis" />)
+    else if (r.kind === 'paper') tags.push(<Tag key={key} look="nurj" source="nurj" year={r.year} name="NURJ" />)
+    else
+      tags.push(
+        <Tag key={key} look="leopold" source="leopold" year={fellowships[0].year} last={fellowships.at(-1)!.year} name="Leopold" />,
+      )
+  }
 
   return (
     <Names.Provider value={printed}>
       <article className="result" onClick={clicked} onAuxClick={clicked}>
         <ShareButton project={project} place={place} />
         <div className="tags">
-          {grants.map((g) => (
-            <Tag key={g.id} look="surg" source="surg" year={g.year} name={SOURCE_NAMES[g.source]} />
-          ))}
-          {years.map((s) => (
-            <Tag key={`${s.source} ${s.year}`} look="expo" source="expo" year={s.year} name={SOURCE_NAMES[s.source]} />
-          ))}
-          {/* One tag a year, also for a thesis two departments list: the
-              source links name the department. */}
-          {[...new Set(theses.map((t) => t.year))].map((year) => (
-            <Tag key={year} look="thesis" source="theses" year={year} name="Thesis" />
-          ))}
-          {papers.map((x) => (
-            <Tag key={x.id} look="nurj" source="nurj" year={x.year} name="NURJ" />
-          ))}
-          {/* One tag for all a project's fellowships, which can run to
-              fifteen years: the academic years they span. */}
-          {fellowships.length > 0 && (
-            <Tag look="leopold" source="leopold" year={fellowships[0].year} last={fellowships.at(-1)!.year} name="Leopold" />
+          {/* A tag for each stage, in the order the project went through
+              them, an arrow before each but the first. */}
+          {tags.map((tag, i) =>
+            i ? (
+              <span key={tag.key} className="then">
+                <span aria-hidden="true">→</span>
+                {tag}
+              </span>
+            ) : (
+              tag
+            ),
           )}
           {/* The disciplines the project is filed under. Each is a link to
               the search with it chosen, or dropped if it is chosen already;
@@ -2531,7 +2571,6 @@ function Result({
               {g.grant}, {academicYear(g)}: {g.note![0].toUpperCase() + g.note!.slice(1)}
             </p>
           ))}
-        {apart && <Links links={winners} />}
         {shown.map(({ section, heading, who }) => (
           <Abstract
             key={section.key}
@@ -2576,6 +2615,17 @@ function Result({
 
 // A fellowship's or AY URG grant's academic year, as "2019–20".
 const academicYear = (r: ProjectRecord) => r.academic_year!.replace('-', '–')
+
+// A grant as a stage of its project: "Funded by SURG 2022", or for an
+// academic-year grant its kind and year, "Funded by a Conference Travel
+// Grant, 2019–20".
+function fundedBy(g: ProjectRecord) {
+  if (g.source !== 'ay_urg') return `Funded by ${SOURCE_NAMES[g.source]} ${g.year}`
+  return `Funded by ${/^[AEIOU]/.test(g.grant!) ? 'an' : 'a'} ${g.grant}, ${academicYear(g)}`
+}
+
+// A grant's list of winners, which names many.
+const winnersLink = (g: ProjectRecord) => sourceLink(g.id, g.source, g.url, `${SOURCE_NAMES[g.source]} ${g.year} winners`)
 
 // The rows a result shows of a project's fellowships before "Show earlier years".
 const FELLOW_ROWS = 3
@@ -2752,7 +2802,7 @@ function writings(theses: ProjectRecord[], papers: ProjectRecord[]): Section[] {
       students: people(x),
       abstract: x.abstract ?? '',
       abstractSource: null,
-      label: `NURJ ${x.year}`,
+      label: `Published in NURJ ${x.year}`,
       records: [x],
     })
   return out
@@ -2776,7 +2826,7 @@ type Section = {
   students: Student[]
   abstract: string // '' where a thesis or paper has none
   abstractSource: ExpoEntry['abstract_source']
-  label?: string // a thesis's or paper's name for itself in a heading
+  label?: string // the stage it was, as its heading names it ("Presented at Expo 2023")
   entries?: ExpoEntry[] // a poster's listings
   records?: ProjectRecord[] // a thesis's records, or a paper's one
 }
@@ -2813,6 +2863,7 @@ function sections(expo: ExpoEntry[]): Section[] {
         students: [],
         abstract: e.abstract,
         abstractSource: e.abstract_source,
+        label: `Presented at ${SOURCE_NAMES[e.source]} ${e.year}`,
         entries: [],
       }
       byAbstract.set(e.abstract, s)

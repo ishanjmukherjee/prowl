@@ -83,30 +83,31 @@ def by(students: list[str], advisors: list[str], who: str = "By") -> str:
 
 
 def heading(what: str, own: str | None, shown: str) -> str:
-    """A record's heading: what it is, and its title where the page's
-    differs from it."""
+    """A record's heading: the stage of the project it was, and its own
+    title where the page's differs from it, as the work was known then."""
     if own and own.casefold() != shown.casefold():
-        what += f": {escape(own)}"
+        what += f", as &ldquo;{escape(own)}&rdquo;"
     return f"<h2>{what}</h2>"
 
 
 def record(x: dict, shown: str) -> str:
-    """One of a project's records but a fellowship: what it is, its people,
-    abstract and links."""
+    """One of a project's records but a fellowship: the stage it was, its
+    people, abstract and links."""
     tag = f"{TAG[x['source']]} {x['year']}"
     if x["kind"] == "grant":
-        what = f"{escape(x['grant'])}, {escape(x['academic_year'])}" if x["source"] == "ay_urg" else f"{tag} grant"
+        grant = x.get("grant") or ""
+        what = f"Funded by {'an' if grant[:1] in 'AEIOU' else 'a'} {escape(grant)}, {escape(x['academic_year'])}" if x["source"] == "ay_urg" else f"Funded by {tag}"
         note = paragraph(x["note"][0].upper() + x["note"][1:]) if x.get("note") else ""
         return f"<section>{heading(what, x['title'], shown)}{by(x['students'], x['advisors'], 'Awarded to')}{note}{line(link(x['url'], 'Winners list'))}</section>"
     if x["kind"] in ("thesis", "paper"):
-        what = f"{escape(x['department'])} honors thesis" if x["kind"] == "thesis" else "NURJ paper"
+        what = f"{escape(x['department'])} honors thesis, {x['year']}" if x["kind"] == "thesis" else f"Published in NURJ {x['year']}"
         return (
-            f"<section>{heading(f'{what}, {x['year']}', x['title'], shown)}"
+            f"<section>{heading(what, x['title'], shown)}"
             f"{by(x['students'], x['advisors'])}{paragraph(x['abstract'])}"
             f"{line(link(x['pdf'], 'PDF'), link(x['url'], 'Source'))}</section>"
         )
     return "".join(
-        f"<section>{heading(f'{tag} poster', e['title'], shown)}"
+        f"<section>{heading(f'Presented at {tag}', e['title'], shown)}"
         f"{by(e['presenters'], e['advisors'], 'Presented by')}{paragraph(e['abstract'])}"
         f"{line(link((e['pdf'] or {}).get('url'), (e['pdf'] or {}).get('kind') or 'PDF'), link(e['url'], 'Listing'))}</section>"
         for e in x["listings"]
@@ -167,7 +168,8 @@ def project(r: dict, similar: list[dict]) -> str:
     return (
         f'<article class="no-script"><h1>{escape(shown)}</h1>'
         f"{line(f'Filed under {escape(filed)}.' if filed else '')}"
-        + "".join(record(x, shown) for x in r["records"] if x["kind"] != "fellowship")
+        # Newest first, under the title the work was last known by.
+        + "".join(record(x, shown) for x in reversed(r["records"]) if x["kind"] != "fellowship")
         + (fellowships(fellows, shown) if fellows else "")
         + (f"<h2>Similar projects</h2><ul>{like}</ul>" if like else "")
         + f'<p>More projects of {yearly}, or <a href="/browse">every year</a>.</p>'
@@ -276,15 +278,23 @@ def tags(r: dict, year: int | None = None) -> str:
         return f'<a class="tag {look}" href="/browse/{y}">{escape(label)}</a>'
 
     rs = r["records"]
-    out = [tag("surg", f"{TAG[x['source']]} {x['year']}", x["year"]) for x in rs if x["kind"] == "grant"]
-    out += [tag("expo", f"{TAG[s]} {y}", y) for s, y in dict.fromkeys((x["source"], x["year"]) for x in rs if x["kind"] == "poster")]
-    out += [tag("thesis", f"Thesis {y}", y) for y in dict.fromkeys(x["year"] for x in rs if x["kind"] == "thesis")]
-    out += [tag("nurj", f"NURJ {x['year']}", x["year"]) for x in rs if x["kind"] == "paper"]
     fellowships = sorted(x["year"] for x in rs if x["kind"] == "fellowship")
-    if fellowships:
-        first, last = fellowships[0], fellowships[-1]
-        out.append(tag("leopold", f"Leopold {first}–{str(last + 1)[2:]}", first if year not in fellowships else year))
-    return f'<div class="tags">{"".join(out)}</div>'
+    # One tag a stage, in the order the project went through them (see
+    # search.public), as the site's.
+    out: dict[tuple, str] = {}
+    for x in rs:
+        if x["kind"] == "grant":
+            out[(x["id"],)] = tag("surg", f"{TAG[x['source']]} {x['year']}", x["year"])
+        elif x["kind"] == "presentation":
+            out.setdefault((x["source"], x["year"]), tag("expo", f"{TAG[x['source']]} {x['year']}", x["year"]))
+        elif x["kind"] == "thesis":
+            out.setdefault(("thesis", x["year"]), tag("thesis", f"Thesis {x['year']}", x["year"]))
+        elif x["kind"] == "paper":
+            out[(x["id"],)] = tag("nurj", f"NURJ {x['year']}", x["year"])
+        else:
+            first, last = fellowships[0], fellowships[-1]
+            out.setdefault(("leopold",), tag("leopold", f"Leopold {first}–{str(last + 1)[2:]}", first if year not in fellowships else year))
+    return f'<div class="tags">{"<span class=\"then\" aria-hidden=\"true\">&rarr;</span>".join(out.values())}</div>'
 
 
 def once(people: list[str]) -> list[str]:

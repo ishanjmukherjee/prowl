@@ -1745,3 +1745,13 @@ h2.section {
     --height: 32px;
   }
 }
+
+/* An arrow from one stage of a project to the next, kept on the line of the
+   tag it leads to. */
+.then {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
