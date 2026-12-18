@@ -14,11 +14,12 @@ Where the server is, is not in the repository:
 - SERVED_KEY, or the file ~/.prowl_served_key: the key the server was
   started with.
 
-effort is "think" or "off": whether the model reasons before it answers.
-The answer is held to the schema by the server (guided decoding), after the
-reasoning.
+effort is the model's own name for how long it reasons before it answers
+("low", "high" or "xhigh" for Qwen4), or "none" for not at all. The answer
+is held to the schema by the server (guided decoding), after the reasoning.
+Sampling is left to the defaults the model ships with.
 
-Usage: uv run python -m pipeline.served PROMPT --model M [--effort think]
+Usage: uv run python -m pipeline.served PROMPT --model M [--effort high]
 prints one call's answer and usage, to check that the server answers.
 """
 
@@ -65,13 +66,13 @@ def harness() -> str:
     return f"vllm {version}".strip()
 
 
-def call(prompt: str, schema: dict, model: str, effort: str = "think", timeout: int = 900) -> dict:
+def call(prompt: str, schema: dict, model: str, effort: str = "high", timeout: int = 900) -> dict:
     """One call; see the module docstring for what it answers."""
     body = {
         "model": model,
         "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}],
         "response_format": {"type": "json_schema", "json_schema": {"name": "answer", "schema": schema}},
-        "chat_template_kwargs": {"enable_thinking": effort != "off"},
+        "reasoning_effort": effort,
         "max_tokens": MAX_TOKENS,
     }
     try:
@@ -99,7 +100,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("prompt")
     parser.add_argument("--model", required=True)
-    parser.add_argument("--effort", default="think", choices=["think", "off"])
+    parser.add_argument("--effort", default="high")
     args = parser.parse_args()
     schema = {"type": "object", "properties": {"answer": {"type": "string"}}, "required": ["answer"]}
     print(harness())
