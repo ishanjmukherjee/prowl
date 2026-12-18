@@ -447,6 +447,22 @@ h1 a {
   cursor: pointer;
 }
 
+/* An end that narrows the results, drawn as a chosen chip. */
+.years .select.on select {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.years .select.on::after {
+  background: var(--accent);
+}
+
+/* Some browsers draw the open list in the select's own colours. */
+.years option {
+  background: var(--surface);
+  color: var(--text);
+}
+
 /* The discipline chips: one line of them, then the button for the rest.
    They scroll away with the page rather than staying pinned. */
 .filters,
