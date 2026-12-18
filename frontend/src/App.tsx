@@ -1434,9 +1434,9 @@ function Search() {
           })}
         </div>
         <div className="years">
-          <YearSelect value={from} onChange={(value) => change({ from: value })} label="From year" unset="Earliest" />
+          <YearSelect value={from} onChange={(value) => change({ from: value })} label="From year" unset={FIRST_YEAR} />
           <span>to</span>
-          <YearSelect value={to} onChange={(value) => change({ to: value })} label="To year" unset="Latest" />
+          <YearSelect value={to} onChange={(value) => change({ to: value })} label="To year" unset={LAST_YEAR} />
         </div>
       </div>
 
@@ -1704,8 +1704,10 @@ function SearchBox({
   )
 }
 
-// One end of the year range. An end left unset is named for what it means,
-// so the pair reads "Earliest to Latest" rather than "Any year to Any year".
+// One end of the year range. An end left unset shows the year it stands
+// for, the index's first or last, so the pair reads "1980 to 2026" and says
+// at a glance that it is a range of years. Choosing that year unsets the end
+// again, so the address keeps no bound that filters nothing.
 function YearSelect({
   value,
   onChange,
@@ -1715,12 +1717,15 @@ function YearSelect({
   value: string
   onChange: (value: string) => void
   label: string
-  unset: string
+  unset: number
 }) {
   return (
     <span className="select">
-      <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>
-        <option value="">{unset}</option>
+      <select
+        value={value || unset}
+        onChange={(e) => onChange(e.target.value === String(unset) ? '' : e.target.value)}
+        aria-label={label}
+      >
         {YEARS.map((y) => (
           <option key={y} value={y}>
             {y}
