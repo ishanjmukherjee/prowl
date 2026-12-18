@@ -1434,9 +1434,9 @@ function Search() {
           })}
         </div>
         <div className="years">
-          <YearSelect value={from} onChange={(value) => change({ from: value })} label="From year" />
+          <YearSelect value={from} onChange={(value) => change({ from: value })} label="From year" unset="Earliest" />
           <span>to</span>
-          <YearSelect value={to} onChange={(value) => change({ to: value })} label="To year" />
+          <YearSelect value={to} onChange={(value) => change({ to: value })} label="To year" unset="Latest" />
         </div>
       </div>
 
@@ -1704,11 +1704,23 @@ function SearchBox({
   )
 }
 
-function YearSelect({ value, onChange, label }: { value: string; onChange: (value: string) => void; label: string }) {
+// One end of the year range. An end left unset is named for what it means,
+// so the pair reads "Earliest to Latest" rather than "Any year to Any year".
+function YearSelect({
+  value,
+  onChange,
+  label,
+  unset,
+}: {
+  value: string
+  onChange: (value: string) => void
+  label: string
+  unset: string
+}) {
   return (
     <span className="select">
       <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>
-        <option value="">Any year</option>
+        <option value="">{unset}</option>
         {YEARS.map((y) => (
           <option key={y} value={y}>
             {y}
@@ -1758,8 +1770,8 @@ const LIST_MARGIN = 12 // kept clear between the open list and the window's bott
 //
 // A search that finds nothing offers nothing, and with nothing chosen the
 // row is then empty: the button alone stands at its start and reads "Any
-// discipline", as the year selects read "Any year". It keeps the row's
-// height, so the notice below does not move as a query stops matching.
+// discipline". It keeps the row's height, so the notice below does not move
+// as a query stops matching.
 function Disciplines({
   offered,
   browsing,
