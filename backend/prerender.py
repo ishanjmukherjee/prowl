@@ -330,7 +330,7 @@ def chrome(heading: str, body: str) -> str:
     return (
         f'<div class="page browse"><header><h1><a href="/">{wordmark}</a></h1></header>'
         f'<main><h2 class="heading">{heading}</h2>{body}</main>'
-        '<footer class="credit">Built by <a href="https://ishanjmukherjee.github.io/">Ishan Mukherjee</a></footer></div>'
+        '<footer class="credit">Built by <a href="https://ishanjmukherjee.github.io/" target="_blank" rel="noopener">Ishan Mukherjee</a></footer></div>'
     )
 
 
