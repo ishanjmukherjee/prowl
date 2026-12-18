@@ -34,6 +34,16 @@ def test_the_second_judge_grades_what_the_first_left_open():
     assert not eval_judge.awaited("t001", "p", {"claude": 2, "gemini": 1})
 
 
+def test_kappa_is_agreement_beyond_chance():
+    assert eval_judge.kappa([(3, 2), (0, 1), (2, 3), (1, 0)]) == 1.0
+    assert eval_judge.kappa([(3, 0), (0, 3), (2, 2), (1, 1)]) == 0.0
+
+
+def test_projects_are_sorted_by_how_the_judges_left_them():
+    have = {"t1": {"a": {"claude": 3, "gemini": 1}, "b": {"claude": 2, "gemini": 2}, "c": {"claude": 1, "gemini": 0}, "d": {"claude": 0}}}
+    assert eval_judge.strata(have) == {"split": [("t1", "a")], "relevant": [("t1", "b")], "marginal": [("t1", "c")], "zero": [("t1", "d")]}
+
+
 def test_sync_numbers_only_what_changed(tmp_path, monkeypatch):
     monkeypatch.setattr(eval_judge, "CORPUS", tmp_path / "corpus.jsonl")
     first = eval_judge.sync({"a": {"key": "1"}, "b": {"key": "2"}})

@@ -67,9 +67,21 @@ less than WEEK_FLOOR, or when the limit refuses a call, and exits 3; what it has
 batches in data/eval/work/, which git ignores), so the same command carries
 on after the limit resets.
 
+The judges are models, and models call more projects relevant than people
+do, and agree with each other more than with people. label is for checking
+them against a person: it shows a need and a project as the judges saw
+them, without their grades, and takes a grade from the keyboard into
+data/eval/human.jsonl ({topic, need, project, key, grade}). It draws most
+from where a person's grade says most (LABEL_SHARES): projects the judges
+split on and projects they call relevant. agreement prints how far the
+judges agree with each other and with the person, as Cohen's kappa on
+relevant or not.
+
 Usage: uv run python -m eval_judge screen [--topic ID ...] [--jobs 8]
        uv run python -m eval_judge grade [--judge NAME ...] [--topic ID ...] [--jobs 4] [--no-pool]
        uv run python -m eval_judge status
+       uv run python -m eval_judge label [-n 100]
+       uv run python -m eval_judge agreement
 """
 
 import argparse
@@ -96,6 +108,7 @@ TOPICS = EVAL / "topics.jsonl"
 CORPUS = EVAL / "corpus.jsonl"
 SCREEN = EVAL / "screen.jsonl"
 GRADES = EVAL / "grades.jsonl"
+HUMAN = EVAL / "human.jsonl"
 WORK = EVAL / "work"
 SCREEN_BRIEF = "prompts/eval_screen.md"
 GRADE_BRIEF = "prompts/eval_grade.md"
@@ -120,6 +133,8 @@ MARGIN = 2
 WEEK_FLOOR = 10
 AGY_FIVE_HOUR = "Gemini Models Five Hour Limit"
 RELEVANT = 2
+# The share of a labelling session drawn from each of strata()'s kinds of project.
+LABEL_SHARES = {"split": 0.3, "relevant": 0.4, "marginal": 0.2, "zero": 0.1}
 # A model's safety filter declining a batch, as Claude Code words it. Some
 # batches of biology abstracts are declined whatever is asked of them.
 REFUSAL = re.compile(r"can't help with this|/legal/aup", re.IGNORECASE)
@@ -515,6 +530,81 @@ def grade(args) -> int:
     return code
 
 
+def kappa(pairs: list[tuple[int, int]]) -> float:
+    """Cohen's kappa between two readers on whether a project is relevant (a grade of RELEVANT or more)."""
+    a, b = [x >= RELEVANT for x, _ in pairs], [y >= RELEVANT for _, y in pairs]
+    n = len(pairs)
+    observed = sum(x == y for x, y in zip(a, b)) / n
+    chance = sum(a) * sum(b) / n**2 + (n - sum(a)) * (n - sum(b)) / n**2
+    return (observed - chance) / (1 - chance) if chance < 1 else 1.0
+
+
+def strata(have: dict) -> dict[str, list[tuple[str, str]]]:
+    """The graded (topic, project) pairs by how the judges left them: "split"
+    (one judge says relevant, another not), "relevant", "marginal" (at most a
+    1) and "zero", each in an order fixed by a hash."""
+    out = defaultdict(list)
+    for topic, projects in have.items():
+        for project, x in projects.items():
+            said = {g >= RELEVANT for g in x.values()}
+            out["split" if len(said) > 1 else "relevant" if said == {True} else "marginal" if max(x.values()) else "zero"].append((topic, project))
+    return {k: sorted(v, key=lambda pair: short(" ".join(pair))) for k, v in out.items()}
+
+
+def label(args) -> int:
+    from search import Index
+
+    texts = shown(Index())
+    corpus = sync(texts)
+    keys = {r["id"]: r["key"] for r in corpus}
+    by_id = {t["id"]: t for t in topics()}
+    done = {(r["topic"], r["project"]) for r in load(HUMAN) if by_id.get(r["topic"], {}).get("need_key") == r["need"] and keys.get(r["project"]) == r["key"]}
+    by_stratum = strata(grades(corpus))
+    # Most of a session goes where a person's grade says most: where the judges split, then what they call relevant.
+    queue = [pair for name, share in LABEL_SHARES.items() for pair in by_stratum.get(name, [])[: round(args.n * share)]]
+    queue = sorted((pair for pair in queue if pair not in done), key=lambda pair: short(" ".join(pair)))
+    print(f"{len(queue)} to grade. Type 0, 1, 2 or 3 and Enter; s skips one, q stops. The judges' grades are not shown.\n")
+    for n, (topic, project) in enumerate(queue, 1):
+        print(f"[{n}/{len(queue)}] What they want: {by_id[topic]['need']}\n\n{texts[project]['judge']}\n")
+        while (answer := input("grade: ").strip()) not in ("0", "1", "2", "3", "s", "q"):
+            pass
+        if answer == "q":
+            break
+        if answer != "s":
+            with HUMAN.open("a") as f:
+                f.write(json.dumps({"topic": topic, "need": by_id[topic]["need_key"], "project": project, "key": keys[project], "grade": int(answer)}) + "\n")
+        print()
+    return 0
+
+
+def agreement(_args) -> int:
+    corpus = load(CORPUS)
+    keys = {r["id"]: r["key"] for r in corpus}
+    needs = {t["id"]: t["need_key"] for t in topics()}
+    have = grades(corpus)
+    names = list(JUDGES)
+
+    def line(label: str, pairs: list[tuple[int, int]]) -> None:
+        if len(pairs) < 2:
+            print(f"{label}: {len(pairs)} projects graded by both, too few to say")
+            return
+        table = Counter((x >= RELEVANT, y >= RELEVANT) for x, y in pairs)
+        print(f"{label}: {len(pairs)} projects, kappa {kappa(pairs):.2f}; relevant to both {table[True, True]}, to the first alone {table[True, False]}, to the second alone {table[False, True]}, to neither {table[False, False]}")
+
+    for i, a in enumerate(names):
+        for b in names[i + 1 :]:
+            line(f"{a} and {b}", [(x[a], x[b]) for g in have.values() for x in g.values() if a in x and b in x])
+    print(f"(a judge after the first grades only what the first gave 1 or more, and {CONFIRM:.0%} of its 0s)")
+    human = {(r["topic"], r["project"]): r["grade"] for r in load(HUMAN) if needs.get(r["topic"]) == r["need"] and keys.get(r["project"]) == r["key"]}
+    if not human:
+        print("no human grades yet; run eval_judge label")
+        return 0
+    for name in names:
+        line(f"human and {name}", [(g, have[t][p][name]) for (t, p), g in human.items() if name in have[t].get(p, {})])
+    line("human and the judges together", [(g, RELEVANT if relevant(have[t][p]) else 0) for (t, p), g in human.items() if have[t].get(p)])
+    return 0
+
+
 def status(_args) -> int:
     corpus = load(CORPUS)
     latest = max((r["since"] for r in corpus), default=0)
@@ -548,8 +638,11 @@ def main() -> int:
     g.add_argument("--jobs", type=int, default=4)
     g.add_argument("--no-pool", action="store_true", help="grade only what the screen kept")
     sub.add_parser("status")
+    lab = sub.add_parser("label")
+    lab.add_argument("-n", type=int, default=100, help="how many projects the session draws from")
+    sub.add_parser("agreement")
     args = parser.parse_args()
-    return {"screen": screen, "grade": grade, "status": status}[args.cmd](args)
+    return {"screen": screen, "grade": grade, "status": status, "label": label, "agreement": agreement}[args.cmd](args)
 
 
 if __name__ == "__main__":
