@@ -47,7 +47,7 @@ The site logs every search with the results it returned, every project page load
 
 ## Crawlers and agents
 
-`frontend/public/robots.txt` asks crawlers to keep to the home page, the project pages and the browse pages. It leaves `/api/` open, so that an agent someone points at the site can search for them, and `frontend/public/llms.txt` tells such an agent how.
+`frontend/public/robots.txt` asks crawlers to keep to the home page, the project pages and the browse pages, and says in a Cloudflare content signal (`Content-Signal: search=yes, ai-input=yes, ai-train=yes`) that the site may be indexed, used to answer questions and used to train models. It leaves `/api/` open, so that an agent someone points at the site can search for them, and `frontend/public/llms.txt` tells such an agent how.
 
 - Every page links llms.txt in its head, names it in a `llms` meta tag, which tools that fetch pages for a model often pass on, and points to it in text that only a reader running no scripts sees (a project's page points to the project's JSON too), every 404 points to it, and `/.well-known/llms.txt` serves it as well.
 - A request that asks for Markdown before HTML (`Accept: text/markdown`), as an agent's fetch can, gets llms.txt from `/` in place of the page, and from a project's page the project written out as Markdown (`prerender.project_markdown`).
