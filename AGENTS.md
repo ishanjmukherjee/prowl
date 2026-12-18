@@ -20,6 +20,8 @@ Material that is not public stays out of this repository, in private repositorie
 
 Railway builds the `Dockerfile` and deploys the `web` service at prowl.nu on every push to `main`. The service's health check path is `/api/health`, set in the Railway service settings rather than a `railway.json`, so Railway keeps traffic on the old container until the new one has loaded the index and answers; without it, each deploy served 502s for the 10 to 25 seconds the server takes to start.
 
+prowl.nu is proxied by Cloudflare, which serves `/assets/` from its cache. Railway bills by the byte for what leaves it, so what Cloudflare caches costs nothing to serve.
+
 ## Search engines
 
 The site is drawn by JavaScript, so its pages arrive as an empty shell, which search engines that run no scripts, and any that index before running them, see as blank. Each project's page (`/p/NUMBER`) therefore arrives with the project written out in plain HTML (`backend/prerender.py`): its title, disciplines, each record with its people, abstract and links, a faculty project's fellows year by year, and its five similar projects. It says only what the result on the site says, from `search.public`. The app replaces it when it runs, and a browser running scripts hides it until then, so visitors never see it.
@@ -40,7 +42,8 @@ A link to any page of the site, shared in iMessage, Slack or the like, shows one
 The site logs every search with the results it returned, every project page loaded, and each click, opened abstract and share of a result, to one Postgres table (`events`, in the Railway project's Postgres service). `backend/querylog.py` describes each field and writes the rows; the frontend sends the reports and the headers that tie a tab's requests together (`report` and `visitHeaders` in `frontend/src/App.tsx`).
 
 - A visit is one browser tab: a random id in the tab's `sessionStorage`, gone when it closes. No IP address, cookie or User-Agent is stored. Railway keeps its own request logs, which do hold addresses and URLs, for as long as its plan retains them.
-- Nothing is deleted from the log. Queries often name people, so it stays in the database: don't commit an export. A query that goes into `data/eval/` should be read first.
+- Rows are kept, with one exception. On 2026-12-18 every visit whose only event was one search made as the page opened was deleted, 2,629,899 rows: from mid-November a crawler that ignores `robots.txt` loaded about 80,000 such searches a day, which made up nearly all of the table's 2.5 GB and of what analytics counted. A visitor who opened a search's link and did nothing else looks the same and was deleted with them, so such visits cannot be counted before that date.
+- Queries often name people, so the log stays in the database: don't commit an export. A query that goes into `data/eval/` should be read first.
 - Results update as a visitor types, so most logged searches are of a query half typed; the last before a pause, a click or the visit's end is the one they settled on. `shown` says which results were really on screen.
 - Open `/?internal=1` once in each browser you build or test the site in (`/?internal=0` undoes it), and its events are marked `internal`. Requests from scripts have no visit id.
 - The app logs only when `DATABASE_URL` is set, which on Railway refers to the Postgres service's. The database has no public address, so it is read from inside the project.
