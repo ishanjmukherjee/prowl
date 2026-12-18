@@ -28,9 +28,10 @@
 - [ ] Let visitors upload papers or their own research done at Northwestern that is not indexed yet, reviewed before it is indexed.
 - [ ] Google Analytics.
 - [ ] A proper eval set for ranking.
-  - Today there are the name-search set (`data/eval/names.jsonl`, built and run by `backend/eval_names.py`); the hand-written reranker queries below, where every target was already in the baseline top 5; `data/eval/known_items.jsonl`, 47 hand-written topic queries with one known target each (27 for grants and posters, 20 for Leopold faculty projects); and `data/eval/broad.jsonl`, 36 one- and two-word searches. The last two are run by `backend/eval_topics.py`: `items` reports hit@1, hit@5, hit@10 and MRR by the target's source, and with `--without SOURCE` how many other targets a project of that source stands above; `broad` reports what each source takes of the top 10. When Leopold went in, no older target had a Leopold project above it, and Leopold projects were 18% of the top 10 on history-adjacent searches and none on other fields'. There is also `data/eval/acronyms.jsonl`, which checks only what text a query is embedded as (`docs/search.md`).
-  - Cover topic, method, plain-language, negation and person queries, with graded relevance over several projects per query rather than a single target, including queries whose answers the current ranking misses.
-  - Report standard metrics (e.g. nDCG@10, recall@k, hit@1) from one command, so ranking changes like the reranker or abstract bias are judged on it.
+  - `data/eval/topics.jsonl` and its judgments are a first one (`docs/eval.md`): `backend/eval_rank.py` scores a ranking on them and compares two. The older sets stay as floors: names (`eval_names.py`), known items and broad searches (`eval_topics.py`), and `data/eval/acronyms.jsonl`, which checks only what text a query is embedded as (`docs/search.md`).
+  - Topics from students, written before they have seen the site. The first set's were written by a model.
+  - A person's labels for a sample of the judges' grades (`eval_judge label`, then `eval_judge agreement`), to say how far the judges' "relevant" can be trusted.
+  - Searches for a person are still measured only by the names set.
 - [ ] An agentic eval set of session-style tasks, such as "find three plausible advisors for X".
   - An agent works each task through the site's search as a visitor would, rewriting queries and paging through results, and is scored against a set of gold fits.
   - Measure how many query retries and how much scrolling it takes to find the gold fits, so ranking changes are judged on whole sessions, not single queries.
