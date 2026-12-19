@@ -44,7 +44,7 @@ Ranking fuses two searches:
 - BM25 over the records' text.
 - Dense retrieval over embeddings made with Voyage AI (`voyage-4-large` for the index; `voyage-4-nano`, run on the server, for queries).
 
-A language model wrote a search card for each project, holding the fields, concepts and searches that would find it, plus the acronyms it uses. The cards feed both searches but are never shown. The disciplines each project is filed under were also read off its records by a language model.
+A language model wrote a search card for each project, holding the fields, concepts and searches that would find it, plus the acronyms it uses. The cards feed both searches but are never shown. The searches are document expansion by query prediction, as in [doc2query](https://arxiv.org/abs/1904.08375) (Nogueira et al., 2019), written by a prompted model in place of a trained one: BM25 indexes them with the project's text, and the dense side embeds each on its own, so a query can match a search the project would answer as well as the project itself. The disciplines each project is filed under were also read off its records by a language model.
 
 ### Where results end
 

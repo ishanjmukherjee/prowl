@@ -1115,10 +1115,23 @@ mark::selection {
   color: #000;
 }
 
+/* Three lines on a wide screen, where a page of results should show many
+   at a glance; five on a phone, where three lines hold only a few words.
+   Abstract reads --clamp-lines to tell whether there is more to show. */
+.abstract .text {
+  --clamp-lines: 3;
+}
+
+@media (max-width: 560px) {
+  .abstract .text {
+    --clamp-lines: 5;
+  }
+}
+
 .abstract .text.clamped {
   display: -webkit-box;
-  -webkit-line-clamp: 5;
-  line-clamp: 5;
+  -webkit-line-clamp: var(--clamp-lines);
+  line-clamp: var(--clamp-lines);
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
