@@ -22,20 +22,7 @@ curl -s 'https://prowl.nu/api/search?q=how+to+build+a+moon+colony' \
 
 ## How well it ranks
 
-60 search topics, each typed as keywords, as a question and as a statement of what the searcher wants, with every project in the collection judged for each by two model families, Claude and Gemini. A project counts as relevant only if both call it so. In December 2026, averaged over the 55 topics that have relevant projects (15 at the median) and over each topic's three phrasings:
-
-| Ranking | P@10 | nDCG@10 | R@20 | R@50 |
-| --- | --- | --- | --- | --- |
-| Prowl: BM25 and dense, fused | 0.58 | 0.71 | 0.60 | 0.75 |
-| BM25 alone | 0.49 | 0.59 | 0.52 | 0.65 |
-| Dense alone | 0.59 | 0.72 | 0.61 | 0.77 |
-
-- The fused ranking beats BM25 alone on nDCG@10 for 53 of the 55 topics (p < 0.001, paired randomization test over topics). Dense retrieval alone scores level with it: no measure differs at p < 0.05.
-- Questions are the hardest phrasing: P@10 is 0.50 for them and 0.62 for keywords.
-- Of 61 hand-written searches for one particular project, 58 find it first and all 61 in the top 10.
-- The judges have not been checked against people, so the scores compare rankings rather than say how good any of them is.
-
-`docs/eval.md` says how the eval was built. From `backend/`, `uv run python -m eval_rank run [--ranker bm25|dense]` reproduces the table and `uv run python -m eval_topics items` the known-item searches.
+Each of 60 search topics is typed three ways: as keywords, as a question and as a statement of what the searcher wants. Claude and Gemini judged every project in the collection against each topic, and a project counts as relevant only if both call it so. In December 2026, with results ending at an 80% chance of relevance and the weaker matches after them, the fused ranking had a P@10 of 0.58, an nDCG@10 of 0.71, an R@20 of 0.61 and an R@50 of 0.76, averaged over the 55 topics that have relevant projects (15 at the median) and their three phrasings. The 0.8 cutoff kept 39 projects at the median, 38% of them relevant and 76% at least partly so, with 77% of a topic's relevant projects; for the five topics no project answers, it kept 20 at the median. The judges have not been checked against people, so these numbers compare rankings rather than say how good one is; `docs/eval.md` says how the eval was built.
 
 ## How search works
 
