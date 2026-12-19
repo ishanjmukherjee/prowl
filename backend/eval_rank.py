@@ -123,11 +123,11 @@ def separation(answerable: list[float], empty: list[float]) -> float | None:
     return sum((a > e) + 0.5 * (a == e) for a in answerable for e in empty) / (len(answerable) * len(empty))
 
 
-def score(ranker: str) -> dict:
+def score(ranker: str, index=None) -> dict:
     """Every topic's queries searched and scored: {topics: {id: {intent, relevant, forms: {form: {measure: value}}}}, ...}."""
     from search import Index
 
-    index = Index()
+    index = index or Index()
     texts = eval_judge.shown(index)
     corpus = eval_judge.load(eval_judge.CORPUS)
     stale = sum(1 for r in corpus if texts.get(r["id"], {}).get("key") != r["key"]) + len(set(texts) - {r["id"] for r in corpus})

@@ -35,6 +35,15 @@ A pilot in December 2026 ran 13 searches written for it against the 7,557 projec
 - The screen misses about one relevant project in a hundred, and the pools catch those the rankings return. Of the projects in some ranking's top 50 that the screen had left out, 5,519 over the 60 topics, Opus gave 22 a 2 or more, beside 2,020 among those the screen kept. That is why the pools are as deep as the scoring: a ranking's results are graded whatever the screen made of them.
 - A relevant project that the screen and every ranking miss would be invisible, and none was found. Sonnet 5.5 screened the whole collection again for two topics (immigration policy and fMRI), reading whole abstracts where Haiku reads their first 350 characters. It kept 131 projects that Haiku had not and no ranking had returned, and Opus gave none of them a 2. Two topics can't rule such projects out for the rest.
 
+## Tuning on it
+
+`eval_fuse` sweeps search's ranking constants over the topics, and the fusion and the reading of misspelled words were first chosen with it in December 2026 (`docs/search.md`).
+
+- The topics alone would have chosen wrongly. No topic is a name or one project's wording, and the setting that did best on them alone ranked the answer lower for about 100 surname searches. So the names set and the known items are floors in every sweep, and a setting that lowers either is out however much the topics gain.
+- A gain has to hold on topics the choice did not see, and at the settings either side of it. With 55 topics a sweep's best point is partly luck: the differences that reached significance here were about 0.01 and more, and a finer grid would only find noise to fit.
+- The topics were written by a model, in fluent phrasings that may suit the dense side more than a student's searches would. The fusion now leans on that side, so sweep it again when students' topics are in.
+- The topics score the whole ranking and not where results end. The sweep's changes were also scored on the results as shown, and gained the same there.
+
 ## What reading costs
 
 Claude Code and Antigravity are used on subscriptions, so the cost is in limits, and `uv run python -m pipeline.agy report` gives it in list-price dollars and points of each limit.
