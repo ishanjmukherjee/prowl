@@ -2,6 +2,42 @@
 
 Search engine for Northwestern undergraduate research, live at [prowl.nu](https://prowl.nu): [SURG](https://undergradresearch.northwestern.edu/funding/surg/) and Academic Year URG grants, [Expo](https://undergradresearch.northwestern.edu/share/expo/) and Symposium posters, honors theses, NURJ papers and Leopold fellowships, from 1980 to 2026. Search by topic, method, field or person, and filter by source, years and discipline.
 
+<img src="docs/screenshot.png" width="560" alt="Prowl's results for &quot;coral reef bleaching&quot;: nine results, the first two Expo posters from 2018 and 2019, each with its student, advisor and abstract">
+
+## Try it
+
+Describe what you want to find; a result need not share its words. The JSON API is open, with no key:
+
+```sh
+curl -s 'https://prowl.nu/api/search?q=why+do+people+believe+conspiracy+theories&n=3' \
+  | jq -r '.results[] | "\(.title)  [\([.records[] | "\(.source) \(.year)"] | join(", "))]"'
+```
+
+```
+Irrational Beliefs: Cognitive Failure or a Rational Way of Navigating an Irrational World?  [expo 2024]
+Megalodon is Gone: A History of Conspiracy Theories  [leopold 2025]
+Historical Knowledge: Development of Normative Data for Historical Misconceptions Study  [expo 2026]
+```
+
+Results end where a project stops being likely to be relevant, so a narrow question gets a handful and "biology" nearly a thousand. `frontend/public/llms.txt` lists the API's parameters.
+
+## How well it ranks
+
+60 search topics, each typed as keywords, as a question and as a statement of what the searcher wants, with every project in the collection judged for each by two model families, Claude and Gemini. A project counts as relevant only if both call it so. In December 2026, averaged over the 55 topics that have relevant projects (15 at the median) and over each topic's three phrasings:
+
+| Ranking | P@10 | nDCG@10 | R@20 | R@50 |
+| --- | --- | --- | --- | --- |
+| Prowl: BM25 and dense, fused | 0.58 | 0.71 | 0.60 | 0.75 |
+| BM25 alone | 0.49 | 0.59 | 0.52 | 0.65 |
+| Dense alone | 0.59 | 0.72 | 0.61 | 0.77 |
+
+- The fused ranking beats BM25 alone on nDCG@10 for 53 of the 55 topics (p < 0.001, paired randomization test over topics). Dense retrieval alone scores level with it: no measure differs at p < 0.05.
+- Questions are the hardest phrasing: P@10 is 0.50 for them and 0.62 for keywords.
+- Of 61 hand-written searches for one particular project, 58 find it first and all 61 in the top 10.
+- The judges have not been checked against people, so the scores compare rankings rather than say how good any of them is.
+
+`docs/eval.md` says how the eval was built. From `backend/`, `uv run python -m eval_rank run [--ranker bm25|dense]` reproduces the table and `uv run python -m eval_topics items` the known-item searches.
+
 ## How search works
 
 Each piece of work is one record, read from the sources' own pages, programs and PDFs: title, people, advisors, abstract and links back to the source. A result shows only those, with links to check them.
