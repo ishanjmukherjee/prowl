@@ -2,7 +2,7 @@
 
 - GET /api/search?q=...&source=surg|expo|theses|nurj|leopold&from=YEAR&to=YEAR&discipline=ID&area=AREA&n=20&offset=0&all=1&sort=recent
   returns {"results": [...], "total": int, "weaker": int, "disciplines": [...], "empty":
-  [...], "filed": [...]}, each result
+  [...], "filed": [...], "read": [...]}, each result
   as search.public describes it, with "named": the names printed on it that
   the query names a person by (search.Index.named), for the site to mark; "total" counts the matches at every offset.
   A query's matches are the projects likely to be relevant to it
@@ -22,7 +22,9 @@
   are in each part (see search.parts), and otherwise null;
   "disciplines" is the ids of those to offer as filters, the likeliest first,
   and "empty" is the ids of those none of the matches are filed under;
-  neither changes with the ones chosen (see search).
+  neither changes with the ones chosen (see search);
+  "read" is [{"typed", "as"}, ...], the words of q that no project uses and
+  that were matched as another word (search.Index.readings).
 - GET /api/project/NUMBER returns {"project": ..., "similar": [...]} for the
   project a share number leads to (see pipeline.share_ids), or 404.
 - GET /api/names returns {"names": [[name, alone, whole], ...]}, the names
@@ -228,7 +230,7 @@ def search_projects(
         "cause": cause if cause in CAUSES else None,
     })
     named = app.state.index.named(q) if q.strip() else {}
-    return {"results": [search.public(p) | {"named": named.get(p["id"], [])} for p in results], "total": total, "weaker": weaker, "disciplines": offered, "empty": empty, "filed": filed}
+    return {"results": [search.public(p) | {"named": named.get(p["id"], [])} for p in results], "total": total, "weaker": weaker, "disciplines": offered, "empty": empty, "filed": filed, "read": [{"typed": w, "as": r} for w, r in app.state.index.readings(q)]}
 
 
 @app.get("/api/names")

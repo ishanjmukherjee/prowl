@@ -509,9 +509,9 @@ function counted(n: number, one: string, many = `${one}s`) {
   return `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
 }
 
-function list(names: string[]) {
-  if (names.length <= 2) return names.join(' and ')
-  return `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`
+function list(names: string[], last = 'and') {
+  if (names.length <= 2) return names.join(` ${last} `)
+  return `${names.slice(0, -1).join(', ')}, ${last} ${names[names.length - 1]}`
 }
 
 export default function App() {
@@ -1302,6 +1302,11 @@ function Search() {
   const [weaker, setWeaker] = useState(0)
   const [after, setAfter] = useState(false)
   const [filed, setFiled] = useState<Filed | null>(null)
+  // The words of the query that no project uses and the search matched as
+  // another word. One that only finishes the word typed is not among them:
+  // results come as a visitor types, and a search that reads "evanst" as
+  // "evanston" has done what they expect.
+  const [read, setRead] = useState<{ typed: string; as: string }[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   // The quoted phrases of the query the shown results are for, not of one
@@ -1429,6 +1434,7 @@ function Search() {
           setWeaker(data.weaker ?? 0)
           setAfter(all && (data.weaker ?? 0) > 0)
           setFiled(data.filed ?? null)
+          setRead((data.read ?? []).filter((r: { typed: string; as: string }) => !r.as.startsWith(r.typed)))
           setError('')
         } catch (e) {
           if (controller.signal.aborted) return
@@ -1473,6 +1479,11 @@ function Search() {
   const [asking, changeAsking] = useAsk(results !== null && total > 0 && q.trim() !== '', listed.seq)
   const askAt = asking && asking.state !== 'closed' && results ? Math.min(asking.slot, results.length) : -1
   const pages = Math.ceil((total + (after ? weaker : 0)) / PAGE)
+  // Said beside the count, where it moves nothing as the visitor types.
+  const misread =
+    read.length > 0
+      ? `No project uses ${list(read.map((r) => `“${r.typed}”`), 'or')}, so ${list(read.map((r) => `“${r.as}”`))} ${read.length > 1 ? 'were' : 'was'} matched instead.`
+      : ''
   const length = q.trim().length
   const toggled = (id: string) => (disciplines.includes(id) ? disciplines.filter((d) => d !== id) : [...disciplines, id])
   // The sources with one chosen or dropped, in the order of their chips.
@@ -1545,17 +1556,18 @@ function Search() {
           </p>
         )}
         {error && <p className="notice error">{error}</p>}
+        {results !== null && !error && misread && total === 0 && !after && <p className="notice">{misread}</p>}
         {results !== null && !error && (total > 0 || after) && (
           <div className="tally">
             <p className="notice">
               {after ? (
                 <>
                   {total > 0 && `${counted(total, offered.browsing ? 'project' : 'result')} and `}
-                  {counted(weaker, 'weaker match', 'weaker matches')}.{' '}
+                  {counted(weaker, 'weaker match', 'weaker matches')}. {misread && `${misread} `}
                   <button onClick={() => showWeaker(false)}>Leave them out</button>
                 </>
               ) : (
-                counted(total, offered.browsing ? 'project' : 'result')
+                counted(total, offered.browsing ? 'project' : 'result') + (misread && `. ${misread}`)
               )}
             </p>
             {!offered.browsing && (

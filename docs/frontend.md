@@ -6,6 +6,14 @@ The decisions behind how results and the controls around them look and behave. `
 
 Results update as a visitor types, so whatever is on screen must stay put: the discipline row keeps one line and its height whatever is chosen or offered, the list of all disciplines doesn't scroll the page while it is open, and the feedback question goes in below what is in view.
 
+## A word read as another
+
+When the search matches a word other than the one typed (`docs/search.md`), the page says which, in the line that counts the results: "No project uses “memroy”, so “memory” was matched instead."
+
+- It goes in that line and not in one of its own, which would push the results down and up as a visitor types. A long one still wraps the line on a phone.
+- A word the search only finished ("evanst" as "evanston") is not named. Results come as a visitor types, so nearly every search passes through unfinished words, and finishing one is what they expect.
+- There is no "search instead for" link. The typed word matches no project, so the search without the guess is the same results in another order.
+
 ## Disciplines
 
 - The disciplines on a result are plain grey words, not tags. A tag is what a source says of the project; the disciplines are Prowl's own filing, the one thing on a result that no source prints.
