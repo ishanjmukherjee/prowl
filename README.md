@@ -2,27 +2,28 @@
 
 Search engine for Northwestern undergraduate research, live at [prowl.nu](https://prowl.nu): [SURG](https://undergradresearch.northwestern.edu/funding/surg/) and Academic Year URG grants, [Expo](https://undergradresearch.northwestern.edu/share/expo/) and Symposium posters, honors theses, NURJ papers and Leopold fellowships, from 1980 to 2026. Search by topic, method, field or person, and filter by source, years and discipline.
 
-<img src="docs/screenshot.png" width="560" alt="Prowl's results for &quot;how to build a moon colony&quot;: two results, a 2024 SURG grant on metals for lunar inflatables and a 2020 Expo poster on team performance in long-duration space exploration, then an offer to show the weaker matches">
-
 ## Try it
 
-A few of the examples the search box cycles through, with their first results:
+![Prowl's first two results for "creative writing project for classics majors": a SURG grant for a retelling of Dido and a Symposium poetry manuscript retelling Ovid](docs/example-classics.png)
 
-- **how to build a moon colony**: "Metal Selection and Characterization for Lunar Inflatables" (SURG 2024) and "Team Performance in Long-Duration Space Exploration" (Expo 2020), the only two results.
-- **creative writing project for classics majors**: "The Chronicles of Dido: A Mythical Retelling" (SURG 2024), "'The Bruise,' a Poetry Manuscript Retelling Ovid's Metamorphoses" (Symposium 2003).
-- **research interviewing doctors**, a method rather than a topic: "Inecesáreas: Understanding the Prevalence of Medically Unnecessary Cesareans in Buenos Aires, Argentina" (SURG 2014, Expo 2015).
-- **music research using old recordings**: second, "Gustav Mahler's Piano Rolls: Implications for Performance Practice and Piano Transcription" (SURG 2023), whose record never says "recording".
+![Prowl's first two results for "research interviewing doctors": projects on unnecessary cesareans in Buenos Aires and on how journalists and health care workers in South Africa see HIV/AIDS](docs/example-doctors.png)
 
-Results end where a project stops being likely to be relevant, so a narrow search gets a handful and "biology" nearly a thousand. The JSON API is open, with no key, and `frontend/public/llms.txt` lists its parameters:
+The JSON API is open, with no key, and [prowl.nu/llms.txt](https://prowl.nu/llms.txt) lists its parameters. A search for natural experiments among economics and political science theses since 2015:
 
 ```sh
-curl -s 'https://prowl.nu/api/search?q=how+to+build+a+moon+colony' \
-  | jq -r '.results[] | "\(.title)  [\([.records[] | "\(.source) \(.year)"] | join(", "))]"'
+curl 'https://prowl.nu/api/search?q=natural+experiment&source=theses&from=2015&to=2026&discipline=economics&discipline=political-science'
 ```
 
 ## How well it ranks
 
-Each of 60 search topics is typed three ways: as keywords, as a question and as a statement of what the searcher wants. Claude and Gemini judged every project in the collection against each topic, and a project counts as relevant only if both call it so. In December 2026, with results ending at an 80% chance of relevance and the weaker matches after them, the fused ranking had a P@10 of 0.58, an nDCG@10 of 0.71, an R@20 of 0.61 and an R@50 of 0.76, averaged over the 55 topics that have relevant projects (15 at the median) and their three phrasings. The 0.8 cutoff kept 39 projects at the median, 38% of them relevant and 76% at least partly so, with 77% of a topic's relevant projects; for the five topics no project answers, it kept 20 at the median. The judges have not been checked against people, so these numbers compare rankings rather than say how good one is; `docs/eval.md` says how the eval was built.
+Each of 60 search topics is typed three ways: as keywords, as a question and as a statement of what the searcher wants. Claude and Gemini judged every project in the collection against each topic, and a project counts as relevant only if both call it so. In December 2026, with results ending at an 80% chance of relevance and the weaker matches after them, the fused ranking scored, averaged over the 55 topics that have relevant projects (15 at the median) and their three phrasings:
+
+- P@10, the share of the first ten results that are relevant: 0.58
+- nDCG@10, which also weighs how relevant each is and how high it stands: 0.71
+- R@20, the share of a topic's relevant projects in the first 20: 0.61
+- R@50, the same in the first 50: 0.76
+
+`docs/eval.md` says how the eval was built.
 
 ## How search works
 
@@ -33,7 +34,17 @@ Ranking fuses two searches:
 - BM25 over the records' text.
 - Dense retrieval over embeddings made with Voyage AI (`voyage-4-large` for the index; `voyage-4-nano`, run on the server, for queries).
 
-A language model wrote a search card for each project, holding the fields, concepts and searches that would find it, plus the acronyms it uses. The cards feed both searches but are never shown. The disciplines each project is filed under were also read off its records by a language model.
+A language model wrote a search card for each project, holding the fields, concepts and searches that would find it, plus the acronyms it uses. The cards feed both searches but are never shown. The searches are document expansion by query prediction, as in [doc2query](https://arxiv.org/abs/1904.08375) (Nogueira et al., 2019), written by a prompted model in place of a trained one: BM25 indexes them with the project's text, and the dense side embeds each on its own, so a query can match a search the project would answer as well as the project itself. The disciplines each project is filed under were also read off its records by a language model.
+
+### Where results end
+
+Dense retrieval scores every project for every query, so a ranking alone doesn't say where a query's answers stop. A logistic model gives each project a chance of being relevant to the query, from three things search already computes:
+
+- its dense score;
+- how far that falls below the best project's for the same query, which lets one threshold serve both narrow and broad queries;
+- the share of the query's words it holds, each weighted by IDF, so that "study" counts for little.
+
+The weights were fitted by logistic regression to Claude Sonnet's judgments of whether a result is at least a fair answer. It judged a stratified sample of each query's ranking (every project in the first 30, then fewer the further down) for topic, field-name, known-item, person and query-log searches, and for searches with no good answer, such as gibberish. Projects at least 80% likely to be relevant are the results, and the rest follow as weaker matches. The 0.8 was chosen on the ranking eval's topics (above), as where F2, which counts recall twice as much as precision, levels off. `docs/search.md` ("Where results end") has what was tried and dropped, and `backend/eval_cutoff.py` the fitting.
 
 ## Layout
 

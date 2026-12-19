@@ -161,7 +161,6 @@ const MAX_QUERY = 2000 // the longest q the backend accepts; a longer query is c
 const PAGE = 30
 const PAGER_SPAN = 9 // the most page numbers the pager shows at once, where they fit
 const SITE = 'Prowl'
-const CLAMP_LINES = 5 // matches the line-clamp of .abstract .text.clamped
 // How far a click beside an abstract's Show more still counts as on it.
 // Unlike a CSS hit area, which would lie over the text and stop a drag from
 // ending on it, this takes plain clicks only and leaves a drag to select.
@@ -2988,7 +2987,8 @@ function Abstract({
     if (!body.current) return
     const measure = () => {
       const tops = new Set([...body.current!.getClientRects()].map((r) => Math.round(r.top)))
-      setOverflows(tops.size > CLAMP_LINES)
+      const lines = Number(getComputedStyle(text.current!).getPropertyValue('--clamp-lines'))
+      setOverflows(tops.size > lines)
     }
     measure()
     const observer = new ResizeObserver(measure)
