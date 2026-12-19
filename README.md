@@ -14,46 +14,6 @@ The JSON API is open, with no key, and [prowl.nu/llms.txt](https://prowl.nu/llms
 curl 'https://prowl.nu/api/search?q=natural+experiment&source=theses&from=2015&to=2026&discipline=economics&discipline=political-science'
 ```
 
-```jsonc
-{
-  "results": [
-    {
-      "id": "econ-2020-013",
-      "share": 78733450,
-      "title": "Congressional Representation and Federal Funding — Evidence from Unexpected Departures of US House Members",
-      "made_title": null,
-      "disciplines": ["economics", "political-science"],
-      "records": [
-        {
-          "id": "econ-2020-013",
-          "source": "theses",
-          "kind": "thesis",
-          "year": 2020,
-          "title": "Congressional Representation and Federal Funding — Evidence from Unexpected Departures of US House Members",
-          "url": "https://economics.northwestern.edu/undergraduate/major/undergraduate-economics-honors-senior-theses.html",
-          "students": ["Tim Zhang"],
-          "advisors": [],
-          "abstract": null,
-          "pdf": null,
-          "department": "Economics",
-          "academic_year": "2019-2020",
-          "report": null
-        }
-      ],
-      "named": []
-    }
-    // and six more, on immigrants' schooling after disasters at home, home advantage in football's Covid lockdown matches, ...
-  ],
-  "total": 7,
-  "weaker": 500,
-  "disciplines": ["economics", "education", "political-science", "business-finance", "gender-sexuality", "psychology", "earth-environment"],
-  "empty": [/* the 30 disciplines no result is filed under */],
-  "filed": {"of": 2, "all": 1, "any": 6}
-}
-```
-
-The one thesis filed under both disciplines comes first, then the six filed under one of them. `weaker` counts the further projects the search ranked but judged unlikely to be relevant, which `all=1` adds after the results.
-
 ## How well it ranks
 
 Each of 60 search topics is typed three ways: as keywords, as a question and as a statement of what the searcher wants. Claude and Gemini judged every project in the collection against each topic, and a project counts as relevant only if both call it so. In December 2026, with results ending at an 80% chance of relevance and the weaker matches after them, the fused ranking scored, averaged over the 55 topics that have relevant projects (15 at the median) and their three phrasings:
