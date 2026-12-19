@@ -44,7 +44,7 @@ On a phone the form opens in the page, since over the page it would hide the res
 
 ## Link previews and the wordmark
 
-`design/card/draw.py` draws the link preview (`card.png`) and the iPhone icon, and `design/wordmark/draw.py` the wordmark; their docstrings say how to run them and what was decided by eye. Redraw the card when the index passes the next hundred projects. Apple keeps a link's preview once fetched, so test a change with a link it hasn't seen (`prowl.nu/?v=2`). Judge the wordmark in the header at its real size, 40px tall on a desktop and 30px on a phone, not enlarged.
+The server draws the link preview (`/card.png`, `backend/preview.py`) when it starts, so its count of projects keeps up with the index. `design/icon/draw.py` draws the iPhone icon and `design/wordmark/draw.py` the wordmark. Their docstrings say how to run them and what was decided by eye. Apple keeps a link's preview once fetched, so test a change with a link it hasn't seen (`prowl.nu/?v=2`). Judge the wordmark in the header at its real size, 40px tall on a desktop and 30px on a phone, not enlarged.
 
 ## Footer
 

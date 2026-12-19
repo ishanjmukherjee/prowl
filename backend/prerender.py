@@ -29,20 +29,27 @@ from html import escape
 from pathlib import Path
 from html.parser import HTMLParser
 
+import preview
 from pipeline.disciplines import DISCIPLINES
 
 ORIGIN = "https://prowl.nu"
 AUTHOR, AUTHOR_URL = "Ishan Mukherjee", "https://ishanjmukherjee.github.io/"
 
-# The picture a shared link shows, for every page: the wordmark over a line
-# saying what the site holds (design/card/draw.py draws it).
-CARD = (
-    f'<meta property="og:image" content="{ORIGIN}/card.png" />'
-    '<meta property="og:image:width" content="1200" />'
-    '<meta property="og:image:height" content="630" />'
-    '<meta property="og:image:alt" content="Prowl: search Northwestern undergraduate research projects" />'
-    '<meta name="twitter:card" content="summary_large_image" />'
-)
+
+def preview_tags(projects: int) -> str:
+    """The tags naming the picture a shared link shows, for every page: the
+    wordmark over a line saying what the site holds (see preview). Its address
+    carries the number the line gives, so that a site that kept the picture
+    for the old address fetches it again when the number changes."""
+    return (
+        f'<meta property="og:image" content="{ORIGIN}/card.png?projects={preview.shown(projects)}" />'
+        '<meta property="og:image:width" content="1200" />'
+        '<meta property="og:image:height" content="630" />'
+        '<meta property="og:image:alt" content="Prowl: search Northwestern undergraduate research projects" />'
+        '<meta name="twitter:card" content="summary_large_image" />'
+    )
+
+
 LABEL = {id: label for id, label, _ in DISCIPLINES}
 # The name a record's tag gives its source, as the site's tags do.
 TAG = {"surg": "SURG", "ay_urg": "AY URG", "expo": "Expo", "symposium": "Symposium", "theses": "Thesis", "nurj": "NURJ", "leopold": "Leopold"}
@@ -242,7 +249,7 @@ def home(projects: list[dict]) -> str:
         f'<meta property="og:url" content="{ORIGIN}/" />'
         f'<meta property="og:description" content="{desc}" />'
         '<meta property="og:site_name" content="Prowl" />'
-        '<meta property="og:type" content="website" />' + CARD
+        '<meta property="og:type" content="website" />' + preview_tags(len(projects))
     )
 
 
