@@ -255,6 +255,19 @@ class People:
                 scores[pid] = max(scores.get(pid, 0.0), m["score"])
         return scores, any(len(m["words"]) < len(words) for m in pinned)
 
+    def may_name(self, query: str) -> bool:
+        """Whether a query has a word that only its letters can find, as a
+        name: a word of someone's name that no project's own text uses
+        ("killian"), or, when it is the query's only word, a surname that
+        some do ("rice"). Search fuses such a query so that the side that
+        cannot read names does not outvote the one that can. It is wider
+        than what pins: "liv killian" pins no one, Liv not being known as
+        Olivia, and still should find Killian."""
+        words = query_words(query)
+        if len(words) == 1 and any(kind == "last" for _, kind in self.words.get(words[0], ())):
+            return True
+        return any(w in self.words and w not in self.text_words for w in words)
+
     def named(self, query: str) -> dict[str, list[str]]:
         """For each project a query pins, the names printed on it of the
         people it pins for: what made it come first."""

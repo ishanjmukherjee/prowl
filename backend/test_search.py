@@ -1,4 +1,5 @@
-"""Checks of how the search orders results by the disciplines chosen (see search.parts).
+"""Checks of how the search orders results by the disciplines chosen (see search.parts),
+fuses its two rankings (search.fuse) and reads a word no project uses (search.Index.meant).
 
 Usage: uv run --with pytest pytest test_search.py
 """
@@ -52,3 +53,53 @@ def test_without_a_query_the_rest_are_by_how_many_they_meet():
 def test_an_area_is_met_by_any_of_its_disciplines():
     # Music or mathematics as one choice, with history as another.
     assert search.parts(FILED, ((0, 1), (2,)), RANKED, False) == ([3, 0, 1, 2, 4], {"of": 2, "all": 1, "any": 4})
+
+
+HAS = np.array([True, True, True, False])
+
+
+def test_by_score_the_dense_side_weighs_more():
+    # 0 is the best match on words alone, 1 on meaning alone.
+    fused = search.fuse(np.array([4.0, 0.0, 2.0, 0.0]), np.array([0.2, 0.8, 0.4, -np.inf]), HAS, False)
+    assert list(np.argsort(-fused)) == [1, 2, 0, 3]
+    assert fused[3] == 0
+
+
+def test_by_rank_each_side_has_the_same_say():
+    fused = search.fuse(np.array([4.0, 0.0, 2.0, 0.0]), np.array([0.2, 0.8, 0.4, -np.inf]), HAS, True)
+    assert fused[0] > fused[2] > fused[1] > fused[3] == 0
+
+
+def test_a_project_without_vectors_stands_on_its_words():
+    for named in (False, True):
+        fused = search.fuse(np.array([1.0, 0.0, 0.0, 4.0]), np.array([0.9, 0.5, 0.1, -np.inf]), HAS, named)
+        assert int(np.argmax(fused)) == 3
+
+
+def test_a_project_the_filters_drop_has_no_score():
+    # Dropped projects come with no dense score and a BM25 score of zero.
+    fused = search.fuse(np.array([0.0, 3.0, 0.0, 0.0]), np.array([-np.inf, 0.6, 0.0, -np.inf]), HAS, False)
+    assert fused[0] == 0 and fused[3] == 0 and fused[1] > fused[2] > 0
+
+
+def reader(uses: dict[str, int]) -> search.Index:
+    index = search.Index.__new__(search.Index)
+    index.uses, index.words = uses, sorted(uses)
+    index.sized = {n: [w for w in index.words if len(w) == n] for n in {len(w) for w in uses}}
+    return index
+
+
+def test_an_unfinished_word_is_the_commonest_it_begins():
+    index = reader({"neuron": 9, "neuroscience": 40, "neurosciences": 3, "memory": 50})
+    assert search.Index.meant(index, "neuroscien") == "neuroscience"
+    assert search.Index.meant(index, "neur") == "neuroscience"
+    assert search.Index.meant(index, "neu") is None
+
+
+def test_a_misspelled_word_is_the_nearest_then_the_commonest():
+    index = reader({"memory": 50, "memoir": 4, "immunotherapy": 12, "migration": 30, "immigration": 20})
+    assert search.Index.meant(index, "memroy") == "memory"
+    assert search.Index.meant(index, "imunotherapy") == "immunotherapy"
+    assert search.Index.meant(index, "imigration") == "migration"  # each one letter away
+    assert search.Index.meant(index, "memry") is None  # too short to guess at
+    assert search.Index.meant(index, "h2o2xyz") is None

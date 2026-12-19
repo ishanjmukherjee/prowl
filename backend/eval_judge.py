@@ -222,10 +222,8 @@ def rankings(index, query: str, n: int) -> dict[str, list[str]]:
     """The top n project ids for a query under each ranking: the site's own
     ("hybrid") and its two halves alone. The site's is its whole ranking,
     weaker matches where they rank and not after where its results end."""
-    from search import tokenize
-
     ids = [p["id"] for p in index.projects]
-    tokens = tokenize([query])[0]
+    tokens = index.tokens(query)
     bm25 = index.bm25.get_scores(tokens) if tokens else np.zeros(len(ids))
     dense = index.dense_scores(index.expand(query))
     return {

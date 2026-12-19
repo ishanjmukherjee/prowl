@@ -1,6 +1,6 @@
 # Search
 
-The decisions behind how search reads a query and files projects. `backend/search.py`, `backend/people.py` and `backend/pipeline/` say how.
+The decisions behind how search reads a query, ranks for it and files projects. `backend/search.py`, `backend/people.py` and `backend/pipeline/` say how.
 
 ## Quoted phrases
 
@@ -13,6 +13,28 @@ A card's `acronyms` say what one project means by its letters. Search used to ex
 So the cards only propose. Each key is judged once for the whole site, under `prompts/acronym.md`, by reading what the cards propose beside how the site's titles and abstracts write the same letters, and search reads only those verdicts (`data/generated/acronyms.jsonl`). Keys of up to three characters were judged twice and are expanded only where both readings agree, so a few with a clear leading meaning stay as typed (RBC, CSF, API, BMI). An expansion no card proposes goes in `data/overrides.jsonl`.
 
 After new records are carded, `uv run python -m pipeline.acronyms` lists the keys to judge, and checks `data/eval/acronyms.jsonl`, queries that must gain an expansion or stay as typed. Until a key is judged it isn't expanded.
+
+## Fusing the two rankings
+
+Until December 2026 every query was fused by rank (RRF, each side at equal weight). On the judged topics (`docs/eval.md`) the dense side alone then did as well as the two fused, so BM25 was earning nothing there, while a name that isn't pinned was found by BM25 alone. `eval_fuse` sweeps the alternatives on the topics with the names and known-item checks as floors, and its docstring has the bar a change is held to.
+
+- Fusing by score, the dense side at 0.8, took nDCG@10 from 0.70 to 0.74 and R@20 from 0.60 to 0.63 over the 55 topics with answers (p < 0.001 each, 39 topics up on nDCG@10 and 15 down), and the worst phrasing's R@20 from 0.48 to 0.55. Any weight from 0.65 to 0.9 gained, and so did three ways of scaling the dense score (from its lowest, from its median, from zero), so 0.8 sits on a plateau. With no BM25 at all the topics fall back significantly: it is worth a fifth of the score, not half.
+- RRF with BM25 weighted down, best at about half the dense side's weight, gained about two thirds as much, and significantly less than fusing by score. RRF's constant made little difference from 5 to 200.
+- Either one, applied to every query, ranked the answer lower for about 100 of the 400 surname-only searches the names set then had. A surname that the projects' text also uses ("rice") is not pinned, and only BM25 finds it. So a query that may name someone keeps the rank fusion it had.
+- Which queries those are took three tries. Any query with a surname in it was too wide: 47 of the topics' 201 queries have one, and the gain halved. A one-word surname alone was too narrow: a two-word name that pins no one ("liv killian", Liv not being known as Olivia) fell from sixth to out of the first fifty. A word of someone's name that no project's text uses, or a surname alone, exempts no topic query, and of the 1,300 name queries one moved up and one down.
+- Fusing name queries by score too, with BM25 weighted up, put four more names first and three fewer in the top five. That fails the bar, which lets no floor measure fall, so they stay on ranks.
+- The two method topics that fell furthest ("text analysis political speeches", "field experiment randomized controlled trial") are both searches for a technique. Nothing was done for them.
+
+## Words no project uses
+
+A misspelled word gave BM25 nothing to match, so it ranked on the rest of the query and half the fused first page was about half the query. On the topics' 21 misspelled queries nDCG@10 was 0.59, against 0.87 for the same queries spelled right. BM25 now reads such a word as one the projects use, and with the fusion above that is 0.82.
+
+- Fusing by score did part of this on its own (0.74), since a BM25 side with one word of two no longer has half the say. Weighting BM25 down by the share of the query's words it knows was tried before that and reached 0.77 at best.
+- Only BM25 reads the guess. Appending it to what the dense side embeds, as an acronym's expansion is, did slightly worse (0.79 against 0.82), and a wrong guess there would stand in for what was typed.
+- A word is completed before it is corrected: most searches are read while still being typed, and "evanst" is Evanston unfinished, not Evans misspelled. On each topic's keywords less their last two letters, completing took P@10 from 0.58 to 0.60.
+- Words under six letters are not corrected. At four and five the guesses included "norse" as "noise", "typos" as "types" and "fmir" as "fair", and one known item lost its first place. Six still misreads a real word the collection lacks: "esports" as "sports", "deadline" as "headline".
+- For that reason the guess reorders results and adds none: where results end is still decided on the words as typed. Counting the guessed word there showed more of a misspelled query's relevant projects (R@20 of what is shown 0.68 against 0.65) and gave "esports", which nothing answers, 42 more results.
+- The site does not say when it has read a word as another.
 
 ## Where results end
 
