@@ -4,25 +4,55 @@ Search engine for Northwestern undergraduate research, live at [prowl.nu](https:
 
 ## Try it
 
-A few of the examples the search box cycles through, with their first two results:
+![Prowl's first two results for "creative writing project for classics majors": a SURG grant for a retelling of Dido and a Symposium poetry manuscript retelling Ovid](docs/example-classics.png)
 
-<table>
-<tr>
-<td width="50%"><img src="docs/example-moon.png" alt="Prowl's first two results for &quot;how to build a moon colony&quot;: a SURG grant on metals for lunar inflatables and an Expo poster on team performance in long-duration space exploration"></td>
-<td width="50%"><img src="docs/example-classics.png" alt="Prowl's first two results for &quot;creative writing project for classics majors&quot;: a SURG grant for a retelling of Dido and a Symposium poetry manuscript retelling Ovid"></td>
-</tr>
-<tr>
-<td width="50%"><img src="docs/example-doctors.png" alt="Prowl's first two results for &quot;research interviewing doctors&quot;: projects on unnecessary cesareans in Buenos Aires and on how journalists and health care workers in South Africa see HIV/AIDS"></td>
-<td width="50%"><img src="docs/example-music.png" alt="Prowl's first two results for &quot;music research using old recordings&quot;: a NURJ paper on interpreting folk songs and a SURG grant on Mahler's piano rolls"></td>
-</tr>
-</table>
+![Prowl's first two results for "research interviewing doctors": projects on unnecessary cesareans in Buenos Aires and on how journalists and health care workers in South Africa see HIV/AIDS](docs/example-doctors.png)
 
-The JSON API is open, with no key, and `frontend/public/llms.txt` lists its parameters:
+The JSON API is open, with no key, and [prowl.nu/llms.txt](https://prowl.nu/llms.txt) lists its parameters. A search for natural experiments among economics and political science theses since 2015:
 
 ```sh
-curl -s 'https://prowl.nu/api/search?q=how+to+build+a+moon+colony' \
-  | jq -r '.results[] | "\(.title)  [\([.records[] | "\(.source) \(.year)"] | join(", "))]"'
+curl 'https://prowl.nu/api/search?q=natural+experiment&source=theses&from=2015&to=2026&discipline=economics&discipline=political-science'
 ```
+
+```jsonc
+{
+  "results": [
+    {
+      "id": "econ-2020-013",
+      "share": 78733450,
+      "title": "Congressional Representation and Federal Funding — Evidence from Unexpected Departures of US House Members",
+      "made_title": null,
+      "disciplines": ["economics", "political-science"],
+      "records": [
+        {
+          "id": "econ-2020-013",
+          "source": "theses",
+          "kind": "thesis",
+          "year": 2020,
+          "title": "Congressional Representation and Federal Funding — Evidence from Unexpected Departures of US House Members",
+          "url": "https://economics.northwestern.edu/undergraduate/major/undergraduate-economics-honors-senior-theses.html",
+          "students": ["Tim Zhang"],
+          "advisors": [],
+          "abstract": null,
+          "pdf": null,
+          "department": "Economics",
+          "academic_year": "2019-2020",
+          "report": null
+        }
+      ],
+      "named": []
+    }
+    // and six more, on immigrants' schooling after disasters at home, home advantage in football's Covid lockdown matches, ...
+  ],
+  "total": 7,
+  "weaker": 500,
+  "disciplines": ["economics", "education", "political-science", "business-finance", "gender-sexuality", "psychology", "earth-environment"],
+  "empty": [/* the 30 disciplines no result is filed under */],
+  "filed": {"of": 2, "all": 1, "any": 6}
+}
+```
+
+The one thesis filed under both disciplines comes first, then the six filed under one of them. `weaker` counts the further projects the search ranked but judged unlikely to be relevant, which `all=1` adds after the results.
 
 ## How well it ranks
 
