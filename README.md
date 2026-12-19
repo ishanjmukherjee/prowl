@@ -2,24 +2,23 @@
 
 Search engine for Northwestern undergraduate research, live at [prowl.nu](https://prowl.nu): [SURG](https://undergradresearch.northwestern.edu/funding/surg/) and Academic Year URG grants, [Expo](https://undergradresearch.northwestern.edu/share/expo/) and Symposium posters, honors theses, NURJ papers and Leopold fellowships, from 1980 to 2026. Search by topic, method, field or person, and filter by source, years and discipline.
 
-<img src="docs/screenshot.png" width="560" alt="Prowl's results for &quot;coral reef bleaching&quot;: nine results, the first two Expo posters from 2018 and 2019, each with its student, advisor and abstract">
+<img src="docs/screenshot.png" width="560" alt="Prowl's results for &quot;how to build a moon colony&quot;: two results, a 2024 SURG grant on metals for lunar inflatables and a 2020 Expo poster on team performance in long-duration space exploration, then an offer to show the weaker matches">
 
 ## Try it
 
-Describe what you want to find; a result need not share its words. The JSON API is open, with no key:
+A few of the examples the search box cycles through, with their first results:
+
+- **how to build a moon colony**: "Metal Selection and Characterization for Lunar Inflatables" (SURG 2024) and "Team Performance in Long-Duration Space Exploration" (Expo 2020), the only two results.
+- **creative writing project for classics majors**: "The Chronicles of Dido: A Mythical Retelling" (SURG 2024), "'The Bruise,' a Poetry Manuscript Retelling Ovid's Metamorphoses" (Symposium 2003).
+- **research interviewing doctors**, a method rather than a topic: "Inecesáreas: Understanding the Prevalence of Medically Unnecessary Cesareans in Buenos Aires, Argentina" (SURG 2014, Expo 2015).
+- **music research using old recordings**: second, "Gustav Mahler's Piano Rolls: Implications for Performance Practice and Piano Transcription" (SURG 2023), whose record never says "recording".
+
+Results end where a project stops being likely to be relevant, so a narrow search gets a handful and "biology" nearly a thousand. The JSON API is open, with no key, and `frontend/public/llms.txt` lists its parameters:
 
 ```sh
-curl -s 'https://prowl.nu/api/search?q=why+do+people+believe+conspiracy+theories&n=3' \
+curl -s 'https://prowl.nu/api/search?q=how+to+build+a+moon+colony' \
   | jq -r '.results[] | "\(.title)  [\([.records[] | "\(.source) \(.year)"] | join(", "))]"'
 ```
-
-```
-Irrational Beliefs: Cognitive Failure or a Rational Way of Navigating an Irrational World?  [expo 2024]
-Megalodon is Gone: A History of Conspiracy Theories  [leopold 2025]
-Historical Knowledge: Development of Normative Data for Historical Misconceptions Study  [expo 2026]
-```
-
-Results end where a project stops being likely to be relevant, so a narrow question gets a handful and "biology" nearly a thousand. `frontend/public/llms.txt` lists the API's parameters.
 
 ## How well it ranks
 
