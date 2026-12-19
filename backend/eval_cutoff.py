@@ -60,12 +60,23 @@ weights fitted on the others: with "logged", how weights fitted on queries
 written for the purpose do on what visitors type. Search keeps a pinned
 project (see people.People.pins) whatever its chance, as fit does.
 
+topics scores the weights in search.RELEVANCE at a range of cutoffs on the
+ranking eval's topics (eval_judge), which were judged in full by other
+judges against a written need, and are not fitted on: there a project is
+relevant when both judges give it a 2 or more (eval_judge.relevant), and
+fair when both give it a 1 or more. For each cutoff it gives, over the
+phrasings of the topics that have relevant projects, how many projects are
+kept, precision and recall of relevant ones, and F2, which counts recall
+twice as much as precision; the precision of fair ones; and how many are
+kept for the topics that have none relevant. search.CUTOFF is chosen from it.
+
 Usage:
   uv run python -m eval_cutoff sample DIR    rank and sample each query not yet judged, writing what to judge to DIR
   uv run python -m eval_cutoff judge DIR [--cli claude|codex] [--every K]
                                              judge DIR's batches with that CLI (where it is signed in); resumable
   uv run python -m eval_cutoff merge DIR     add DIR's judgments to data/eval/relevance.jsonl
   uv run python -m eval_cutoff fit [--queries] [--hold SET] [--grade 1|2]
+  uv run python -m eval_cutoff topics
 """
 
 import argparse
@@ -91,6 +102,7 @@ ABSTRACT = 700  # characters of an abstract the judge reads
 FOLDS = 5
 TOP_N = (10, 20, 50, 100, 200)
 CUTOFFS = (0.3, 0.5, 0.7)  # the chances of relevance to report a cutoff at
+TOPIC_CUTOFFS = (0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9)
 
 
 def queries() -> list[dict]:
@@ -332,6 +344,54 @@ def fit(per_query: bool, hold: str | None, grade: int) -> None:
             print(f"{query[:48]:48} {q['set']:6} {relevant:8.0f} {k:6} {p:5.2f} {r:5.2f}")
 
 
+def topics() -> None:
+    import eval_judge
+    import search
+    from search import Index, tokenize
+
+    index = Index()
+    judged = eval_judge.grades()
+    current = np.array([search.RELEVANCE[k] for k in ("dense", "gap", "words")])
+    queries = []
+    for topic in eval_judge.topics():
+        relevant = np.zeros(len(index.projects), dtype=bool)
+        fair = np.zeros(len(index.projects), dtype=bool)
+        for project, by_judge in judged.get(topic["id"], {}).items():
+            if project in index.position:
+                relevant[index.position[project]] = eval_judge.relevant(by_judge)
+                fair[index.position[project]] = min(by_judge.values()) >= 1
+        for form, query in topic["queries"].items():
+            if form == "typo":  # scored apart in eval_rank, against its keywords
+                continue
+            scores = index.dense_scores(index.expand(query))
+            tokens = tokenize([query])[0]
+            words = index.coverage(tokens) if tokens else np.zeros(len(index.projects))
+            scored = np.isfinite(scores)
+            top = scores[scored].max()
+            dense = np.where(scored, scores, top)
+            x = np.column_stack([dense, dense - top, words]) @ current + search.RELEVANCE["bias"]
+            chance = np.where(scored, 1 / (1 + np.exp(-x)), (words >= 1 - 1e-9).astype(float))
+            pinned = np.zeros(len(index.projects), dtype=bool)
+            pinned[[index.position[p] for p in index.people.pins(query)[0] if p in index.position]] = True
+            queries.append((chance, pinned, relevant, fair))
+    answered = sum(q[2].any() for q in queries)
+    print(f"{len(queries)} phrasings of the topics, {answered} of them of topics with relevant projects; means over those, medians of the numbers kept\n")
+    print(f"{'cutoff':>7} {'kept':>5} {'P':>5} {'R':>5} {'F2':>6} {'P fair':>7} {'kept where none relevant':>25}")
+    for cutoff in TOPIC_CUTOFFS:
+        got, empty = [], []
+        for chance, pinned, relevant, fair in queries:
+            kept = (chance >= cutoff) | pinned
+            if not relevant.any():
+                empty.append(kept.sum())
+                continue
+            n = kept.sum()
+            got.append((n, (kept & relevant).sum() / n if n else 0.0, (kept & relevant).sum() / relevant.sum(), (kept & fair).sum() / n if n else 0.0))
+        got = np.array(got)
+        p, r = got[:, 1].mean(), got[:, 2].mean()
+        mark = " <- search.CUTOFF" if cutoff == search.CUTOFF else ""
+        print(f"{cutoff:7} {np.median(got[:, 0]):5.0f} {p:5.2f} {r:5.2f} {5 * p * r / (4 * p + r):6.3f} {got[:, 3].mean():7.2f} {np.median(empty):25.0f}{mark}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -346,6 +406,7 @@ def main() -> None:
     p.add_argument("--queries", action="store_true", help="also list each query's estimated relevant projects and what the held-out cutoff keeps")
     p.add_argument("--grade", type=int, choices=(1, 2), default=1, help="score against results of at least this grade (the weights are always fitted to grade 1 or 2)")
     p.add_argument("--hold", metavar="SET", help="score only this set's queries, with weights fitted on the other sets")
+    sub.add_parser("topics")
     args = parser.parse_args()
     if args.command == "sample":
         sample(args.dir)
@@ -353,6 +414,8 @@ def main() -> None:
         judge(args.dir, args.cli, args.every, args.jobs)
     elif args.command == "merge":
         merge(args.dir)
+    elif args.command == "topics":
+        topics()
     else:
         fit(args.queries, args.hold, args.grade)
 

@@ -139,7 +139,7 @@ RRF_K = 60
 # each word weighted by its IDF. eval_cutoff fits the weights to judged
 # results and prints them for here.
 RELEVANCE = {"dense": 13.46, "gap": 9.18, "words": 2.14, "bias": -2.94}
-CUTOFF = 0.5  # a query's results are the projects at least this likely relevant
+CUTOFF = 0.8  # a query's results are the projects at least this likely relevant; see eval_cutoff topics
 # Low term-frequency saturation: containing a query word counts for more than
 # repeating it, which the cards' generated queries and concepts do a lot.
 BM25_K1 = 0.5
