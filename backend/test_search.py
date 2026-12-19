@@ -4,6 +4,8 @@ fuses its two rankings (search.fuse) and reads a word no project uses (search.In
 Usage: uv run --with pytest pytest test_search.py
 """
 
+from types import SimpleNamespace
+
 import numpy as np
 
 import search
@@ -82,9 +84,9 @@ def test_a_project_the_filters_drop_has_no_score():
     assert fused[0] == 0 and fused[3] == 0 and fused[1] > fused[2] > 0
 
 
-def reader(uses: dict[str, int]) -> search.Index:
+def reader(uses: dict[str, int], real: tuple[str, ...] = ()) -> search.Index:
     index = search.Index.__new__(search.Index)
-    index.uses, index.words = uses, sorted(uses)
+    index.uses, index.words, index.real = uses, sorted(uses), frozenset(real)
     index.sized = {n: [w for w in index.words if len(w) == n] for n in {len(w) for w in uses}}
     return index
 
@@ -103,3 +105,18 @@ def test_a_misspelled_word_is_the_nearest_then_the_commonest():
     assert search.Index.meant(index, "imigration") == "migration"  # each one letter away
     assert search.Index.meant(index, "memry") is None  # too short to guess at
     assert search.Index.meant(index, "h2o2xyz") is None
+
+
+def test_an_english_word_is_left_as_typed():
+    index = reader({"headline": 9, "flourakis": 2}, real=("deadline", "flour"))
+    assert search.Index.meant(index, "deadline") is None
+    assert search.Index.meant(index, "flour") is None
+    assert search.Index.meant(index, "deadlien") == "headline"  # the list cannot say what a misspelling was of
+
+
+def test_only_a_word_no_project_uses_is_read_as_another():
+    index = reader({"memory": 50, "sleep": 30})
+    index.bm25 = SimpleNamespace(vocab_dict=dict.fromkeys(search.tokenize(["memory sleep"])[0]))
+    assert search.Index.readings(index, "Sleep and memroy, memroy") == [("memroy", "memory")]
+    assert search.Index.tokens(index, "sleep and memroy") == search.tokenize(["sleep and memory"])[0]
+    assert search.Index.readings(index, "sleep and memories") == []

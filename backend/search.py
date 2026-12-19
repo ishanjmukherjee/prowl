@@ -125,6 +125,7 @@ Usage: uv run python -m search QUERY [--source surg|expo|theses|nurj|leopold ...
 import argparse
 import bisect
 import functools
+import gzip
 import hashlib
 import itertools
 import json
@@ -171,10 +172,12 @@ BM25_K1 = 0.5
 # (see Index.meant): one it begins, if it has MIN_BEGUN letters, or else one
 # a typo away, if it has MIN_TYPO. Only words that MIN_USES projects use
 # stand in for it, so that a typo in one project's text is not what another
-# typo is corrected to.
+# typo is corrected to. A word in WORDS, English words whatever the projects
+# say (pipeline.fetch_words writes it), is left as typed.
 MIN_BEGUN = 4
 MIN_TYPO = 6
 MIN_USES = 2
+WORDS = DATA_DIR / "words.txt.gz"
 WORD = re.compile(r"\b\w\w+\b")  # as bm25s splits text
 FACET_N = 50  # the results a query's disciplines are counted over
 QUOTE_MARKS = "\"\u201c\u201d"
@@ -505,6 +508,8 @@ class Index:
         self.uses = {w: n for w, n in uses.items() if n >= MIN_USES and w.isalpha()}
         self.words = sorted(self.uses)
         self.sized = {n: [w for w in self.words if len(w) == n] for n in {len(w) for w in self.words}}
+        with gzip.open(WORDS, "rt", encoding="utf-8") as fh:
+            self.real = frozenset(line.strip() for line in fh if not line.startswith("#"))
         self.meant = functools.lru_cache(maxsize=4096)(self.meant)
 
         # filed[i, j]: project i is filed under discipline j of disciplines.IDS.
@@ -541,10 +546,12 @@ class Index:
         read while still being typed ("neuroscien"), or else the nearest
         word a typo away, the commonest of those as near ("memroy"); one
         edit for words under 8 letters and two from 8, as people.typos has
-        it. A wrong guess adds another word's matches to the BM25 side,
-        where the word as typed would have added none, and the dense side
-        still reads the query as typed."""
-        if not word.isalpha():
+        it. A word that is English as it stands is left, though no project
+        uses it: "deadline" is not "headline" misspelled. A wrong guess
+        adds another word's matches to the BM25 side, where the word as
+        typed would have added none, and the dense side still reads the
+        query as typed."""
+        if not word.isalpha() or word in self.real:
             return None
         if len(word) >= MIN_BEGUN:
             first = bisect.bisect_right(self.words, word)
@@ -558,17 +565,25 @@ class Index:
         near = [(d, -self.uses[w], w) for n in sizes for w in self.sized.get(n, ()) if (d := jellyfish.damerau_levenshtein_distance(word, w)) <= limit]
         return min(near)[2] if near else None
 
+    def reading(self, word: str) -> str:
+        """A query word as BM25 reads it: the word itself, unless no project
+        uses it and meant has another for it."""
+        token = tokenize([word])[0]
+        if not token or token[0] in self.bm25.vocab_dict:
+            return word
+        return self.meant(word) or word
+
     def tokens(self, query: str) -> list[str]:
         """A query's BM25 tokens, with each word that no project uses read
         as the word it is taken for (see meant)."""
+        return tokenize([WORD.sub(lambda m: self.reading(m[0]), fold(query).lower())])[0]
 
-        def read(m: re.Match) -> str:
-            token = tokenize([m[0]])[0]
-            if not token or token[0] in self.bm25.vocab_dict:
-                return m[0]
-            return self.meant(m[0]) or m[0]
-
-        return tokenize([WORD.sub(read, fold(query).lower())])[0]
+    def readings(self, query: str) -> list[tuple[str, str]]:
+        """The words of a query that BM25 reads as another, each with the
+        word it reads, in the order typed: what the site owes a visitor
+        whose word it replaced."""
+        words = dict.fromkeys(WORD.findall(fold(query).lower()))
+        return [(w, read) for w in words if (read := self.reading(w)) != w]
 
     def coverage(self, tokens: list[str]) -> np.ndarray:
         """Per project, the share of the query's distinct BM25 tokens it

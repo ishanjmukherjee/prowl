@@ -32,9 +32,13 @@ A misspelled word gave BM25 nothing to match, so it ranked on the rest of the qu
 - Fusing by score did part of this on its own (0.74), since a BM25 side with one word of two no longer has half the say. Weighting BM25 down by the share of the query's words it knows was tried before that and reached 0.77 at best.
 - Only BM25 reads the guess. Appending it to what the dense side embeds, as an acronym's expansion is, did slightly worse (0.79 against 0.82), and a wrong guess there would stand in for what was typed.
 - A word is completed before it is corrected: most searches are read while still being typed, and "evanst" is Evanston unfinished, not Evans misspelled. On each topic's keywords less their last two letters, completing took P@10 from 0.58 to 0.60.
-- Words under six letters are not corrected. At four and five the guesses included "norse" as "noise", "typos" as "types" and "fmir" as "fair", and one known item lost its first place. Six still misreads a real word the collection lacks: "esports" as "sports", "deadline" as "headline".
-- For that reason the guess reorders results and adds none: where results end is still decided on the words as typed. Counting the guessed word there showed more of a misspelled query's relevant projects (R@20 of what is shown 0.68 against 0.65) and gave "esports", which nothing answers, 42 more results.
-- The site does not say when it has read a word as another.
+- Words under six letters are not corrected. At four and five the guesses included "norse" as "noise", "typos" as "types" and "fmir" as "fair", and one known item lost its first place.
+- The projects' own words cannot tell a misspelling from a real word they happen to lack, and as first written this read "deadline" as "headline", "esports" as "sports" and "spaniard" as "standard": of the English words that no project uses, about a quarter were read as some other word. So a word in a list of English words is left as typed (`pipeline.fetch_words` has what the list is made of and why). None of the topics' misspelled words is in the list, so their scores did not move, and of the half-typed queries one changed, for the better.
+  - A dictionary alone was not enough: SCOWL has no "esports", "snapchat" or "fortnite". A frequency list has them and every common misspelling too, so its words count only above a frequency that the misspellings tried all fall under.
+  - What neither list holds is still guessed at: a rarer coinage, or the surname of someone who is not in the collection ("kowalczyk" is read as "korajczyk").
+- For that reason the guess reorders results and adds none: where results end is still decided on the words as typed. Counting the guessed word there showed more of a misspelled query's relevant projects (R@20 of what is shown 0.68 against 0.65) and gave "esports", which nothing answers and which was then read as "sports", 42 more results.
+- And the site says so: the answer lists each word read as another (`read`), and the page names it beside the count of results (`docs/frontend.md`).
+- The lists' licenses ask for credit, which the head of `data/words.txt.gz` gives: SCOWL's that its copyright notice go with copies, wordfreq's data CC BY-SA 4.0.
 
 ## Where results end
 
