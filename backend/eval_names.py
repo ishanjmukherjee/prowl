@@ -47,10 +47,13 @@ from pipeline.scrape_surg import fold as fold_text
 
 OUT = DATA_DIR / "eval" / "names.jsonl"
 SEED = 0
-N_STUDENTS = 300
-N_NICKNAMES = 100
-N_TYPOS = 100
-N_ADVISORS = 100
+# Few of each form: a name of two words is pinned, so its queries find their
+# answer nearly always and whatever the ranking; only a surname alone, which
+# often is not, shows a ranking change.
+N_STUDENTS = 100
+N_NICKNAMES = 50
+N_TYPOS = 50
+N_ADVISORS = 50
 DEPTH = 50  # results fetched per query; a relevant project below this counts as missed
 TOPIC_SHARE = 0.2
 

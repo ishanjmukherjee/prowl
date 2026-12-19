@@ -42,6 +42,7 @@ A pilot in December 2026 ran 13 searches written for it against the 7,557 projec
 - The topics alone would have chosen wrongly. No topic is a name or one project's wording, and the setting that did best on them alone ranked the answer lower for about 100 surname searches. So the names set and the known items are floors in every sweep, and a setting that lowers either is out however much the topics gain.
 - A gain has to hold on topics the choice did not see, and at the settings either side of it. With 55 topics a sweep's best point is partly luck: the differences that reached significance here were about 0.01 and more, and a finer grid would only find noise to fit.
 - The topics were written by a model, in fluent phrasings that may suit the dense side more than a student's searches would. The fusion now leans on that side, so sweep it again when students' topics are in.
+- The names set was cut from 1,300 queries to 500, the leading rows of each of its samples. A name of two words is pinned, so its queries found their answer whatever the ranking: over the 49 settings of an RRF grid, 9 of the 800 two-word queries moved at all, against 126 of the 400 surname-only ones. A run on the VM went from three minutes to under a minute and a half.
 - The topics score the whole ranking and not where results end. The sweep's changes were also scored on the results as shown, and gained the same there.
 
 ## What reading costs
