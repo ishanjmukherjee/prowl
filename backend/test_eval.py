@@ -4,6 +4,7 @@ Usage: uv run --with pytest pytest test_eval.py
 """
 
 import json
+from types import SimpleNamespace
 
 import eval_judge
 import eval_rank
@@ -56,6 +57,22 @@ def test_sync_numbers_only_what_changed(tmp_path, monkeypatch):
     # A project that is gone leaves the file.
     assert [r["id"] for r in eval_judge.sync({"a": {"key": "1"}})] == ["a"]
     assert [json.loads(line)["id"] for line in (tmp_path / "corpus.jsonl").open()] == ["a"]
+
+
+def test_a_project_keeps_its_key_whichever_title_leads(monkeypatch):
+    import search
+
+    grant = {"source": "surg", "year": 2013, "title": "A proposal", "advisors": ["Ann Lee"]}
+    poster = {"source": "expo", "year": 2014, "title": "What was found", "advisors": ["Bo Diaz"], "abstract": "We found it."}
+
+    def shown(title, records):
+        monkeypatch.setattr(search, "public", lambda p: {"title": title, "made_title": None, "records": records})
+        return eval_judge.shown(SimpleNamespace(projects=[{"id": "a", "cards": []}]))["a"]
+
+    first, last = shown("A proposal", [grant, poster]), shown("What was found", [poster, grant])
+    assert first["judge"] != last["judge"]
+    assert first["key"] == last["key"]
+    assert shown("What was found", [poster | {"abstract": "We found more."}, grant])["key"] != last["key"]
 
 
 def test_ndcg_rewards_the_better_result_first():

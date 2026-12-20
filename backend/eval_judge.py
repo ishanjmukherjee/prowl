@@ -51,9 +51,9 @@ also where judges disagree most.
 What was read is recorded, so that a change costs only its own reading:
 
 - data/eval/corpus.jsonl lists each project as the judges saw it: {id, key,
-  since}. key is a hash of what a result shows of it, and since counts the
-  runs that found the corpus changed. A project that is new, or shows
-  something new, gets the next number.
+  since}. key is a hash of what a result shows of it, whatever the order
+  (see shown), and since counts the runs that found the corpus changed. A
+  project that is new, or shows something new, gets the next number.
 - A topic's through is the last since its screen has read, so after a source
   is added only the new and changed projects are screened. A grade stands
   while its project still has its key.
@@ -175,7 +175,10 @@ def shown(index) -> dict[str, dict]:
     """Each project as the readers see it: {screen, judge, key, abstract}.
     judge is what a result shows; screen is a line of it, with the card's
     gloss standing in for an abstract the project lacks; abstract says
-    whether it has one."""
+    whether it has one. key is a hash of the titles, sources, advisors and
+    abstract that judge gives, whichever title leads and in whatever order
+    the advisors come, so a project keeps its key when only the order of
+    its records changes."""
     from search import TAGS, public
 
     out = {}
@@ -202,7 +205,8 @@ def shown(index) -> dict[str, dict]:
         if advisors:
             judge += f"Advisor: {', '.join(dict.fromkeys(advisors))[:300]}\n"
         judge += f"Abstract: {body[:ABSTRACT]}" if body else "(No abstract. The result shows only the title.)"
-        out[p["id"]] = {"screen": f"{title} ({tags}). {(body or gloss)[:SCREEN_TEXT]}", "judge": judge, "key": short(judge), "abstract": bool(body)}
+        key = short(json.dumps([sorted({title, *others}), tags, sorted(set(advisors)), body[:ABSTRACT]], ensure_ascii=False))
+        out[p["id"]] = {"screen": f"{title} ({tags}). {(body or gloss)[:SCREEN_TEXT]}", "judge": judge, "key": key, "abstract": bool(body)}
     return out
 
 
