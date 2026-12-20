@@ -1,8 +1,8 @@
 """HTTP API for project search.
 
-- GET /api/search?q=...&source=surg|expo|theses|nurj|leopold&from=YEAR&to=YEAR&discipline=ID&area=AREA&n=20&offset=0&all=1&sort=recent
+- GET /api/search?q=...&source=surg|expo|theses|nurj|leopold&from=YEAR&to=YEAR&discipline=ID&area=AREA&n=20&offset=0&all=1&sort=recent&verbatim=1
   returns {"results": [...], "total": int, "weaker": int, "disciplines": [...], "empty":
-  [...], "filed": [...]}, each result
+  [...], "filed": [...], "read": [...]}, each result
   as search.public describes it, with "named": the names printed on it that
   the query names a person by (search.Index.named), for the site to mark; "total" counts the matches at every offset.
   A query's matches are the projects likely to be relevant to it
@@ -22,7 +22,10 @@
   are in each part (see search.parts), and otherwise null;
   "disciplines" is the ids of those to offer as filters, the likeliest first,
   and "empty" is the ids of those none of the matches are filed under;
-  neither changes with the ones chosen (see search).
+  neither changes with the ones chosen (see search);
+  "read" is [{"typed", "as"}, ...], the words of q that no project uses and
+  that were matched as another word (search.Index.readings), or, with
+  verbatim=1, that would have been: it matches every word as typed.
 - GET /api/project/NUMBER returns {"project": ..., "similar": [...]} for the
   project a share number leads to (see pipeline.share_ids), or 404.
 - GET /api/names returns {"names": [[name, alone, whole], ...]}, the names
@@ -125,7 +128,7 @@ SITE = "Prowl"
 DESCRIPTION_CHARS = 200
 CANONICAL_HOST = "prowl.nu"
 REDIRECTED_HOSTS = {"www.prowl.nu", "web-production-b5a13.up.railway.app"}
-CAUSES = ("load", "type", "name", "complete", "example", "filter", "page", "back", "weaker", "sort")
+CAUSES = ("load", "type", "name", "complete", "example", "filter", "page", "back", "weaker", "sort", "verbatim", "spelling")
 INDEX_MAX_AGE = 24 * 60 * 60  # what changes only with the index may be kept a day
 MAX_REPORT = 2000  # bytes of a browser's report; they run to about 300
 # The secret Cloudflare's Transform Rule sends, which says a request came
@@ -206,6 +209,7 @@ def search_projects(
     offset: int = Query(0, ge=0),
     everything: bool = Query(False, alias="all"),
     sort: Literal["relevance", "recent"] = "relevance",
+    verbatim: bool = False,
 ) -> dict:
     years = None if year_from is None and year_to is None else (year_from or 0, year_to or 9999)
     start = time.perf_counter()
@@ -214,7 +218,7 @@ def search_projects(
     choices = (*((d,) for d in dict.fromkeys(discipline or ()) if d not in covered), *(tuple(AREAS[a]) for a in areas))
     chosen = tuple(d for choice in choices for d in choice)
     sources = tuple(dict.fromkeys(source or ()))
-    results, total, offered, empty, filed, weaker = app.state.index.search(q, sources, years, n, offset, choices, with_weaker=everything, newest_first=sort == "recent")
+    results, total, offered, empty, filed, weaker = app.state.index.search(q, sources, years, n, offset, choices, with_weaker=everything, newest_first=sort == "recent", verbatim=verbatim)
     cause = request.headers.get("x-cause")
     log(request, "search", {
         "q": q.replace("\x00", ""),  # Postgres refuses JSON holding a NUL
@@ -228,14 +232,15 @@ def search_projects(
         "weaker": weaker,
         "all": everything,
         "sort": sort,
+        "verbatim": verbatim,
         "results": [p["id"] for p in results],
         "ms": round((time.perf_counter() - start) * 1000),
         "seq": querylog.number(request.headers.get("x-seq")),
         "shown": querylog.number(request.headers.get("x-shown")),
         "cause": cause if cause in CAUSES else None,
     })
-    named = app.state.index.named(q) if q.strip() else {}
-    return {"results": [search.public(p) | {"named": named.get(p["id"], [])} for p in results], "total": total, "weaker": weaker, "disciplines": offered, "empty": empty, "filed": filed}
+    named = app.state.index.named(q, verbatim) if q.strip() else {}
+    return {"results": [search.public(p) | {"named": named.get(p["id"], [])} for p in results], "total": total, "weaker": weaker, "disciplines": offered, "empty": empty, "filed": filed, "read": [{"typed": w, "as": r} for w, r in app.state.index.readings(q)]}
 
 
 @app.get("/api/names")

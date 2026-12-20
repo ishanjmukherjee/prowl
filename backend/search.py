@@ -1,4 +1,4 @@
-"""Hybrid search over projects: BM25 and dense retrieval fused with RRF.
+"""Hybrid search over projects: BM25 and dense retrieval, fused.
 
 - BM25 covers every project: title, people, advisors, abstracts (and what a
   fellowship's faculty wrote of their project), and the
@@ -8,6 +8,23 @@
   max(W_DOC * best of its document and summary sims, W_QUERY * best
   generated-query sim). Projects whose title-only card is a refusal have no
   vectors and are found by BM25 alone.
+
+A query word that no project uses gives BM25 nothing to match, so it ranks
+on the query's other words alone, and the fused first page fills with
+projects on half the query ("sleep and memroy" with projects on sleep). Such
+a word is therefore read as one the projects do use (see Index.meant), the
+word it begins or else one a typo away, and the query is searched as if
+that word had been typed ("sleep and memory"): by both sides, and in
+deciding where the results end.
+
+The two are fused by score (see fuse): a project's fused score is W_DENSE
+of its dense score and the rest of its BM25 score, each as a share of the
+best project's for the query. A query that may name someone
+(people.People.may_name) is fused by rank instead (RRF: each ranking gives
+a project 1 / (RRF_K + its rank there)), as every query once was. The dense
+side cannot read a name, so its scores for one say nothing, and by rank
+they cannot outvote BM25's matches on the name. docs/search.md has what
+each was measured against.
 
 The query model cannot read many acronyms, lowercase ones especially: it
 splits "qpcr" into "q", "pc" and "r" and matches quantum physics. So before
@@ -106,12 +123,17 @@ Usage: uv run python -m search QUERY [--source surg|expo|theses|nurj|leopold ...
 """
 
 import argparse
+import bisect
+import functools
+import gzip
 import hashlib
 import itertools
 import json
 import re
+from collections import Counter
 
 import bm25s
+import jellyfish
 import numpy as np
 import Stemmer
 import torch
@@ -133,6 +155,10 @@ from pipeline.records import same_person
 
 W_DOC = 1.0
 W_QUERY = 0.6  # query-query cosines run well above query-doc ones
+# The dense side's part of a fused score, and BM25's the rest; and for a
+# query fused by rank, the constant its ranks are added to (see fuse, and
+# eval_fuse, which sweeps them).
+W_DENSE = 0.8
 RRF_K = 60
 # The chance a project is relevant to a query (see Index.relevance) is the
 # logistic of a weighted sum: of its dense score, of how far that falls
@@ -144,6 +170,17 @@ CUTOFF = 0.8  # a query's results are the projects at least this likely relevant
 # Low term-frequency saturation: containing a query word counts for more than
 # repeating it, which the cards' generated queries and concepts do a lot.
 BM25_K1 = 0.5
+# A query word that no project uses is read by BM25 as a word that some do
+# (see Index.meant): one it begins, if it has MIN_BEGUN letters, or else one
+# a typo away, if it has MIN_TYPO. Only words that MIN_USES projects use
+# stand in for it, so that a typo in one project's text is not what another
+# typo is corrected to. A word in WORDS, English words whatever the projects
+# say (pipeline.fetch_words writes it), is left as typed.
+MIN_BEGUN = 4
+MIN_TYPO = 6
+MIN_USES = 2
+WORDS = DATA_DIR / "words.txt.gz"
+WORD = re.compile(r"\b\w\w+\b")  # as bm25s splits text
 FACET_N = 50  # the results a query's disciplines are counted over
 QUOTE_MARKS = "\"\u201c\u201d"
 QUOTED = re.compile(f"[{QUOTE_MARKS}]([^{QUOTE_MARKS}]*)[{QUOTE_MARKS}]")
@@ -393,6 +430,27 @@ def rrf(scores: np.ndarray, floor: float) -> np.ndarray:
     return credit
 
 
+def share(scores: np.ndarray) -> np.ndarray:
+    """Each score as a share of the best; a project scored at or below zero
+    keeps a trace, so that it still stands last and not out, and one
+    without a score has none."""
+    top = scores.max()
+    return np.where(np.isfinite(scores), np.clip(scores, 1e-9, None) / top, 0.0) if top > 0 else np.zeros(len(scores))
+
+
+def fuse(bm25: np.ndarray, dense: np.ndarray, has_vectors: np.ndarray, named: bool) -> np.ndarray:
+    """Per project, its fused score, zero for one neither side scores: by
+    score, or by rank for a query that may name someone (see the module
+    docstring). A project without vectors stands on its BM25 score, or rank,
+    for the dense one too, so a BM25-only match is not outranked for lack of
+    vectors."""
+    if named:
+        words, meaning = rrf(bm25, 0.0), rrf(dense, -np.inf)
+        return np.where(has_vectors, words + meaning, 2 * words)
+    words, meaning = np.where(bm25 > 0, share(bm25), 0.0), share(dense)
+    return np.where(has_vectors, W_DENSE * meaning + (1 - W_DENSE) * words, words)
+
+
 class Index:
     def __init__(self, strict: bool = True) -> None:
         """strict: refuse to start when the index's rows are not exactly the
@@ -457,8 +515,19 @@ class Index:
                 self.by_number[share[id]] = i
             p["share"] = share[p["id"]]
 
+        texts = [fold(bm25_text(p)) for p in self.projects]
         self.bm25 = bm25s.BM25(k1=BM25_K1)
-        self.bm25.index(bm25s.tokenize([fold(bm25_text(p)) for p in self.projects], stopwords="en", stemmer=stemmer, show_progress=False), show_progress=False)
+        self.bm25.index(bm25s.tokenize(texts, stopwords="en", stemmer=stemmer, show_progress=False), show_progress=False)
+        # The words that may stand in for a query word no project uses, each
+        # with how many projects use it: in order, to find those a word
+        # begins, and by length, to find those a typo away.
+        uses = Counter(w for text in texts for w in set(WORD.findall(text.lower())))
+        self.uses = {w: n for w, n in uses.items() if n >= MIN_USES and w.isalpha()}
+        self.words = sorted(self.uses)
+        self.sized = {n: [w for w in self.words if len(w) == n] for n in {len(w) for w in self.words}}
+        with gzip.open(WORDS, "rt", encoding="utf-8") as fh:
+            self.real = frozenset(line.strip() for line in fh if not line.startswith("#"))
+        self.meant = functools.lru_cache(maxsize=4096)(self.meant)
 
         # filed[i, j]: project i is filed under discipline j of disciplines.IDS.
         # main[i]: the j of its main discipline, or -1 when it has none.
@@ -487,6 +556,59 @@ class Index:
     def expand(self, query: str) -> str:
         """The query with the expansions of its acronyms appended, for the dense side."""
         return acronyms.expand(query, self.acronyms)
+
+    def meant(self, word: str) -> str | None:
+        """The word BM25 reads for a query word that no project uses, or None
+        to leave it: the commonest word it begins, since most searches are
+        read while still being typed ("neuroscien"), or else the nearest
+        word a typo away, the commonest of those as near ("memroy"); one
+        edit for words under 8 letters and two from 8, as people.typos has
+        it. A word that is English as it stands is left, though no project
+        uses it: "deadline" is not "headline" misspelled."""
+        if not word.isalpha() or word in self.real:
+            return None
+        if len(word) >= MIN_BEGUN:
+            first = bisect.bisect_right(self.words, word)
+            last = bisect.bisect_left(self.words, word + "\uffff")
+            if first < last:
+                return max(self.words[first:last], key=self.uses.get)
+        if len(word) < MIN_TYPO:
+            return None
+        limit = 1 if len(word) < 8 else 2
+        sizes = range(len(word) - limit, len(word) + limit + 1)
+        near = [(d, -self.uses[w], w) for n in sizes for w in self.sized.get(n, ()) if (d := jellyfish.damerau_levenshtein_distance(word, w)) <= limit]
+        return min(near)[2] if near else None
+
+    def reading(self, word: str) -> str:
+        """A query word as BM25 reads it: the word itself, unless no project
+        uses it and meant has another for it."""
+        token = tokenize([word])[0]
+        if not token or token[0] in self.bm25.vocab_dict:
+            return word
+        return self.meant(word) or word
+
+    def tokens(self, query: str) -> list[str]:
+        """A query's BM25 tokens, with each word that no project uses read
+        as the word it is taken for (see meant)."""
+        return tokenize([WORD.sub(lambda m: self.reading(m[0]), fold(query).lower())])[0]
+
+    def corrected(self, query: str) -> str:
+        """The query search answers in a query's place: each word that is
+        read as another has that word put for it."""
+
+        def read(m: re.Match) -> str:
+            typed = fold(m[0]).lower()
+            taken = self.reading(typed)
+            return m[0] if taken == typed else taken
+
+        return WORD.sub(read, query)
+
+    def readings(self, query: str) -> list[tuple[str, str]]:
+        """The words of a query that BM25 reads as another, each with the
+        word it reads, in the order typed: what the site owes a visitor
+        whose word it replaced."""
+        words = dict.fromkeys(WORD.findall(fold(query).lower()))
+        return [(w, read) for w in words if (read := self.reading(w)) != w]
 
     def coverage(self, tokens: list[str]) -> np.ndarray:
         """Per project, the share of the query's distinct BM25 tokens it
@@ -565,6 +687,7 @@ class Index:
         everything: bool = False,
         with_weaker: bool = False,
         newest_first: bool = False,
+        verbatim: bool = False,
     ) -> tuple[list[dict], int, list[str], list[str], dict | None, int]:
         """The n projects after the first offset matching the filters, ranked
         for the query, or in browse order when it is empty; how many match in
@@ -578,7 +701,9 @@ class Index:
         and its weaker matches after them, are each put newest first, by the
         latest year of a record the filters keep, and in ranked order within
         a year; the disciplines offered are still those of the best ranked.
-        Browsing is newest first already. sources is the source filters to keep, any of them; empty
+        Browsing is newest first already. With verbatim no word of the query
+        is taken for one it may misspell, a project's (see meant) or a
+        person's name (people.People.word_matches). sources is the source filters to keep, any of them; empty
         keeps every source. The sources and years keep a project with a record
         that meets both: a grant from one year and a paper from another is not
         a grant from the paper's year. chosen is the choices of
@@ -613,18 +738,16 @@ class Index:
             return page(order, self.offered(order, main=True), browsing=True)
         # The tokenizer drops stopwords and one-character words, which can
         # leave nothing to score ("a", "the"); the dense side still ranks.
-        tokens = tokenize([query])[0]
+        tokens = tokenize([query])[0] if verbatim else self.tokens(query)
         bm25 = np.where(keep, self.bm25.get_scores(tokens), 0.0) if tokens else np.zeros(len(self.projects))
-        scores = self.dense_scores(self.expand(query))
+        meant = query if verbatim else self.corrected(query)
+        scores = self.dense_scores(self.expand(meant))
         dense = np.where(keep, scores, -np.inf)
-        fused = rrf(bm25, 0.0) + rrf(dense, -np.inf)
-        # Projects without vectors stand in their BM25 rank for the dense one,
-        # so a BM25-only match is not outranked for lack of vectors.
-        fused[~self.has_vectors] *= 2
+        fused = fuse(bm25, dense, self.has_vectors, self.people.may_name(query))
         # A query that names someone puts their projects first (see
         # people.People.pins): by how well the name matched, then by the
         # ranking on any other words, or, for a name alone, most recent first.
-        pins, more_words = self.people.pins(query)
+        pins, more_words = self.people.pins(query, verbatim)
         pinned = sorted(
             (i for i in map(self.position.get, pins) if keep[i]),
             key=lambda i: (-pins[self.projects[i]["id"]], 0 if more_words else -max(years(self.projects[i])), -fused[i]),
@@ -638,17 +761,17 @@ class Index:
             return page(ranked, self.offered(ranked[:FACET_N]))
         # Only the projects likely to be relevant are results, the pinned
         # always among them; the rest are weaker matches.
-        relevant = self.relevance(scores, self.coverage(tokens)) >= CUTOFF
+        relevant = self.relevance(scores, self.coverage(tokenize([meant])[0])) >= CUTOFF
         relevant[pinned] = True
         weaker = [i for i in ranked if not relevant[i]]
         ranked = [i for i in ranked if relevant[i]]
         return page(ranked, self.offered((ranked or (weaker if with_weaker else []))[:FACET_N]), weaker=weaker)
 
-    def named(self, query: str) -> dict[str, list[str]]:
+    def named(self, query: str, verbatim: bool = False) -> dict[str, list[str]]:
         """For each project search puts first because the query names someone
         (see people.People.named), the names printed on it that it took for
         them. Quote marks are dropped, as search drops them."""
-        return self.people.named(re.sub(f"[{QUOTE_MARKS}]", " ", query))
+        return self.people.named(re.sub(f"[{QUOTE_MARKS}]", " ", query), verbatim)
 
 
 def parts(filed: np.ndarray, choices: tuple[tuple[int, ...], ...], ranked: list[int], by_match: bool) -> tuple[list[int], dict | None]:

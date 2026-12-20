@@ -18,10 +18,10 @@ curl 'https://prowl.nu/api/search?q=natural+experiment&source=theses&from=2015&t
 
 Each of 60 search topics is typed three ways: as keywords, as a question and as a statement of what the searcher wants. Claude and Gemini judged every project in the collection against each topic, and a project counts as relevant only if both call it so. In December 2026, with results ending at an 80% chance of relevance and the weaker matches after them, the fused ranking scored, averaged over the 55 topics that have relevant projects (15 at the median) and their three phrasings:
 
-- P@10, the share of the first ten results that are relevant: 0.58
-- nDCG@10, which also weighs how relevant each is and how high it stands: 0.71
-- R@20, the share of a topic's relevant projects in the first 20: 0.61
-- R@50, the same in the first 50: 0.76
+- P@10, the share of the first ten results that are relevant: 0.61
+- nDCG@10, which also weighs how relevant each is and how high it stands: 0.74
+- R@20, the share of a topic's relevant projects in the first 20: 0.63
+- R@50, the same in the first 50: 0.77
 
 `docs/eval.md` says how the eval was built.
 

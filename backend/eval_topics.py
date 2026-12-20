@@ -73,13 +73,28 @@ DEPTH = 100
 TOP = 10
 
 
+def known() -> list[dict]:
+    return [json.loads(line) for line in ITEMS.open()]
+
+
+def found(index, rows: list[dict]) -> list[tuple[int | None, list[dict]]]:
+    """For each query, the rank of its target in the top DEPTH, if it is
+    there, and those results."""
+    # A target is a record or one of a poster's listings; a result is the target's when it holds it.
+    project_of = {id: p["id"] for p in index.projects for id in [r["id"] for r in p["records"]] + [e["id"] for e in p["entries"]]}
+    out = []
+    for row in rows:
+        ranked = index.search(row["query"], n=DEPTH, everything=True)[0]
+        targets = {project_of[x] for x in row["relevant"]}
+        out.append((next((i for i, p in enumerate(ranked, 1) if p["id"] in targets), None), ranked))
+    return out
+
+
 def items(without: str | None) -> None:
     from search import FILTERS, TAGS, Index
 
     index = Index()
-    rows = [json.loads(line) for line in ITEMS.open()]
-    # A target is a record or one of a poster's listings; a result is the target's when it holds it.
-    project_of = {id: p["id"] for p in index.projects for id in [r["id"] for r in p["records"]] + [e["id"] for e in p["entries"]]}
+    rows = known()
     source_of = {r["id"]: r["source"] for p in index.projects for r in p["records"]} | {e["id"]: e["source"] for p in index.projects for e in p["entries"]}
     held = FILTERS.get(without, (without,)) if without else ()
 
@@ -87,10 +102,7 @@ def items(without: str | None) -> None:
         return any(r["source"] in held for r in p["records"])
 
     scores, misses, displaced = defaultdict(list), [], []
-    for row in rows:
-        ranked = index.search(row["query"], n=DEPTH, everything=True)[0]
-        targets = {project_of[x] for x in row["relevant"]}
-        first = next((i for i, p in enumerate(ranked, 1) if p["id"] in targets), None)
+    for row, (first, ranked) in zip(rows, found(index, rows)):
         source = TAGS[source_of[row["relevant"][0]]]
         scores[source].append((first == 1, first is not None and first <= 5, first is not None and first <= 10, 1 / first if first else 0.0))
         if first != 1:

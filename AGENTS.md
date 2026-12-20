@@ -64,8 +64,8 @@ Readings that need judgment (whether two records are one project, a project's ca
 ## More
 
 - `docs/sources.md`: what each source holds, what was looked for and isn't there, and the judgments made in reading it.
-- `docs/search.md`: the decisions behind query reading, where results end, names, acronyms, disciplines and filters.
-- `docs/eval.md`: the decisions behind how ranking is measured, and what the measure has not been checked against.
+- `docs/search.md`: the decisions behind query reading, fusion, where results end, names, acronyms, disciplines and filters.
+- `docs/eval.md`: the decisions behind how ranking is measured and tuned, and what the measure has not been checked against.
 - `docs/frontend.md`: the decisions behind how results and controls look and behave.
 - `docs/leads.md`: sources not yet indexed, and where to look for what the indexed ones lack.
 - `ROADMAP.md`: what is planned.

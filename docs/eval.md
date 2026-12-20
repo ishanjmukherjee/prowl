@@ -34,6 +34,17 @@ A pilot in December 2026 ran 13 searches written for it against the 7,557 projec
 - The judges have not been checked against a person. `eval_judge label` is for that; until someone has used it, the scores say how rankings compare and not how good any of them is.
 - The screen misses about one relevant project in a hundred, and the pools catch those the rankings return. Of the projects in some ranking's top 50 that the screen had left out, 5,519 over the 60 topics, Opus gave 22 a 2 or more, beside 2,020 among those the screen kept. That is why the pools are as deep as the scoring: a ranking's results are graded whatever the screen made of them.
 - A relevant project that the screen and every ranking miss would be invisible, and none was found. Sonnet 5.5 screened the whole collection again for two topics (immigration policy and fMRI), reading whole abstracts where Haiku reads their first 350 characters. It kept 131 projects that Haiku had not and no ranking had returned, and Opus gave none of them a 2. Two topics can't rule such projects out for the rest.
+- A project is judged again only when what a result shows of it changes: its titles, sources, advisors or abstract, whichever title leads and in whatever order the advisors come. In December 2026 a linked project took the title its work ended with where it had led with another of its records' (`docs/frontend.md`, "Projects with several stages"). The text 797 projects had been judged on then differed from what they showed, all in which of the same titles led and 15 also in the order of the same advisors, and none in what it held. Their grades were kept, and the key that says a project has changed was made to ignore that order, which rewrote every key in `corpus.jsonl` and `grades.jsonl` once.
+
+## Tuning on it
+
+`eval_fuse` sweeps search's ranking constants over the topics, and the fusion and the reading of misspelled words were first chosen with it in December 2026 (`docs/search.md`).
+
+- The topics alone would have chosen wrongly. No topic is a name or one project's wording, and the setting that did best on them alone ranked the answer lower for about 100 surname searches. So the names set and the known items are floors in every sweep, and a setting that lowers either is out however much the topics gain.
+- A gain has to hold on topics the choice did not see, and at the settings either side of it. With 55 topics a sweep's best point is partly luck: the differences that reached significance here were about 0.01 and more, and a finer grid would only find noise to fit.
+- The topics were written by a model, in fluent phrasings that may suit the dense side more than a student's searches would. The fusion now leans on that side, so sweep it again when students' topics are in.
+- The names set was cut from 1,300 queries to 500, the leading rows of each of its samples. A name of two words is pinned, so its queries found their answer whatever the ranking: over the 49 settings of an RRF grid, 9 of the 800 two-word queries moved at all, against 126 of the 400 surname-only ones. A run on the VM went from three minutes to under a minute and a half.
+- The topics score the whole ranking and not where results end. The sweep's changes were also scored on the results as shown, at the 50% cutoff of the time, and gained the same there.
 
 ## What reading costs
 

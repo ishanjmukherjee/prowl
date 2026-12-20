@@ -24,6 +24,7 @@ pipeline = [
     "beautifulsoup4>=4.15.0",
     "boto3>=1.44.2",
     "httpx>=0.28.1",
+    "msgpack>=1.2.4",
     "pymupdf>=1.28.2",
     "yt-dlp[default]>=2026.10.26",
 ]

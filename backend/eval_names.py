@@ -47,10 +47,13 @@ from pipeline.records import first_match, surname_parts, tokens
 
 OUT = DATA_DIR / "eval" / "names.jsonl"
 SEED = 0
-N_STUDENTS = 300
-N_NICKNAMES = 100
-N_TYPOS = 100
-N_ADVISORS = 100
+# Few of each form: a name of two words is pinned, so its queries find their
+# answer nearly always and whatever the ranking; only a surname alone, which
+# often is not, shows a ranking change.
+N_STUDENTS = 100
+N_NICKNAMES = 50
+N_TYPOS = 50
+N_ADVISORS = 50
 DEPTH = 50  # results fetched per query; a relevant project below this counts as missed
 TOPIC_SHARE = 0.2
 
@@ -162,27 +165,38 @@ def build() -> None:
     print(f"{len(rows)} queries -> {OUT}")
 
 
+def ranks(index, rows: list[dict]) -> list[tuple[int | None, float]]:
+    """For each query, the rank of its first relevant result in the top
+    DEPTH, if any, and its R-precision."""
+    # Relevant ids are records'; a result is relevant when it holds one.
+    project_of = {x["id"]: p["id"] for p in index.projects for x in p["records"]}
+    out = []
+    for r in rows:
+        ranked = [p["id"] for p in index.search(r["query"], n=DEPTH, everything=True)[0]]
+        rel = {project_of.get(x, x) for x in r["relevant"]}
+        out.append((next((i for i, pid in enumerate(ranked, 1) if pid in rel), None), len(rel & set(ranked[: len(rel)])) / len(rel)))
+    return out
+
+
+def load() -> list[dict]:
+    return [json.loads(line) for line in OUT.open()]
+
+
 def run(by: str | None, pins: bool) -> None:
     from search import Index
 
     index = Index()
     if not pins:
-        index.people.pins = lambda query: ({}, False)
-    rows = [json.loads(line) for line in OUT.open()]
-    # Relevant ids are records'; a result is relevant when it holds one.
-    project_of = {x["id"]: p["id"] for p in index.projects for x in p["records"]}
+        index.people.pins = lambda query, verbatim=False: ({}, False)
+    rows = load()
     scores = defaultdict(list)
-    for r in rows:
-        ranked = [p["id"] for p in index.search(r["query"], n=DEPTH, everything=True)[0]]
-        rel = {project_of.get(x, x) for x in r["relevant"]}
-        first = next((i for i, pid in enumerate(ranked, 1) if pid in rel), None)
-        k = len(rel)
+    for r, (first, rprec) in zip(rows, ranks(index, rows)):
         group = (r["kind"], r["form"])
         if by == "surname":
             group += ("unique surname" if r["surname_shared_by"] == 1 else "shared surname",)
         elif by == "abstract":
             group += ("has abstract" if r["abstract"] else "title only",)
-        scores[group].append((first == 1, first is not None and first <= 5, 1 / first if first else 0.0, len(rel & set(ranked[:k])) / k))
+        scores[group].append((first == 1, first is not None and first <= 5, 1 / first if first else 0.0, rprec))
         r["rank"] = first
 
     print(f"{'kind':8} {'form':11} {'group':15} {'n':>4} {'hit@1':>6} {'hit@5':>6} {'MRR':>6} {'R-prec':>6}")
