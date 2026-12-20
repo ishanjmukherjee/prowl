@@ -114,6 +114,7 @@ import re
 import bm25s
 import numpy as np
 import Stemmer
+import torch
 from sentence_transformers import SentenceTransformer
 
 from people import People
@@ -374,6 +375,15 @@ def shown_text(p: dict) -> list[str]:
     return [t for t in texts if t]
 
 
+def product(matrix: torch.Tensor, x: np.ndarray) -> np.ndarray:
+    """matrix @ x, multiplied by torch rather than numpy. numpy's OpenBLAS keeps
+    its own threads, which spin for a while after a product and fight torch's
+    for the cores, so the query embedding that came next took three times as
+    long; in torch the product shares the embedding's threads."""
+    with torch.inference_mode():
+        return (matrix @ torch.from_numpy(x)).numpy()
+
+
 def rrf(scores: np.ndarray, floor: float) -> np.ndarray:
     """Reciprocal-rank credit for each project scoring above floor."""
     hits = np.flatnonzero(scores > floor)
@@ -428,6 +438,9 @@ class Index:
         # page compares its project against (see similar).
         self.doc_vecs = self.vecs[self.row_is_doc]
         self.doc_project = self.row_project[self.row_is_doc]
+        # The same arrays as torch tensors, sharing their memory (see product).
+        self.vecs_t = torch.from_numpy(self.vecs)
+        self.doc_vecs_t = torch.from_numpy(self.doc_vecs)
         self.has_vectors = np.array([bool(p["cards"]) for p in self.projects])
 
         # Every record and listing of a project leads to it by its number. A
@@ -501,7 +514,7 @@ class Index:
 
     def dense_scores(self, query: str) -> np.ndarray:
         """Per-project dense score; -inf for projects without vectors."""
-        sims = self.vecs @ self.embed(query)
+        sims = product(self.vecs_t, self.embed(query))
         doc = np.full(len(self.projects), -np.inf)
         np.maximum.at(doc, self.row_project[self.row_is_doc], sims[self.row_is_doc])
         best_query = np.full(len(self.projects), -np.inf)
@@ -519,7 +532,7 @@ class Index:
         if not self.has_vectors[i]:
             query = p["title"] or next((e["abstract"] for e in p["entries"] if e["abstract"]), None)
             return [x for x in self.search(query, n=n + 1, everything=True)[0] if x is not p][:n] if query else []
-        sims = (self.doc_vecs @ self.doc_vecs[self.doc_project == i].T).max(axis=1)
+        sims = product(self.doc_vecs_t, self.doc_vecs[self.doc_project == i].T).max(axis=1)
         best = np.full(len(self.projects), -np.inf)
         np.maximum.at(best, self.doc_project, sims)
         best[i] = -np.inf
