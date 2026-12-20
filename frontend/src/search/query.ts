@@ -56,9 +56,29 @@ export function readUrl(): Query {
   }
 }
 
-// The page's URL for a search at page n; page 1 is left out. A wholly chosen
-// area is named once, as area, in place of each of its disciplines.
-export function searchUrl({ q, sources, from, to, disciplines, all, sort, verbatim }: Query, n: number) {
+// The page's URL for a search at page n; page 1 is left out.
+export function searchUrl(query: Query, n: number) {
+  const qs = urlParams(query, n).toString()
+  return qs ? `?${qs}` : window.location.pathname
+}
+
+// The start of q the search uses; the URL keeps the whole of it.
+export const usedQuery = (q: string) => q.trim().slice(0, MAX_QUERY)
+
+// The parameters /api/search is sent for a query: the URL's, but with only
+// the start of q, and the page as its offset.
+export function apiParams(query: Query) {
+  const params = urlParams(query, 1)
+  const used = usedQuery(query.q)
+  if (used) params.set('q', used)
+  params.set('n', String(PAGE))
+  params.set('offset', String((query.page - 1) * PAGE))
+  return params
+}
+
+// A wholly chosen area is named once, as area, in place of each of its
+// disciplines.
+function urlParams({ q, sources, from, to, disciplines, all, sort, verbatim }: Query, n: number) {
   const params = new URLSearchParams()
   if (q.trim()) params.set('q', q.trim())
   if (all && q.trim()) params.set('all', '1')
@@ -69,6 +89,5 @@ export function searchUrl({ q, sources, from, to, disciplines, all, sort, verbat
   if (to) params.set('to', to)
   for (const c of choices(disciplines)) params.append(c.area ? 'area' : 'discipline', c.area ? areaSlug(c.area) : c.key)
   if (n > 1) params.set('page', String(n))
-  const qs = params.toString()
-  return qs ? `?${qs}` : window.location.pathname
+  return params
 }

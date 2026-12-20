@@ -48,7 +48,7 @@ function usePrompt({ once = false, shown = true } = {}) {
 
 // How the search box filled in a query rather than it being typed: a name
 // completed, or the example query it showed taken.
-export type Filled = 'complete' | 'example'
+type Filled = 'complete' | 'example'
 
 // The search box, with the rotating example queries while it is empty. With
 // once, they stop after one pass, as usePrompt's once does. Tab or the right
