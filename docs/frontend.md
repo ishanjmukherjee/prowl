@@ -12,6 +12,7 @@ When the search matches a word other than the one typed (`docs/search.md`), the 
 
 - It first explained itself ("No project uses “memroy”, so “memory” was matched instead"), which was too long to take in at a glance and wrapped on a phone.
 - Only the words that changed are named, where Google repeats the whole query: the line must fit on a phone beside the count.
+- The word matched is slanted and heavier, as Google's is, so that the eye lands on what differs from the word typed.
 - It goes in the count's line and not in one of its own, which would push the results down and up as a visitor types.
 - The word matched is a link that puts it in the query in the visitor's place. That searches better than leaving the misspelling, since only the word side of the search reads the guess and both sides read the corrected query.
 - "Search instead for" searches again with `verbatim=1` in the address, as Google's link adds `nfpr=1`, and lasts until the query is edited. No project uses the word, so it cannot find the word itself: it gives the search without the guess, the same results in another order for a topic, and for a name the results without the person it was taken for.

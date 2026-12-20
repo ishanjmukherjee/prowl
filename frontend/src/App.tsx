@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import filed from './disciplines.json'
 import wordmark from './wordmark.json'
 
@@ -1532,7 +1532,18 @@ function Search() {
   // to each reading from the other, as a search engine's "Showing results
   // for" and "Did you mean" are. It is said beside the count, where it
   // moves nothing as the visitor types.
-  const matched = <button onClick={searchMatched}>{list(read.map((r) => r.as))}</button>
+  // The words matched are slanted and heavier, as Google's are, so that the
+  // eye finds what differs from the words typed.
+  const matched = (
+    <button onClick={searchMatched}>
+      {read.map((r, i) => (
+        <Fragment key={r.typed}>
+          {i > 0 && (i < read.length - 1 ? ', ' : read.length > 2 ? ', and ' : ' and ')}
+          <em>{r.as}</em>
+        </Fragment>
+      ))}
+    </button>
+  )
   const typed = <button onClick={searchTyped}>{list(read.map((r) => r.typed))}</button>
   // After a count; stop says whether more follows it in the sentence's place.
   function reading(stop: boolean) {

@@ -1740,6 +1740,12 @@ h2.section {
   cursor: pointer;
 }
 
+/* The word a search matched in place of the one typed. */
+.notice button em {
+  font-style: italic;
+  font-weight: 600;
+}
+
 @media (max-width: 560px) {
   .feedback-open {
     --height: 32px;
