@@ -1,22 +1,22 @@
 import { describe, expect, test } from 'vitest'
-import { project, record } from './result/fixtures.ts'
+import { fixture, fixtureRecord } from './result/fixtures.ts'
 import { list, namePattern, nearTitle, quotePattern, sameAbstract, sameName, sameTitle } from './text.ts'
 
 describe('sameTitle', () => {
   test('ignores case and punctuation', () => {
-    const sds3 = project('surg-2013-031')
-    expect(sameTitle(record(sds3.id, 'expo-2014-041').title, sds3.title)).toBe(true)
+    const sds3 = fixture('surg-2013-031')
+    expect(sameTitle(fixtureRecord(sds3.id, 'expo-2014-041', 'presentation').title, sds3.title)).toBe(true)
   })
 
   test('tells a renamed stage apart', () => {
-    const sds3 = project('surg-2013-031')
-    expect(sameTitle(record(sds3.id, 'surg-2013-031').title, sds3.title)).toBe(false)
+    const sds3 = fixture('surg-2013-031')
+    expect(sameTitle(fixtureRecord(sds3.id, 'surg-2013-031', 'grant').title, sds3.title)).toBe(false)
   })
 })
 
 describe('nearTitle', () => {
   test('takes a plural for the singular', () => {
-    expect(nearTitle(record('surg-2017-177', 'surg-2017-177').title, project('surg-2017-177').title)).toBe(true)
+    expect(nearTitle(fixtureRecord('surg-2017-177', 'surg-2017-177', 'grant').title, fixture('surg-2017-177').title)).toBe(true)
   })
 
   test('takes one article for another', () => {
@@ -24,8 +24,8 @@ describe('nearTitle', () => {
   })
 
   test('tells apart titles of different lengths', () => {
-    const p = project('econ-2005-015')
-    expect(nearTitle(record(p.id, 'econ-2005-015').title, record(p.id, 'mmss-2005-002').title)).toBe(false)
+    const p = fixture('econ-2005-015')
+    expect(nearTitle(fixtureRecord(p.id, 'econ-2005-015', 'thesis').title, fixtureRecord(p.id, 'mmss-2005-002', 'thesis').title)).toBe(false)
   })
 
   test('tells apart a word more than two letters longer', () => {
@@ -35,9 +35,9 @@ describe('nearTitle', () => {
 
 describe('sameAbstract', () => {
   test('finds a poster abstract trimmed into its paper', () => {
-    const p = project('surg-2013-031')
-    const poster = record(p.id, 'expo-2014-041').listings![0].abstract
-    const paper = record(p.id, 'nurj:issuu-nurj_master_3.31.15-09').abstract!
+    const p = fixture('surg-2013-031')
+    const poster = fixtureRecord(p.id, 'expo-2014-041', 'presentation').listings[0].abstract
+    const paper = fixtureRecord(p.id, 'nurj:issuu-nurj_master_3.31.15-09', 'paper').abstract!
     expect(poster).not.toBe(paper)
     expect(sameAbstract(poster, paper)).toBe(true)
   })
@@ -45,9 +45,9 @@ describe('sameAbstract', () => {
   test('keeps apart an abstract rewritten for the thesis', () => {
     // A little over half the shorter's trigrams are in the longer: one
     // project, but each text says enough of its own to be shown.
-    const p = project('expo-2018-020')
-    const poster = record(p.id, 'expo-2018-020').listings![0].abstract
-    const thesis = record(p.id, 'polisci-2018-001').abstract!
+    const p = fixture('expo-2018-020')
+    const poster = fixtureRecord(p.id, 'expo-2018-020', 'presentation').listings[0].abstract
+    const thesis = fixtureRecord(p.id, 'polisci-2018-001', 'thesis').abstract!
     expect(sameAbstract(poster, thesis)).toBe(false)
   })
 

@@ -65,6 +65,8 @@ A clone downloads about 400 MB, most of it the search index. The raw sources (ab
 
 The query log and feedback form need `DATABASE_URL`. Search works without it.
 
+The tests run with `uv run --with pytest pytest` in `backend/` and `npm test` in `frontend/`.
+
 ## Deployment
 
 Pushes to `main` deploy to Railway from the `Dockerfile`.

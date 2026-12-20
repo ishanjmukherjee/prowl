@@ -1,0 +1,904 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ApiResponse",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/SearchResponse"
+    },
+    {
+      "$ref": "#/$defs/ProjectResponse"
+    }
+  ],
+  "$defs": {
+    "AbstractSource": {
+      "additionalProperties": false,
+      "description": "Where a listing's abstract is from, when the program printed none\n(Expo 2020's one project never posted online has the student's abstract\nfrom elsewhere).",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "url"
+      ],
+      "title": "AbstractSource",
+      "type": "object"
+    },
+    "AyUrgGrant": {
+      "additionalProperties": false,
+      "description": "An academic-year grant: an Academic Year URG, a conference travel\ngrant or a language grant.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "year": {
+          "description": "The year of the grant, presentation or publication, or a thesis's\ngraduating year.",
+          "type": "integer"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "As the source prints it; null where it prints none."
+        },
+        "url": {
+          "description": "Where a visitor can check the record: the winners page, program,\nthesis page or PDF, or the paper's post.",
+          "type": "string"
+        },
+        "source": {
+          "const": "ay_urg",
+          "type": "string"
+        },
+        "kind": {
+          "const": "grant",
+          "type": "string"
+        },
+        "grant": {
+          "description": "The grant's kind as its list names it (\"Conference Travel Grant\").",
+          "type": "string"
+        },
+        "academic_year": {
+          "description": "As \"2019-20\".",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The venue or purpose the list gives, if it gives one."
+        },
+        "students": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "advisors": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "year",
+        "title",
+        "url",
+        "source",
+        "kind",
+        "grant",
+        "academic_year",
+        "note",
+        "students",
+        "advisors"
+      ],
+      "title": "AyUrgGrant",
+      "type": "object"
+    },
+    "Fellowship": {
+      "additionalProperties": false,
+      "description": "A year of Leopold Fellows assisting on one faculty member's project.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "year": {
+          "description": "The year of the grant, presentation or publication, or a thesis's\ngraduating year.",
+          "type": "integer"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "As the source prints it; null where it prints none."
+        },
+        "url": {
+          "description": "Where a visitor can check the record: the winners page, program,\nthesis page or PDF, or the paper's post.",
+          "type": "string"
+        },
+        "source": {
+          "const": "leopold",
+          "type": "string"
+        },
+        "kind": {
+          "const": "fellowship",
+          "type": "string"
+        },
+        "students": {
+          "description": "The fellows.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "advisors": {
+          "description": "The faculty whose project it is.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "academic_year": {
+          "description": "As \"2019-20\".",
+          "type": "string"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The project as the entry describes it, where it prints no title, or\nbeside one."
+        },
+        "abstract": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the faculty member wrote in offering the project."
+        },
+        "offered": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The document the abstract is from."
+        }
+      },
+      "required": [
+        "id",
+        "year",
+        "title",
+        "url",
+        "source",
+        "kind",
+        "students",
+        "advisors",
+        "academic_year",
+        "description",
+        "abstract",
+        "offered"
+      ],
+      "title": "Fellowship",
+      "type": "object"
+    },
+    "Filed": {
+      "additionalProperties": false,
+      "description": "With two choices of discipline or more, the results come in two\nparts: the projects filed under all of them, then the rest.",
+      "properties": {
+        "of": {
+          "description": "How many choices there are.",
+          "type": "integer"
+        },
+        "all": {
+          "description": "How many projects are filed under all of them.",
+          "type": "integer"
+        },
+        "any": {
+          "description": "How many more are filed under some.",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "of",
+        "all",
+        "any"
+      ],
+      "title": "Filed",
+      "type": "object"
+    },
+    "Listing": {
+      "additionalProperties": false,
+      "description": "A poster's listing in its program. A poster presented by several\nstudents may be listed once per presenter.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null when the program prints none (the 2003 Symposium)."
+        },
+        "presenters": {
+          "description": "A presenter who is one of the project's grant's awardees is named as\nthe grant names them, so that a card shows one person once.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "advisors": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "abstract": {
+          "type": "string"
+        },
+        "url": {
+          "description": "The program's PDF, opening at the listing's page.",
+          "type": "string"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "abstract_source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AbstractSource"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pdf": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ListingPdf"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "presenters",
+        "advisors",
+        "abstract",
+        "url",
+        "page",
+        "abstract_source",
+        "pdf"
+      ],
+      "title": "Listing",
+      "type": "object"
+    },
+    "ListingPdf": {
+      "additionalProperties": false,
+      "description": "A listing's poster, slides or other document from ForagerOne, which\nProwl hosts at files.prowl.nu (Expo 2020's and 2022's).",
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "poster",
+            "slides",
+            "document"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "url",
+        "kind"
+      ],
+      "title": "ListingPdf",
+      "type": "object"
+    },
+    "Paper": {
+      "additionalProperties": false,
+      "description": "A paper in the Northwestern Undergraduate Research Journal.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "year": {
+          "description": "The year of the grant, presentation or publication, or a thesis's\ngraduating year.",
+          "type": "integer"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "As the source prints it; null where it prints none."
+        },
+        "url": {
+          "description": "Where a visitor can check the record: the winners page, program,\nthesis page or PDF, or the paper's post.",
+          "type": "string"
+        },
+        "source": {
+          "const": "nurj",
+          "type": "string"
+        },
+        "kind": {
+          "const": "paper",
+          "type": "string"
+        },
+        "students": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "advisors": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "abstract": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pdf": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The paper's PDF, which Prowl hosts at files.prowl.nu."
+        },
+        "qa": {
+          "description": "Whether url is a post with a Q&A with the student.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "year",
+        "title",
+        "url",
+        "source",
+        "kind",
+        "students",
+        "advisors",
+        "abstract",
+        "pdf",
+        "qa"
+      ],
+      "title": "Paper",
+      "type": "object"
+    },
+    "Presentation": {
+      "additionalProperties": false,
+      "description": "A poster at Expo or the Symposium, with its listings.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "year": {
+          "description": "The year of the grant, presentation or publication, or a thesis's\ngraduating year.",
+          "type": "integer"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "As the source prints it; null where it prints none."
+        },
+        "url": {
+          "description": "Where a visitor can check the record: the winners page, program,\nthesis page or PDF, or the paper's post.",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "expo",
+            "symposium"
+          ],
+          "type": "string"
+        },
+        "kind": {
+          "const": "presentation",
+          "type": "string"
+        },
+        "listings": {
+          "items": {
+            "$ref": "#/$defs/Listing"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "year",
+        "title",
+        "url",
+        "source",
+        "kind",
+        "listings"
+      ],
+      "title": "Presentation",
+      "type": "object"
+    },
+    "Project": {
+      "additionalProperties": false,
+      "description": "A project as a result shows it: real data and source links, and from\nits card only made_title.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "share": {
+          "description": "The number its link carries, prowl.nu/p/<share>.",
+          "type": "integer"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The title its latest poster, thesis or paper prints, or for a project\nof grants alone its latest grant's; null where no source prints one."
+        },
+        "made_title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A plain title written from its abstract where no source prints one,\nalways shown as such (\"Untitled Project: <made_title>\")."
+        },
+        "disciplines": {
+          "description": "The ids of those it is filed under, the main one first.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "records": {
+          "description": "In the order the project went through them, earliest first.",
+          "items": {
+            "$ref": "#/$defs/ProjectRecord"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "share",
+        "title",
+        "made_title",
+        "disciplines",
+        "records"
+      ],
+      "title": "Project",
+      "type": "object"
+    },
+    "ProjectRecord": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SurgGrant"
+        },
+        {
+          "$ref": "#/$defs/AyUrgGrant"
+        },
+        {
+          "$ref": "#/$defs/Presentation"
+        },
+        {
+          "$ref": "#/$defs/Thesis"
+        },
+        {
+          "$ref": "#/$defs/Paper"
+        },
+        {
+          "$ref": "#/$defs/Fellowship"
+        }
+      ],
+      "description": "One source's account of a project.",
+      "title": "ProjectRecord"
+    },
+    "ProjectResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "project": {
+          "$ref": "#/$defs/Project"
+        },
+        "similar": {
+          "description": "The projects most like it.",
+          "items": {
+            "$ref": "#/$defs/Project"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "project",
+        "similar"
+      ],
+      "title": "ProjectResponse",
+      "type": "object"
+    },
+    "Reading": {
+      "additionalProperties": false,
+      "description": "A word of the query that no project uses, and the word the search\nmatched in its place, or would have, had it not been asked for every\nword as typed.",
+      "properties": {
+        "typed": {
+          "type": "string"
+        },
+        "as": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "typed",
+        "as"
+      ],
+      "title": "Reading",
+      "type": "object"
+    },
+    "SearchResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "items": {
+            "$ref": "#/$defs/SearchResult"
+          },
+          "type": "array"
+        },
+        "total": {
+          "description": "How many projects match, at every offset.",
+          "type": "integer"
+        },
+        "weaker": {
+          "description": "How many more the query ranks that are unlikely to be relevant, the\nweaker matches; with all=1 they follow the matches and count in total\ntoo.",
+          "type": "integer"
+        },
+        "disciplines": {
+          "description": "The disciplines to offer, likeliest first.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "empty": {
+          "description": "The disciplines none of the results are filed under.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "filed": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Filed"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "read": {
+          "items": {
+            "$ref": "#/$defs/Reading"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "results",
+        "total",
+        "weaker",
+        "disciplines",
+        "empty",
+        "filed",
+        "read"
+      ],
+      "title": "SearchResponse",
+      "type": "object"
+    },
+    "SearchResult": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "share": {
+          "description": "The number its link carries, prowl.nu/p/<share>.",
+          "type": "integer"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The title its latest poster, thesis or paper prints, or for a project\nof grants alone its latest grant's; null where no source prints one."
+        },
+        "made_title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A plain title written from its abstract where no source prints one,\nalways shown as such (\"Untitled Project: <made_title>\")."
+        },
+        "disciplines": {
+          "description": "The ids of those it is filed under, the main one first.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "records": {
+          "description": "In the order the project went through them, earliest first.",
+          "items": {
+            "$ref": "#/$defs/ProjectRecord"
+          },
+          "type": "array"
+        },
+        "named": {
+          "description": "The names printed on it that the query names a person by.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "share",
+        "title",
+        "made_title",
+        "disciplines",
+        "records",
+        "named"
+      ],
+      "title": "SearchResult",
+      "type": "object"
+    },
+    "SurgGrant": {
+      "additionalProperties": false,
+      "description": "A SURG grant.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "year": {
+          "description": "The year of the grant, presentation or publication, or a thesis's\ngraduating year.",
+          "type": "integer"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "As the source prints it; null where it prints none."
+        },
+        "url": {
+          "description": "Where a visitor can check the record: the winners page, program,\nthesis page or PDF, or the paper's post.",
+          "type": "string"
+        },
+        "source": {
+          "const": "surg",
+          "type": "string"
+        },
+        "kind": {
+          "const": "grant",
+          "type": "string"
+        },
+        "students": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "advisors": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "year",
+        "title",
+        "url",
+        "source",
+        "kind",
+        "students",
+        "advisors"
+      ],
+      "title": "SurgGrant",
+      "type": "object"
+    },
+    "Thesis": {
+      "additionalProperties": false,
+      "description": "An honors thesis, as one department's list gives it.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "year": {
+          "description": "The year of the grant, presentation or publication, or a thesis's\ngraduating year.",
+          "type": "integer"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "As the source prints it; null where it prints none."
+        },
+        "url": {
+          "description": "Where a visitor can check the record: the winners page, program,\nthesis page or PDF, or the paper's post.",
+          "type": "string"
+        },
+        "source": {
+          "const": "theses",
+          "type": "string"
+        },
+        "kind": {
+          "const": "thesis",
+          "type": "string"
+        },
+        "students": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "advisors": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "abstract": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pdf": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "An MMSS thesis's paper, which Prowl hosts at files.prowl.nu."
+        },
+        "department": {
+          "type": "string"
+        },
+        "academic_year": {
+          "description": "As \"2019-20\".",
+          "type": "string"
+        },
+        "report": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A Computer Science thesis's technical report number."
+        }
+      },
+      "required": [
+        "id",
+        "year",
+        "title",
+        "url",
+        "source",
+        "kind",
+        "students",
+        "advisors",
+        "abstract",
+        "pdf",
+        "department",
+        "academic_year",
+        "report"
+      ],
+      "title": "Thesis",
+      "type": "object"
+    }
+  }
+}

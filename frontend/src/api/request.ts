@@ -1,4 +1,4 @@
-import { visitHeaders } from './telemetry.ts'
+import { visitHeaders } from '../telemetry.ts'
 
 // A request that got no response, or one from a proxy that couldn't reach
 // the server, as while it restarts on a deploy.

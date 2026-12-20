@@ -1,5 +1,9 @@
-import { academicYear, department, type ExpoEntry, type ProjectRecord, SOURCE_NAMES } from '../project.ts'
+import { type Listing, type Paper, type Presentation, type ProjectRecord, type Thesis } from '../api/types.ts'
+import { academicYear, department, type Grant, SOURCE_NAMES } from '../project.ts'
 import { list, sameName, sameSet } from '../text.ts'
+
+// A poster's listing, with its poster's year, source and record.
+type ExpoEntry = Listing & { year: number; source: Presentation['source']; record: string }
 
 // One stage of a project as its card shows it: a poster's listings that
 // share an abstract, a thesis, a paper or a grant, with its students (each
@@ -15,22 +19,22 @@ export type Section = {
   abstractSource: ExpoEntry['abstract_source']
   label?: string // the stage it was, as its heading names it ("Presented at Expo 2023")
   entries?: ExpoEntry[] // a poster's listings
-  records?: ProjectRecord[] // a thesis's records, or a paper's one
+  records?: Exclude<ProjectRecord, Presentation>[] // a thesis's records, or a paper's, grant's or fellowship's one
 }
 
 // A grant as a stage of its project: "Funded by SURG 2022", or for an
 // academic-year grant its kind and year, "Funded by a Conference Travel
 // Grant, 2019–20".
-export function fundedBy(g: ProjectRecord) {
+export function fundedBy(g: Grant) {
   if (g.source !== 'ay_urg') return `Funded by ${SOURCE_NAMES[g.source]} ${g.year}`
-  return `Funded by ${/^[AEIOU]/.test(g.grant!) ? 'an' : 'a'} ${g.grant}, ${academicYear(g)}`
+  return `Funded by ${/^[AEIOU]/.test(g.grant) ? 'an' : 'a'} ${g.grant}, ${academicYear(g)}`
 }
 
 // A project's theses and papers as sections: a thesis two departments list
 // (or one library catalogues twice) is one thesis, shown once with every
 // department that lists it and the first abstract any listing gives.
-export function writings(theses: ProjectRecord[], papers: ProjectRecord[]): Section[] {
-  const people = (r: ProjectRecord) => (r.students ?? []).map((name) => ({ name, advisors: r.advisors ?? [] }))
+export function writings(theses: Thesis[], papers: Paper[]): Section[] {
+  const people = (r: Thesis | Paper) => r.students.map((name) => ({ name, advisors: r.advisors }))
   const out: Section[] = []
   if (theses.length) {
     const t = theses[0]
@@ -73,7 +77,7 @@ export function writings(theses: ProjectRecord[], papers: ProjectRecord[]): Sect
 // and record, in the order of their ids.
 export function expoEntries(records: ProjectRecord[]): ExpoEntry[] {
   return records
-    .flatMap((r) => (r.listings ?? []).map((e) => ({ ...e, year: r.year, source: r.source, record: r.id })))
+    .flatMap((r) => (r.kind === 'presentation' ? r.listings.map((e) => ({ ...e, year: r.year, source: r.source, record: r.id })) : []))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
 }
 

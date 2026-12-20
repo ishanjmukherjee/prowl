@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { failure, get } from './api.ts'
+import { failure, get } from './api/request.ts'
+import { type ProjectResponse } from './api/types.ts'
 import { Footer, Header, SITE } from './layout.tsx'
-import { type Project, untitled } from './project.ts'
+import { untitled } from './project.ts'
 import { NameSearch } from './result/context.ts'
 import { Result } from './result/Result.tsx'
 import { SearchBox } from './search/SearchBox.tsx'
@@ -10,7 +11,7 @@ import { type Cause } from './telemetry.ts'
 // A shared project's page: the project with its abstracts open, then the
 // projects most like it. Searching from here goes to the search page.
 export function ProjectPage({ number, onSearch }: { number: string; onSearch: (q: string, cause?: Cause) => void }) {
-  const [data, setData] = useState<{ project: Project; similar: Project[] } | null>(null)
+  const [data, setData] = useState<ProjectResponse | null>(null)
   const [error, setError] = useState('')
   useEffect(() => {
     const controller = new AbortController()
@@ -22,7 +23,7 @@ export function ProjectPage({ number, onSearch }: { number: string; onSearch: (q
           return
         }
         if (!resp.ok) throw new Error(`/api/project returned ${resp.status}`)
-        const page = await resp.json()
+        const page: ProjectResponse = await resp.json()
         setData(page)
         document.title = `${page.project.title ?? untitled(page.project)} — ${SITE}`
         // A link to another of a poster's listings shows the project's own number.

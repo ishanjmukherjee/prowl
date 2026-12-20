@@ -1,6 +1,7 @@
 import { useContext, useMemo } from 'react'
+import { type Fellowship, type Project } from '../api/types.ts'
 import { DISCIPLINE } from '../disciplines.ts'
-import { academicYear, type Project, SOURCE_NAMES, untitled } from '../project.ts'
+import { academicYear, SOURCE_NAMES, untitled } from '../project.ts'
 import { type Place, report } from '../telemetry.ts'
 import { list, namePattern, nearTitle, sameAbstract, sameSet, sameTitle } from '../text.ts'
 import { Abstract } from './Abstract.tsx'
@@ -13,12 +14,16 @@ import { ShareButton } from './ShareButton.tsx'
 import { paperLink, PDF_NAMES, type SourceLink, sourceLink, thesisLink, winnersLink } from './sourceLinks.ts'
 import { Tag } from './Tag.tsx'
 
+// A project as a result: on the search page, with the names printed on it
+// that the query names a person by.
 export function Result({
   project,
+  named = [],
   place: where,
   open = false,
 }: {
   project: Project
+  named?: string[]
   place: Omit<Place, 'project'>
   open?: boolean
 }) {
@@ -36,15 +41,15 @@ export function Result({
   const printed = useMemo(
     () => ({
       pattern: namePattern(
-        project.records.flatMap((r) => [
-          ...(r.students ?? []),
-          ...(r.advisors ?? []),
-          ...(r.listings ?? []).flatMap((e) => [...e.presenters, ...e.advisors]),
-        ]),
+        project.records.flatMap((r) =>
+          r.kind === 'presentation'
+            ? r.listings.flatMap((e) => [...e.presenters, ...e.advisors])
+            : [...r.students, ...r.advisors],
+        ),
       ),
-      named: new Set(project.named ?? []),
+      named: new Set(named),
     }),
-    [project],
+    [project, named],
   )
   const grants = project.records.filter((r) => r.kind === 'grant')
   const theses = project.records.filter((r) => r.kind === 'thesis')
@@ -82,10 +87,15 @@ export function Result({
   const faculty = [...new Set(fellowships.flatMap((r) => r.advisors ?? []))]
   const facultyLine = `Faculty project of ${list(faculty)}, assisted by Leopold Fellows`
   // What the faculty wrote in offering the project, each text once.
-  const offered: Section[] = []
-  for (const r of fellowships)
-    if (r.abstract && !offered.some((s) => sameAbstract(s.abstract, r.abstract!)))
-      offered.push({ key: r.id, year: r.year, source: r.source, title: null, students: [], abstract: r.abstract, abstractSource: null, records: [r] })
+  const offered: { section: Section; fellowship: Fellowship }[] = []
+  for (const r of fellowships) {
+    const abstract = r.abstract
+    if (abstract && !offered.some(({ section }) => sameAbstract(section.abstract, abstract)))
+      offered.push({
+        section: { key: r.id, year: r.year, source: r.source, title: null, students: [], abstract, abstractSource: null, records: [r] },
+        fellowship: r,
+      })
+  }
   // The pages listing the fellows: the current year's, and the earlier years'.
   const lists = [...new Map(fellowships.map((r) => [r.url, r])).values()].map((r) =>
     sourceLink(r.id, r.source, r.url, r.url.includes('previous') ? 'Previous Leopold Fellows' : `Leopold Fellows ${academicYear(r)}`),
@@ -152,18 +162,22 @@ export function Result({
       }),
       // A record's PDF that Prowl hosts comes first, then where it is from.
       ...(s.records ?? []).flatMap((r) =>
-        !r.pdf
-          ? []
-          : r.kind === 'thesis'
-            ? [sourceLink(r.id, 'thesis-pdf', r.pdf, brief ? 'Thesis' : `Thesis ${r.year}`, true)]
-            : [sourceLink(r.id, 'nurj-pdf', r.pdf, label(`NURJ ${r.year}`, 'paper'), true)],
+        r.kind === 'thesis' && r.pdf
+          ? [sourceLink(r.id, 'thesis-pdf', r.pdf, brief ? 'Thesis' : `Thesis ${r.year}`, true)]
+          : r.kind === 'paper' && r.pdf
+            ? [sourceLink(r.id, 'nurj-pdf', r.pdf, label(`NURJ ${r.year}`, 'paper'), true)]
+            : [],
       ),
-      ...(s.records ?? []).map((r) =>
+      // A fellowship's links are the lists of fellows and the faculty's
+      // offer, which the card gives apart.
+      ...(s.records ?? []).flatMap((r) =>
         r.kind === 'grant'
-          ? winnersLink(r)
+          ? [winnersLink(r)]
           : r.kind === 'thesis'
-            ? thesisLink(r)
-            : sourceLink(r.id, r.source, r.url, label(`NURJ ${r.year}`, paperLink(r))),
+            ? [thesisLink(r)]
+            : r.kind === 'paper'
+              ? [sourceLink(r.id, r.source, r.url, label(`NURJ ${r.year}`, paperLink(r)))]
+              : [],
       ),
     ]
     return links.filter((l, i) => links.findIndex((m) => m.href === l.href && m.label === l.label) === i)
@@ -288,13 +302,15 @@ export function Result({
           <People text={top.length ? byline(top) : facultyLine} />
         </p>
         {/* What a travel or language grant was for, as its list says. */}
-        {grants
-          .filter((g) => g.note)
-          .map((g) => (
-            <p key={g.id} className="grant-note">
-              {g.grant}, {academicYear(g)}: {g.note![0].toUpperCase() + g.note!.slice(1)}
-            </p>
-          ))}
+        {grants.map(
+          (g) =>
+            g.source === 'ay_urg' &&
+            g.note && (
+              <p key={g.id} className="grant-note">
+                {g.grant}, {academicYear(g)}: {g.note[0].toUpperCase() + g.note.slice(1)}
+              </p>
+            ),
+        )}
         {shown.map(({ section, heading, who }) => (
           <Abstract
             key={section.key}
@@ -309,20 +325,20 @@ export function Result({
         {fellowships.length > 0 && (
           <Fellows fellowships={fellowships} title={project.title} heading={top.length ? facultyLine : null} open={open} />
         )}
-        {offered.map((section) => (
+        {offered.map(({ section, fellowship }) => (
           <Abstract
             key={section.key}
             section={section}
-            heading={`Faculty-provided project description, ${academicYear(section.records![0])}`}
+            heading={`Faculty-provided project description, ${academicYear(fellowship)}`}
             people={null}
             links={
-              section.records![0].offered
+              fellowship.offered
                 ? [
                     sourceLink(
                       section.key,
                       'leopold-offered',
-                      section.records![0].offered,
-                      `Faculty projects ${academicYear(section.records![0])} (archived)`,
+                      fellowship.offered,
+                      `Faculty projects ${academicYear(fellowship)} (archived)`,
                     ),
                   ]
                 : []

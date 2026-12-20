@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { type Project, untitled } from '../project.ts'
+import { type Project } from '../api/types.ts'
+import { untitled } from '../project.ts'
 import { type Place, report } from '../telemetry.ts'
 
 // A share status holds, then fades out with the icon (see .share.fading).

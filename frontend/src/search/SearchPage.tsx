@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { failure, get } from '../api.ts'
+import { failure, get } from '../api/request.ts'
+import { type SearchResponse, type SearchResult } from '../api/types.ts'
 import { feedbackForm } from '../feedback/answers.ts'
 import { Ask } from '../feedback/Ask.tsx'
 import { useAsk } from '../feedback/asking.ts'
 import { Footer, Header, SITE } from '../layout.tsx'
-import { FIRST_YEAR, LAST_YEAR, type Project, type Source, SOURCES } from '../project.ts'
+import { FIRST_YEAR, LAST_YEAR, type Source, SOURCES } from '../project.ts'
 import { Filter, NameSearch, Quotes } from '../result/context.ts'
 import { Result } from '../result/Result.tsx'
 import { type Cause, nextSeq, onScreen } from '../telemetry.ts'
@@ -26,7 +27,7 @@ const DEBOUNCE_MS = 200
 export function SearchPage({ arrival }: { arrival: Cause }) {
   const [query, setQuery] = useState(readUrl)
   const { q, sources, from, to, disciplines, page, all, sort, verbatim } = query
-  const [results, setResults] = useState<Project[] | null>(null)
+  const [results, setResults] = useState<SearchResult[] | null>(null)
   // The disciplines the shown results' search offers, those none of its
   // results are in, and whether it had no query.
   const [offered, setOffered] = useState<{ ids: string[]; empty: string[]; browsing: boolean }>({
@@ -181,7 +182,7 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
           if (onScreen.seq !== null) sent['X-Shown'] = String(onScreen.seq)
           const resp = await get(`/api/search?${params}`, controller.signal, sent)
           if (!resp.ok) throw new Error(`/api/search returned ${resp.status}`)
-          const data = await resp.json()
+          const data: SearchResponse = await resp.json()
           // A page past the last, as from a link made when there were more
           // results or fewer to a page, shows the last page instead. The
           // search reruns for it and replaces this URL with its own.
@@ -202,7 +203,7 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
           setWeaker(data.weaker ?? 0)
           setAfter(all && (data.weaker ?? 0) > 0)
           setFiled(data.filed ?? null)
-          setRead({ q: used, words: (data.read ?? []).filter((r: { typed: string; as: string }) => !r.as.startsWith(r.typed)) })
+          setRead({ q: used, words: data.read.filter((r) => !r.as.startsWith(r.typed)) })
           setError('')
         } catch (e) {
           if (controller.signal.aborted) return
@@ -408,7 +409,7 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
               {results?.flatMap((p, i) => [
                 part(i),
                 i === askAt && <Ask key="ask" asking={asking!} onChange={changeAsking} />,
-                <Result key={p.id} project={p} place={{ on: 'search', seq: listed.seq, rank: listed.offset + i + 1 }} />,
+                <Result key={p.id} project={p} named={p.named} place={{ on: 'search', seq: listed.seq, rank: listed.offset + i + 1 }} />,
               ])}
               {results && askAt === results.length && <Ask key="ask" asking={asking!} onChange={changeAsking} />}
             </NameSearch.Provider>

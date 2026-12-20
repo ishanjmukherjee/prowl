@@ -19,6 +19,10 @@ What isn't public stays in private repositories, also in Git LFS:
 - [`mmss-papers`](https://github.com/ishanjmukherjee/mmss-papers): the MMSS thesis library, behind a Northwestern login, read from a checkout at `mmss-papers-wt/mmss-papers` beside `grantsearch-wt`.
 - [`expo2020-videos`](https://github.com/ishanjmukherjee/expo2020-videos) and [`expo2022-videos`](https://github.com/ishanjmukherjee/expo2022-videos): Expo presentations' YouTube videos, which the students posted unlisted. `fetch_forager_videos.py` downloads into a checkout at `expo2022-videos-wt/expo2022-videos`.
 
+## The API's shape
+
+`backend/responses.py` describes what `/api/search` and `/api/project` return, and the frontend's types are generated from it. After changing it, or what `search.public` gives, run `uv run python -m responses` in `backend/`, then `npm run types` in `frontend/`. `backend/test_responses.py` and `frontend/src/api/types.test.ts` fail until both are done.
+
 ## Deployment
 
 Railway deploys the `Dockerfile` as the `web` service on every push to `main`. Its health check path, `/api/health`, is set in the Railway service settings, not in the repository; it keeps traffic on the old container until the new one has loaded the index, where without it each deploy served 502s for 10 to 25 seconds.

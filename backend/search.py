@@ -314,35 +314,13 @@ def browse_orders(projects: list[dict]) -> dict[frozenset[str], list[int]]:
 
 
 def public(p: dict) -> dict:
-    """What a result shows: real data and source links, nothing from the card
-    but made_title, a title written for a project whose sources print none,
-    which is always shown as such ("Untitled Project: <made_title>"). p is
-    one of a Corpus's projects, which carry the share, disciplines and pdf
-    fields this reads (see corpus).
-
-    {id, share, title, made_title, disciplines, records}: disciplines is
-    the ids of those the project is filed under, the main one first (see
-    pipeline.disciplines), records are in the order the project went
-    through them, earliest first (see projects.stage), and each record is {id, source, kind, year,
-    title, url} with, for a grant, its students and advisors, and for an AY
-    URG grant also the kind of grant its list names it (grant: "Academic Year
-    URG", "Conference Travel Grant" or "Undergraduate Language Grant"), its
-    academic year, and note, the venue or purpose the list gives (None where
-    it gives neither); for a thesis or
-    paper, its students, advisors, abstract (None where its source gives
-    none) and pdf (the url of the PDF Prowl hosts for a NURJ paper or MMSS
-    thesis, or None), and for a thesis its department, academic year and, for a
-    Computer Science thesis, its technical report number; for a fellowship,
-    its students (the fellows) and advisors (the faculty whose project it
-    is), its academic year, the description its entry gives of the project
-    where it prints no title, or beside one (None otherwise), its abstract
-    (what the faculty member wrote in offering the project, or None) and
-    offered (the url of the document that is from, or None); and for a poster,
-    its listings, each {id, title, presenters, advisors, abstract,
-    url, page, abstract_source, pdf}, its url at the listing's page and pdf
-    the poster Prowl hosts for it, {url, kind}, or None. A presenter who is
-    one of a grant's awardees is named as the grant names them, so that the
-    card shows one person once."""
+    """What a result shows, as responses.Project describes it: real data
+    and source links, nothing from the card but made_title. p is one of a
+    Corpus's projects, which carry the share, disciplines and pdf fields this
+    reads (see corpus). Disciplines come in pipeline.disciplines' order and
+    records in projects.stage's. A presenter who is one of a grant's
+    awardees is named as the grant names them, so that the card shows one
+    person once."""
     awardees = [a for g in grants(p) for a in students(g)]
 
     def presenter(x: dict) -> str:

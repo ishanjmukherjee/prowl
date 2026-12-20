@@ -1,5 +1,6 @@
 import { useContext, useState } from 'react'
-import { academicYear, type ProjectRecord } from '../project.ts'
+import { type Fellowship } from '../api/types.ts'
+import { academicYear } from '../project.ts'
 import { list, nearTitle } from '../text.ts'
 import { Quotes } from './context.ts'
 import { Marked, People } from './Marked.tsx'
@@ -20,7 +21,7 @@ export function Fellows({
   heading,
   open,
 }: {
-  fellowships: ProjectRecord[]
+  fellowships: Fellowship[]
   title: string | null
   heading: string | null
   open: boolean
@@ -28,7 +29,7 @@ export function Fellows({
   const quotes = useContext(Quotes)
   const [all, setAll] = useState(open)
   const rows: { key: string; when: string; fellows: string[]; as: string | null; on: string | null }[] = []
-  const named = (r: ProjectRecord) => r.title ?? r.description ?? null
+  const named = (r: Fellowship) => r.title ?? r.description ?? null
   // A year some of whose entries name the project otherwise says what each
   // of its entries names it, also the one that names it as the result does.
   const varied = new Set(fellowships.filter((r) => named(r) !== null && !nearTitle(named(r)!, title)).map((r) => r.year))
@@ -39,7 +40,7 @@ export function Fellows({
       row = { key: r.id, when: academicYear(r), fellows: [], as: name && r.title, on: name && !r.title ? name : null }
       rows.push(row)
     }
-    row.fellows = [...new Set([...row.fellows, ...(r.students ?? [])])]
+    row.fellows = [...new Set([...row.fellows, ...r.students])]
   }
   const hidden = rows.slice(FELLOW_ROWS)
   const found =
