@@ -26,11 +26,21 @@ When the search matches a word other than the one typed (`docs/search.md`), the 
 
 A query's results stop where its relevant projects do (`docs/search.md`), so a visitor who wants more must be able to get them: the weaker matches are offered after the last result, and in place of "No projects match" when nothing matches well. Showing them keeps the visitor on the page they were on rather than starting again, and a new query leaves them out again.
 
-They follow the results as a part of their own, under a "Weaker matches" heading like the parts of a search over several disciplines, and are not mixed in where the ranking puts them: mixed in, the visitor could not tell which results the search stands behind. The count over the results is of those alone, so "16 results" means what the search found; with the weaker matches shown it names both and offers to leave them out.
+They follow the results as a part of their own, under a "Weaker matches" heading like the parts of a search over several disciplines, and are not mixed in where the ranking puts them: mixed in, the visitor could not tell which results the search stands behind. The count over the results is of those alone, so "16 results" means what the search found; with the weaker matches shown it names both and offers to leave them out. The pages then run on through the weaker matches; the heading marks where they begin, but the pager does not.
 
 ## Order of results
 
 A query's results can be put newest first, by a switch beside their count; best match stays the default. Sorting by date is worth having only because results now end where the relevant projects do: over the whole ranking it would open on this year's least relevant projects. The weaker matches, when shown, are sorted after the results rather than among them, for the same reason they follow them at all. The order lasts over new queries, as the filters do, while showing the weaker matches does not: it answers one query. The switch is not shown when browsing, which is newest first already, and the discipline chips stay those of the best matches, so they don't move when the order changes.
+
+## Projects with several stages
+
+A project linked across sources (a SURG grant, then an Expo poster, then a NURJ paper) is one result, and it must read as one piece of work at several stages: shown as a grant's title over an Expo heading with another title, a visitor took it for two projects stacked.
+
+- The title is the one the work was last known by, from its latest poster, thesis or paper (`projects.last_title`). A grant's title is a proposal written before the work, and the 2014 and 2018-22 SURG lists cut it at 40 characters ("FabV Role: TCS Tolerance in Pseudomonas"); it heads only a project of grants. Leopold projects already took their latest year's title, for the same reason.
+- The tags are in the order the project went through its stages, with an arrow between them. Within a year a poster (spring) comes before a thesis, a paper and a SURG grant (summer), and an academic-year grant (fall) last, so a grant can come after a poster. A SURG grant is placed by the summer it funds, not by its award: the winners are announced in April (2014's on April 21), and Expo and the Symposium are held from mid-May to June 2, before the summer's work. Posters from a grant's own year describe work still planned (Expo 2021's credits its SURG grant and says "I plan to conduct semi-structured interviews"), while those of the next year speak of "last summer".
+- Each stage is a section, newest first, headed by what it was ("Presented at Expo 2023", "Published in NURJ 2016", "Funded by SURG 2022"), with its own title only where it differs from the card's, as the work was known then ("Funded by SURG 2022, as “Young Supernovae Sample from ZTF”"). Newest first, the abstract under the heading is the one the title belongs to, and the grant, which has no abstract, is one line at the end. Oldest first put a second title straight under the first, which is what confused.
+- An abstract is shown once, under the newest stage that gives it.
+- Leading with the record of the most complete kind (a paper over a thesis over a poster) was considered and dropped: most linked theses and a quarter of linked NURJ papers have no abstract, so the card would open on a bare link above the poster that says what was done.
 
 ## Links on results
 
@@ -44,7 +54,7 @@ On a phone the form opens in the page, since over the page it would hide the res
 
 ## Link previews and the wordmark
 
-`design/card/draw.py` draws the link preview (`card.png`) and the iPhone icon, and `design/wordmark/draw.py` the wordmark; their docstrings say how to run them and what was decided by eye. Redraw the card when the index passes the next hundred projects. Apple keeps a link's preview once fetched, so test a change with a link it hasn't seen (`prowl.nu/?v=2`). Judge the wordmark in the header at its real size, 40px tall on a desktop and 30px on a phone, not enlarged.
+The server draws the link preview (`/card.png`, `backend/preview.py`) when it starts, so its count of projects keeps up with the index. `design/icon/draw.py` draws the iPhone icon and `design/wordmark/draw.py` the wordmark. Their docstrings say how to run them and what was decided by eye. Apple keeps a link's preview once fetched, so test a change with a link it hasn't seen (`prowl.nu/?v=2`). Judge the wordmark in the header at its real size, 40px tall on a desktop and 30px on a phone, not enlarged.
 
 ## Footer
 

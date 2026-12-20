@@ -55,8 +55,8 @@ import re
 
 import pymupdf
 
+from pipeline.common import RAW_DIR
 from pipeline.parse_expo import split_people, text
-from pipeline.scrape_surg import RAW_DIR
 
 REPORTS = RAW_DIR / "cs_tech_reports"
 DEPARTMENT = "Computer Science"

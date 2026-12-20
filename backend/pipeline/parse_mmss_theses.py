@@ -45,7 +45,7 @@ import os
 import re
 from pathlib import Path
 
-from pipeline.parse_expo import PARTICLES
+from pipeline.common import PARTICLES
 
 DEPARTMENT = "Mathematical Methods in the Social Sciences"
 LIBRARY = "https://nuwildcat.sharepoint.com/sites/WNB-MMSS-Library/Thesis%20Library%20Public/"

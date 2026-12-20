@@ -8,11 +8,13 @@ COPY frontend/ ./
 RUN npm run build
 
 FROM python:3.12-slim
+# Pillow kerns the link preview's line only through Raqm, which needs FriBidi (see preview.py).
+RUN apt-get update && apt-get install -y --no-install-recommends libfribidi0 && rm -rf /var/lib/apt/lists/*
 COPY --from=ghcr.io/astral-sh/uv:0.12.21 /uv /bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy HF_HOME=/app/hf PATH=/app/backend/.venv/bin:$PATH
 WORKDIR /app/backend
 COPY backend/pyproject.toml backend/uv.lock ./
-RUN uv sync --frozen
+RUN uv sync --frozen --no-group pipeline
 COPY backend/ ./
 COPY data/ /app/data/
 # Railway checks out LFS files as pointers; fetch them for the commit being built.
@@ -24,6 +26,8 @@ ENV HF_HUB_OFFLINE=1
 # torch otherwise starts a thread per host core, far more than the service's CPU limit.
 ENV OMP_NUM_THREADS=4
 COPY --from=frontend /app/frontend/dist /app/frontend/dist
-# The browse pages draw the wordmark the app draws.
+# The browse pages and the link preview draw the wordmark the app draws, and
+# the preview's line is set in the site's font.
 COPY frontend/src/wordmark.json /app/frontend/src/wordmark.json
+COPY --from=frontend /app/frontend/node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2 /app/frontend/node_modules/@fontsource-variable/instrument-sans/files/
 CMD uvicorn app:app --host 0.0.0.0 --port ${PORT:-8000}

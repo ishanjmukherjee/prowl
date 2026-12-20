@@ -25,8 +25,8 @@ import hashlib
 import json
 import shutil
 
+from pipeline.common import DATA_DIR
 from pipeline.parse_mmss_theses import checkout
-from pipeline.scrape_surg import DATA_DIR
 from pipeline.upload_files import PUBLIC, ROOT
 
 OUT_DIR = ROOT / "mmss"

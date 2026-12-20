@@ -62,6 +62,8 @@
   (see prerender.browse).
 - GET /sitemap.xml lists the home page, the browse pages and every
   project's page (see prerender.sitemap).
+- GET /card.png serves the picture a shared link shows, drawn when the
+  server starts with the number of projects in the index (see preview).
 - GET / serves the frontend's page with the number of projects in the index
   in its head, which the page's opening sentence gives, and a description of
   the site and its card for search results and link previews (see
@@ -113,6 +115,7 @@ from fastapi.staticfiles import StaticFiles
 import analytics
 import feedback
 import prerender
+import preview
 import querylog
 import search
 import visitors
@@ -146,6 +149,10 @@ async def lifespan(app: FastAPI):
     app.state.browse = prerender.browse([search.public(p) for p in index.projects])
     app.state.sitemap = prerender.sitemap([p["share"] for p in index.projects], list(app.state.browse))
     app.state.home = prerender.home(index.projects)
+    app.state.preview_tags = prerender.preview_tags(len(index.projects))
+    # The site's font comes with the frontend's install, which a checkout
+    # that runs only the API may not have.
+    app.state.card = preview.draw(len(index.projects)) if preview.FONT.exists() else None
     app.state.log = querylog.QueryLog()
     app.state.feedback = feedback.Feedback()
     yield
@@ -385,6 +392,13 @@ def sitemap() -> Response:
     return Response(app.state.sitemap, media_type="application/xml", headers={"Cache-Control": f"public, max-age={INDEX_MAX_AGE}"})
 
 
+@app.get("/card.png", include_in_schema=False)
+def card() -> Response:
+    if app.state.card is None:
+        return Response(status_code=404)
+    return Response(app.state.card, media_type="image/png", headers={"Cache-Control": f"public, max-age={INDEX_MAX_AGE}"})
+
+
 @app.get("/api/health")
 def health() -> dict:
     return {"ok": True}
@@ -435,7 +449,7 @@ if FRONTEND_DIR.exists():
             f'<meta property="og:url" content="{canonical}" />'
             f'<meta property="og:description" content="{desc}" />'
             f'<meta property="og:site_name" content="{SITE}" />'
-            f'<meta property="og:type" content="article" />' + prerender.CARD
+            f'<meta property="og:type" content="article" />' + app.state.preview_tags
         )
         body = prerender.project(r, similar)
         return HTMLResponse(
@@ -470,7 +484,7 @@ if FRONTEND_DIR.exists():
             f'<meta property="og:url" content="{canonical}" />'
             f'<meta property="og:description" content="{escape(desc)}" />'
             f'<meta property="og:site_name" content="{SITE}" />'
-            f'<meta property="og:type" content="website" />' + prerender.CARD
+            f'<meta property="og:type" content="website" />' + app.state.preview_tags
         )
         html = shell.replace(f"<title>{SITE}</title>", f"<title>{escape(name)} — {SITE}</title>{head}").replace("{body}", body)
         return HTMLResponse(html, headers={"Cache-Control": f"public, max-age={INDEX_MAX_AGE}"})

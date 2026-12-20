@@ -52,8 +52,7 @@ import json
 import re
 import unicodedata
 
-from pipeline.parse_expo import INSTITUTION
-from pipeline.scrape_surg import DATA_DIR, PARTICLES, SUFFIXES, fold, split_name
+from pipeline.common import DATA_DIR, PARTICLES, SUFFIXES, fold, split_name
 
 RECORDS_DIR = DATA_DIR / "records"
 SOURCES = ("surg", "ay_urg", "expo", "symposium", "theses", "nurj", "leopold")
@@ -70,6 +69,8 @@ HONORIFIC = re.compile(r"^(?:dr|prof|professor)\.?\s+", re.I)
 DEGREE = re.compile(r"^(?:ph\.?\s?d|m\.?d|j\.?d|m\.?s|m\.?a|m\.?b\.?a)\.?$", re.I)
 # A doctorate written into a name, before or after it.
 DEGREES = re.compile(r"(?:,\s*)?\b(?:Ph\.?\s?D|M\.D)\b\.?", re.I)
+# An advisor list item naming an institution rather than a person.
+INSTITUTION = re.compile(r"\b(?:University|College|Laborator(?:y|ies)|Bank|Hospital|Clinic|Institute|School|Center|Department|Films|Retired)\b")
 ADVISOR_SEPARATOR = re.compile(r"\s*(?:,\s*and\s+|,|;|\n|&|\band\b)\s*")
 
 
@@ -82,7 +83,11 @@ def tokens(name: str) -> list[str]:
 
 
 def surname_parts(last: str) -> set[str]:
-    return {t for t in tokens(last) if t not in PARTICLES and t not in SUFFIXES and len(t) > 1}
+    """The words of a surname that tell people apart: not its particles
+    ("van", see pipeline.common.PARTICLES) or suffixes, unless it is nothing
+    but particles ("Le", "Du"), and not single letters."""
+    parts = [t for t in tokens(last) if t not in SUFFIXES and len(t) > 1]
+    return {t for t in parts if t not in PARTICLES} or set(parts)
 
 
 def first_match(a: str, b: str) -> bool:
@@ -310,14 +315,18 @@ def check(r: dict, source: str) -> None:
 NUMERAL = re.compile(r"^[IVX]+$")
 
 
-# Lowercase words a name keeps lowercase ("Ludwig van Beethoven", "Inés de la Cruz").
-PARTICLES = {"al", "bin", "da", "das", "de", "del", "della", "den", "der", "di", "do", "dos", "du", "e", "el", "ibn", "la", "le", "ten", "ter", "van", "von", "y"}
+# Lowercase words a name keeps lowercase ("Ludwig van Beethoven", "Inés de la
+# Cruz", "José Ortega y Gasset"). Wider than pipeline.common.PARTICLES, which
+# also decides where a surname begins and which of its words are matched:
+# "e" there would give "John E Smith" the surname "E Smith", and
+# "das" and "do" would drop the surnames Das and Do from matching.
+LOWERCASE = {"al", "bin", "da", "das", "de", "del", "della", "den", "der", "di", "do", "dos", "du", "e", "el", "ibn", "la", "le", "ten", "ter", "van", "von", "y"}
 
 
 def unshout(name: str) -> str:
     """A name with each word a source printed in capitals ("ANDREA MARCOS
     HADJÓPULOS", NURJ's bylines) in title case, and each word typed all in
-    lowercase ("Lucy london") capitalized, but for particles (see PARTICLES)
+    lowercase ("Lucy london") capitalized, but for particles (see LOWERCASE)
     and the parts after a hyphen or apostrophe; initials ("MJ Kim") and
     numerals stay as written."""
 
@@ -327,7 +336,7 @@ def unshout(name: str) -> str:
             return w[0] + w[1:].lower()
         if w.islower() and m.start() and name[m.start() - 1] in "'’-":
             return w  # after an apostrophe or hyphen ("D’angelo", "Hye-won")
-        if w.islower() and w not in PARTICLES:
+        if w.islower() and w not in LOWERCASE:
             return w[0].upper() + w[1:]
         return w
 

@@ -42,8 +42,17 @@ import sys
 from collections import Counter
 from difflib import SequenceMatcher
 
-from pipeline.records import SOURCES, load, names, record, same_person, surname_parts, words, write
-from pipeline.scrape_surg import DATA_DIR
+from pipeline.common import DATA_DIR
+from pipeline.records import (
+    SOURCES,
+    load,
+    names,
+    record,
+    same_person,
+    surname_parts,
+    words,
+    write,
+)
 
 # Title similarity (difflib ratio of the folded titles) at which two records
 # with a shared author surname are one work. "Irish Language Revitalization in

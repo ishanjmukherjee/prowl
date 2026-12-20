@@ -40,10 +40,10 @@ import random
 import unicodedata
 from collections import defaultdict
 
+from pipeline.common import DATA_DIR
+from pipeline.common import fold as fold_text
 from pipeline.projects import load_projects
 from pipeline.records import first_match, surname_parts, tokens
-from pipeline.scrape_surg import DATA_DIR
-from pipeline.scrape_surg import fold as fold_text
 
 OUT = DATA_DIR / "eval" / "names.jsonl"
 SEED = 0

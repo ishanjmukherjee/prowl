@@ -70,9 +70,9 @@ import string
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from pipeline.common import fold
 from pipeline.projects import DATA_DIR, GENERATED, OVERRIDES, load_projects
 from pipeline.records import merge_patch
-from pipeline.scrape_surg import fold
 
 NAME = f"{GENERATED}/acronyms.jsonl"
 EVAL = DATA_DIR / "eval" / "acronyms.jsonl"

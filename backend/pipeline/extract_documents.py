@@ -45,8 +45,8 @@ from xml.etree import ElementTree
 
 import pymupdf
 
+from pipeline.common import DATA_DIR, LIGATURES
 from pipeline.scrape_nurj import site_key
-from pipeline.scrape_surg import DATA_DIR, LIGATURES
 
 NURJ_DIR = DATA_DIR / "raw" / "nurj"
 # Scribd id -> label of the print editions read from their PDFs.

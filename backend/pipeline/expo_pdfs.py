@@ -28,9 +28,9 @@ import shutil
 
 import pymupdf
 
+from pipeline.common import DATA_DIR
 from pipeline.parse_forager import HOSTED
 from pipeline.records import load
-from pipeline.scrape_surg import DATA_DIR
 from pipeline.upload_files import PUBLIC, ROOT
 
 OUT_DIR = ROOT / "expo"

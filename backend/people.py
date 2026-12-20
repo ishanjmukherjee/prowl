@@ -65,9 +65,9 @@ from itertools import pairwise
 import jellyfish
 from nicknames import NickNamer
 
+from pipeline.common import PARTICLES, SUFFIXES
+from pipeline.common import fold as fold_text
 from pipeline.records import MIN_PREFIX
-from pipeline.scrape_surg import PARTICLES, SUFFIXES
-from pipeline.scrape_surg import fold as fold_text
 
 NICKNAMES_SOURCE = "nicknames (github.com/carltonnorthern/nicknames, Apache-2.0)"
 HONORIFICS = {"dr", "prof", "professor"}

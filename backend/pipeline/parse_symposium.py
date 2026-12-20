@@ -39,7 +39,8 @@ from pathlib import Path
 import httpx
 import pymupdf
 
-from pipeline.parse_expo import RAW_DIR, split_people, text
+from pipeline.common import RAW_DIR
+from pipeline.parse_expo import split_people, text
 from pipeline.records import first_match, words
 from pipeline.scrape_surg import HEADERS
 

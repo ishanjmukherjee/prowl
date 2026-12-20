@@ -41,10 +41,11 @@ for, with data/overrides.jsonl applied on loading (see load_jsonl):
 Each project is a dict:
 
 - id: its head record's. The head is its first SURG grant by id or, without
-  one, its first record by id.
-- title: the head's title or, if the head prints none, the first of its
-  other records' or listings' that does; None when none does. A project of
-  fellowships alone has its latest title instead (see fellowship_title).
+  one, its first record by id. The id names the project in the query log, so
+  it stays put when a record is linked to it later.
+- title: the title the work was last known by (see last_title); None when
+  no record or listing prints one. A project of fellowships alone has its
+  latest year's title instead (see fellowship_title).
 - made_title: when title is None, its poster or AY URG card's made_title, which the
   site shows as "Untitled Project: <made_title>"; otherwise None.
 - records: its records, SURG grants first, each source's by id
@@ -175,6 +176,35 @@ def fold(listings: list[dict]) -> list[dict]:
     return out
 
 
+# Where a record's stage falls within its year, for putting a project's
+# records in the order it went through them: the Expo and the Symposium are
+# in spring, theses are submitted at its end, SURG grants fund the summer and
+# academic-year grants the year that starts in the fall. A NURJ paper is put
+# after a same-year poster or thesis, which it is most often written from.
+SEASON = {"presentation": 0, "thesis": 1, "paper": 2, "grant": 3, "fellowship": 0}
+
+
+def stage(r: dict) -> tuple:
+    """A sort key that puts a project's records in the order the project went
+    through them, earliest first."""
+    return (r["year"], SEASON[r["kind"]] + (r["source"] == "ay_urg"), r["id"])
+
+
+def last_title(rs: list[dict], listed: list[dict]) -> str | None:
+    """The title a project's work was last known by: that of its latest
+    poster, thesis or paper to print one, the listing of a poster listed more
+    than once that comes first by id, and only where none prints one, its
+    latest grant's. A grant's title is a proposal, written before the work
+    and, in some years' SURG lists, cut at 40 characters, so it heads a
+    project only of grants."""
+    def own(r: dict) -> str | None:
+        return r["title"] or next((e["title"] for e in listed if e["record"] == r["id"] and e["title"]), None)
+
+    done = [r for r in sorted(rs, key=stage, reverse=True) if r["kind"] != "grant" and own(r)]
+    granted = [r for r in sorted(rs, key=stage, reverse=True) if r["kind"] == "grant" and r["title"]]
+    return own(done[0]) if done else granted[0]["title"] if granted else None
+
+
 def fellowship_title(fellowships: list[dict]) -> str | None:
     """The title of a project of fellowships: that of its latest year to
     print one, since a faculty project is retitled as it grows ("States of
@@ -246,10 +276,7 @@ def load_projects() -> list[dict]:
             cards.append({"owner": fellowships[0]["id"], "card": c, "body": body or c["gloss"], "gloss": c["gloss"] if body else None})
         head = next((r for r in rs if r["kind"] == "grant"), rs[0])
         listed = fold(entries(rs))
-        if head["kind"] == "fellowship":
-            title = fellowship_title(fellowships)
-        else:
-            title = next((t for t in [head["title"], *(r["title"] for r in rs), *(e["title"] for e in listed)] if t), None)
+        title = fellowship_title(fellowships) if head["kind"] == "fellowship" else last_title(rs, listed)
         made_title = None if title else next((c["card"]["made_title"] for c in cards if c["card"].get("made_title")), None)
         projects.append({"id": head["id"], "title": title, "made_title": made_title, "records": rs, "entries": listed, "cards": cards})
     return sorted(projects, key=lambda p: order(records[p["id"]]))

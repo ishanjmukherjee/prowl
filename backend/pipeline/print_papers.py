@@ -78,7 +78,7 @@ from collections import Counter
 
 import pymupdf
 
-from pipeline.scrape_surg import DATA_DIR
+from pipeline.common import DATA_DIR
 
 INDEX_DIR = DATA_DIR / "print_articles"
 TRANSCRIBED_DIR = DATA_DIR / "transcribed"
