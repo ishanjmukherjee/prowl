@@ -27,7 +27,8 @@ without it (development, scripts) nothing is logged. Each row is
     query ranks as unlikely to be relevant, see search.Index.relevance, left
     out of total) and all (the visitor asked for them after the results, and
     total counts them too), both from 2026-12-18, sort ("relevance" or
-    "recent", from 2026-12-18), ms (how long the search took), and
+    "recent", from 2026-12-18), verbatim (no word was matched as another,
+    from 2026-12-20), ms (how long the search took), and
     from the browser seq (the search's number within the visit), shown (the
     seq of the results on screen when it was sent, None before any) and
     cause: "load" (the page opened on it, as from a link), "type", "name" (a
@@ -35,7 +36,10 @@ without it (development, scripts) nothing is logged. Each row is
     search box, sent at once), "example" (the example query the empty search
     box showed, taken with Tab and sent at once), "filter", "page", "back" or
     "weaker" (the visitor asked for the weaker matches, or to leave them out
-    again) or "sort" (the visitor changed the order of the results).
+    again), "sort" (the visitor changed the order of the results),
+    "verbatim" (the visitor asked for a word as typed, where the search had
+    matched another) or "spelling" (the visitor took the word the search
+    offered for one of theirs).
   - project: number (the share number asked for), project (its id, None if
     there is no such project) and similar (the ids listed under it)
   - click, expand, share: project, and where the result was, as on:

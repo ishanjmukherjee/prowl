@@ -174,8 +174,10 @@ class People:
         limit = 1 if len(q) < 8 else 2
         return [w for w in self.words if abs(len(w) - len(q)) <= limit and len(w) >= MIN_FUZZY and jellyfish.damerau_levenshtein_distance(q, w) <= limit]
 
-    def word_matches(self, q: str) -> dict[str, float]:
-        """Name words that query word q may be meant as, with how well each matches."""
+    def word_matches(self, q: str, verbatim: bool = False) -> dict[str, float]:
+        """Name words that query word q may be meant as, with how well each
+        matches. With verbatim, not those it would be a misspelling of: a
+        nickname is another name for someone, and a typo is not."""
         found = {q: EXACT} if q in self.words else {}
 
         def add(w: str, quality: float) -> None:
@@ -197,7 +199,7 @@ class People:
                     add(w, NICKNAME)
         # A word the projects' own text uses is a word, not a misspelled name
         # ("than" is not a typo of Ethan, nor "arab" of Aran).
-        if len(q) >= MIN_FUZZY and q not in self.text_words and q + "s" not in self.text_words:
+        if not verbatim and len(q) >= MIN_FUZZY and q not in self.text_words and q + "s" not in self.text_words:
             for w in self.typos(q):
                 add(w, TYPO)
             for w in self.by_sound.get(jellyfish.metaphone(q), ()):
@@ -205,14 +207,14 @@ class People:
                     add(w, SOUND)
         return found
 
-    def match(self, query: str) -> list[dict]:
+    def match(self, query: str, verbatim: bool = False) -> list[dict]:
         """People a query names, best first: {person, score, words}, where words
         maps each query word that matched to (name word, its quality)."""
         # person -> every (quality, query word, part kind, name word) that
         # matches; nicknames and prefixes count only against given names
         options: dict[int, list[tuple[float, str, str, str]]] = defaultdict(list)
         for q in dict.fromkeys(query_words(query)):
-            for w, quality in self.word_matches(q).items():
+            for w, quality in self.word_matches(q, verbatim).items():
                 for i, kind in self.words[w]:
                     if not (kind == "last" and quality == NICKNAME and w != q):
                         options[i].append((quality, q, kind, w))
@@ -233,22 +235,22 @@ class People:
                 out.append({"person": self.people[i], "score": sum(m[0] for m in matched.values()), "words": {q: (m[2], m[0]) for q, m in matched.items()}})
         return sorted(out, key=lambda m: -m["score"])
 
-    def pinned(self, query: str) -> tuple[list[dict], list[str]]:
+    def pinned(self, query: str, verbatim: bool = False) -> tuple[list[dict], list[str]]:
         """The matches of the people a query names confidently enough to
         pin, by the module docstring's rules; and the query's words."""
         words = query_words(query)
-        matches = self.match(query)
+        matches = self.match(query, verbatim)
         pinned = [m for m in matches if len(m["words"]) >= 2]
         if not pinned and len(words) == 1 and words[0] not in self.text_words:
             exact = [m for m in matches if m["words"][words[0]][1] == EXACT]
             pinned = exact or matches
         return pinned, words
 
-    def pins(self, query: str) -> tuple[dict[str, float], bool]:
+    def pins(self, query: str, verbatim: bool = False) -> tuple[dict[str, float], bool]:
         """The projects to put first for a query, each with the best score of
         a pinned person naming it; and whether the query has words beyond the
         pinned names."""
-        pinned, words = self.pinned(query)
+        pinned, words = self.pinned(query, verbatim)
         scores: dict[str, float] = {}
         for m in pinned:
             for pid in m["person"]["projects"]:
@@ -268,11 +270,11 @@ class People:
             return True
         return any(w in self.words and w not in self.text_words for w in words)
 
-    def named(self, query: str) -> dict[str, list[str]]:
+    def named(self, query: str, verbatim: bool = False) -> dict[str, list[str]]:
         """For each project a query pins, the names printed on it of the
         people it pins for: what made it come first."""
         out: dict[str, list[str]] = defaultdict(list)
-        for m in self.pinned(query)[0]:
+        for m in self.pinned(query, verbatim)[0]:
             for pid in m["person"]["projects"]:
                 out[pid] += [s for s in m["person"]["shown"] if s not in out[pid]]
         return dict(out)

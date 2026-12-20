@@ -179,7 +179,19 @@ const PRESS_MS = 250
 // A search: its query, filters and page of results, and whether it asks for
 // the weaker matches too, the projects the query ranks that are unlikely to be
 // relevant (see search.Index.relevance in the backend).
-type Query = { q: string; sources: Source[]; from: string; to: string; disciplines: string[]; page: number; all: boolean; sort: Sort }
+type Query = {
+  q: string
+  sources: Source[]
+  from: string
+  to: string
+  disciplines: string[]
+  page: number
+  all: boolean
+  sort: Sort
+  // Every word matched as typed, where the search would match another for one
+  // no project uses. It lasts as long as the query does.
+  verbatim: boolean
+}
 
 // The orders a query's results come in: best match first, the default, or
 // newest first.
@@ -210,16 +222,18 @@ function readUrl(): Query {
     page: page >= 1 && Number.isSafeInteger(page * PAGE) ? page : 1,
     all: p.get('all') === '1',
     sort: p.get('sort') === 'recent' ? 'recent' : 'relevance',
+    verbatim: p.get('verbatim') === '1',
   }
 }
 
 // The page's URL for a search at page n; page 1 is left out. A wholly chosen
 // area is named once, as area, in place of each of its disciplines.
-function searchUrl({ q, sources, from, to, disciplines, all, sort }: Query, n: number) {
+function searchUrl({ q, sources, from, to, disciplines, all, sort, verbatim }: Query, n: number) {
   const params = new URLSearchParams()
   if (q.trim()) params.set('q', q.trim())
   if (all && q.trim()) params.set('all', '1')
   if (sort === 'recent' && q.trim()) params.set('sort', 'recent')
+  if (verbatim && q.trim()) params.set('verbatim', '1')
   for (const s of sources) params.append('source', s)
   if (from) params.set('from', from)
   if (to) params.set('to', to)
@@ -326,7 +340,19 @@ function visitHeaders(): Record<string, string> {
 // page of results was chosen, the weaker matches were shown or left out, the
 // results were put in another order, or the visitor went back or forward to
 // it.
-type Cause = 'load' | 'type' | 'name' | 'complete' | 'example' | 'filter' | 'page' | 'back' | 'weaker' | 'sort'
+type Cause =
+  | 'load'
+  | 'type'
+  | 'name'
+  | 'complete'
+  | 'example'
+  | 'filter'
+  | 'page'
+  | 'back'
+  | 'weaker'
+  | 'sort'
+  | 'verbatim'
+  | 'spelling'
 // The cause of the search the search page opens on: typing on a project page,
 // or clicking a name there, switches to it with what was typed or clicked.
 let arrival: Cause = 'load'
@@ -1278,7 +1304,7 @@ function ProjectPage({ number, onSearch }: { number: string; onSearch: (q: strin
 
 function Search() {
   const [query, setQuery] = useState(readUrl)
-  const { q, sources, from, to, disciplines, page, all, sort } = query
+  const { q, sources, from, to, disciplines, page, all, sort, verbatim } = query
   const [results, setResults] = useState<Project[] | null>(null)
   // The disciplines the shown results' search offers, those none of its
   // results are in, and whether it had no query.
@@ -1303,9 +1329,10 @@ function Search() {
   const [after, setAfter] = useState(false)
   const [filed, setFiled] = useState<Filed | null>(null)
   // The words of the query that no project uses and the search matched as
-  // another word. One that only finishes the word typed is not among them:
-  // results come as a visitor types, and a search that reads "evanst" as
-  // "evanston" has done what they expect.
+  // another word, or would have, had it not been asked for them as typed.
+  // One that only finishes the word typed is not among them: results come
+  // as a visitor types, and a search that reads "evanst" as "evanston" has
+  // done what they expect.
   const [read, setRead] = useState<{ typed: string; as: string }[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -1324,7 +1351,7 @@ function Search() {
   // query leaves out the weaker matches again.
   function change(edit: Partial<Omit<Query, 'page'>>) {
     cause.current = 'q' in edit ? 'type' : 'filter'
-    setQuery((s) => ({ ...s, ...('q' in edit && { all: false }), ...edit, page: 1 }))
+    setQuery((s) => ({ ...s, ...('q' in edit && { all: false, verbatim: false }), ...edit, page: 1 }))
   }
 
   // A completed name or a taken example is searched at once, as it was not
@@ -1332,7 +1359,7 @@ function Search() {
   function complete(q: string, how: Filled) {
     instant.current = true
     cause.current = how
-    setQuery((s) => ({ ...s, q, page: 1, all: false }))
+    setQuery((s) => ({ ...s, q, page: 1, all: false, verbatim: false }))
   }
 
   // Shows the weaker matches too, or leaves them out again, on the page the
@@ -1366,10 +1393,32 @@ function Search() {
     setPage(n)
   }
 
+  // The query with every word as typed, where the search matched another
+  // for one, as its own history entry.
+  function searchTyped() {
+    const next = { ...query, verbatim: true, page: 1 }
+    window.history.pushState(null, '', searchUrl(next, 1))
+    instant.current = true
+    cause.current = 'verbatim'
+    setQuery(next)
+  }
+
+  // The query with the words the search matched put in place of the
+  // visitor's, as its own history entry: the search then reads the whole
+  // query, and not only its words, as spelled right.
+  function searchMatched() {
+    const word = (w: string) => new RegExp(`(?<![\\p{L}\\p{N}_])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}_])`, 'giu')
+    const next = { ...query, q: read.reduce((text, r) => text.replace(word(r.typed), r.as), q), page: 1, all: false, verbatim: false }
+    window.history.pushState(null, '', searchUrl(next, 1))
+    instant.current = true
+    cause.current = 'spelling'
+    setQuery(next)
+  }
+
   // A name clicked on a result is searched for as if typed, the filters
   // kept, as its own history entry so that Back returns to the search before.
   function searchName(name: string) {
-    const next = { ...query, q: name, page: 1, all: false }
+    const next = { ...query, q: name, page: 1, all: false, verbatim: false }
     window.history.pushState(null, '', searchUrl(next, 1))
     instant.current = true
     cause.current = 'name'
@@ -1393,7 +1442,7 @@ function Search() {
   }, [])
 
   useEffect(() => {
-    const url = searchUrl({ q, sources, from, to, disciplines, page, all, sort }, page)
+    const url = searchUrl({ q, sources, from, to, disciplines, page, all, sort, verbatim }, page)
     window.history.replaceState(null, '', url)
     const params = new URLSearchParams(url.startsWith('?') ? url : '')
     // The URL keeps the whole query; the search uses only its start.
@@ -1449,7 +1498,7 @@ function Search() {
       clearTimeout(timer)
       controller.abort()
     }
-  }, [q, sources, from, to, disciplines, page, all, sort])
+  }, [q, sources, from, to, disciplines, page, all, sort, verbatim])
 
   // The heading over the result at i on this page, if it is the first of its
   // part or of the page. The weaker matches are a part of their own, after
@@ -1479,11 +1528,24 @@ function Search() {
   const [asking, changeAsking] = useAsk(results !== null && total > 0 && q.trim() !== '', listed.seq)
   const askAt = asking && asking.state !== 'closed' && results ? Math.min(asking.slot, results.length) : -1
   const pages = Math.ceil((total + (after ? weaker : 0)) / PAGE)
-  // Said beside the count, where it moves nothing as the visitor types.
-  const misread =
-    read.length > 0
-      ? `No project uses ${list(read.map((r) => `“${r.typed}”`), 'or')}, so ${list(read.map((r) => `“${r.as}”`))} ${read.length > 1 ? 'were' : 'was'} matched instead.`
-      : ''
+  // What the search matched for the words it took as another, and the way
+  // to each reading from the other, as a search engine's "Showing results
+  // for" and "Did you mean" are. It is said beside the count, where it
+  // moves nothing as the visitor types.
+  const matched = <button onClick={searchMatched}>{list(read.map((r) => r.as))}</button>
+  const typed = <button onClick={searchTyped}>{list(read.map((r) => r.typed))}</button>
+  // After a count; stop says whether more follows it in the sentence's place.
+  function reading(stop: boolean) {
+    if (read.length === 0) return stop ? '.' : ''
+    if (verbatim) return <>. Did you mean {matched}?</>
+    return (
+      <>
+        {' '}
+        for {matched}. Search instead for {typed}
+        {stop && '.'}
+      </>
+    )
+  }
   const length = q.trim().length
   const toggled = (id: string) => (disciplines.includes(id) ? disciplines.filter((d) => d !== id) : [...disciplines, id])
   // The sources with one chosen or dropped, in the order of their chips.
@@ -1556,18 +1618,23 @@ function Search() {
           </p>
         )}
         {error && <p className="notice error">{error}</p>}
-        {results !== null && !error && misread && total === 0 && !after && <p className="notice">{misread}</p>}
+        {results !== null && !error && read.length > 0 && total === 0 && !after && (
+          <p className="notice">{verbatim ? <>Did you mean {matched}?</> : <>Searched for {matched}. Search instead for {typed}</>}</p>
+        )}
         {results !== null && !error && (total > 0 || after) && (
           <div className="tally">
             <p className="notice">
               {after ? (
                 <>
                   {total > 0 && `${counted(total, offered.browsing ? 'project' : 'result')} and `}
-                  {counted(weaker, 'weaker match', 'weaker matches')}. {misread && `${misread} `}
-                  <button onClick={() => showWeaker(false)}>Leave them out</button>
+                  {counted(weaker, 'weaker match', 'weaker matches')}
+                  {reading(true)} <button onClick={() => showWeaker(false)}>Leave them out</button>
                 </>
               ) : (
-                counted(total, offered.browsing ? 'project' : 'result') + (misread && `. ${misread}`)
+                <>
+                  {counted(total, offered.browsing ? 'project' : 'result')}
+                  {reading(false)}
+                </>
               )}
             </p>
             {!offered.browsing && (

@@ -187,7 +187,7 @@ def run(by: str | None, pins: bool) -> None:
 
     index = Index()
     if not pins:
-        index.people.pins = lambda query: ({}, False)
+        index.people.pins = lambda query, verbatim=False: ({}, False)
     rows = load()
     scores = defaultdict(list)
     for r, (first, rprec) in zip(rows, ranks(index, rows)):

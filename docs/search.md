@@ -37,7 +37,7 @@ A misspelled word gave BM25 nothing to match, so it ranked on the rest of the qu
   - A dictionary alone was not enough: SCOWL has no "esports", "snapchat" or "fortnite". A frequency list has them and every common misspelling too, so its words count only above a frequency that the misspellings tried all fall under.
   - What neither list holds is still guessed at: a rarer coinage, or the surname of someone who is not in the collection ("kowalczyk" is read as "korajczyk").
 - For that reason the guess reorders results and adds none: where results end is still decided on the words as typed. Counting the guessed word there showed more of a misspelled query's relevant projects (R@20 of what is shown 0.68 against 0.65) and gave "esports", which nothing answers and which was then read as "sports", 42 more results.
-- And the site says so: the answer lists each word read as another (`read`), and the page names it beside the count of results (`docs/frontend.md`).
+- And the site says so, and takes it back when asked: the answer lists each word read as another (`read`), the page names it beside the count of results, and `verbatim=1` searches with every word as typed (`docs/frontend.md`). That also stops a misspelled name from pinning the person it resembles, or the link would change nothing for "kowalczyk", whose five results were Korajczyk's by the pin alone.
 - The lists' licenses ask for credit, which the head of `data/words.txt.gz` gives: SCOWL's that its copyright notice go with copies, wordfreq's data CC BY-SA 4.0.
 
 ## Where results end

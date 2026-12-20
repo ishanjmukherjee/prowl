@@ -662,6 +662,7 @@ class Index:
         everything: bool = False,
         with_weaker: bool = False,
         newest_first: bool = False,
+        verbatim: bool = False,
     ) -> tuple[list[dict], int, list[str], list[str], dict | None, int]:
         """The n projects after the first offset matching the filters, ranked
         for the query, or in browse order when it is empty; how many match in
@@ -675,7 +676,9 @@ class Index:
         and its weaker matches after them, are each put newest first, by the
         latest year of a record the filters keep, and in ranked order within
         a year; the disciplines offered are still those of the best ranked.
-        Browsing is newest first already. sources is the source filters to keep, any of them; empty
+        Browsing is newest first already. With verbatim no word of the query
+        is taken for one it may misspell, a project's (see meant) or a
+        person's name (people.People.word_matches). sources is the source filters to keep, any of them; empty
         keeps every source. The sources and years keep a project with a record
         that meets both: a grant from one year and a paper from another is not
         a grant from the paper's year. chosen is the choices of
@@ -710,7 +713,7 @@ class Index:
             return page(order, self.offered(order, main=True), browsing=True)
         # The tokenizer drops stopwords and one-character words, which can
         # leave nothing to score ("a", "the"); the dense side still ranks.
-        tokens = self.tokens(query)
+        tokens = tokenize([query])[0] if verbatim else self.tokens(query)
         bm25 = np.where(keep, self.bm25.get_scores(tokens), 0.0) if tokens else np.zeros(len(self.projects))
         scores = self.dense_scores(self.expand(query))
         dense = np.where(keep, scores, -np.inf)
@@ -718,7 +721,7 @@ class Index:
         # A query that names someone puts their projects first (see
         # people.People.pins): by how well the name matched, then by the
         # ranking on any other words, or, for a name alone, most recent first.
-        pins, more_words = self.people.pins(query)
+        pins, more_words = self.people.pins(query, verbatim)
         pinned = sorted(
             (i for i in map(self.position.get, pins) if keep[i]),
             key=lambda i: (-pins[self.projects[i]["id"]], 0 if more_words else -max(years(self.projects[i])), -fused[i]),
@@ -740,11 +743,11 @@ class Index:
         ranked = [i for i in ranked if relevant[i]]
         return page(ranked, self.offered((ranked or (weaker if with_weaker else []))[:FACET_N]), weaker=weaker)
 
-    def named(self, query: str) -> dict[str, list[str]]:
+    def named(self, query: str, verbatim: bool = False) -> dict[str, list[str]]:
         """For each project search puts first because the query names someone
         (see people.People.named), the names printed on it that it took for
         them. Quote marks are dropped, as search drops them."""
-        return self.people.named(re.sub(f"[{QUOTE_MARKS}]", " ", query))
+        return self.people.named(re.sub(f"[{QUOTE_MARKS}]", " ", query), verbatim)
 
 
 def parts(filed: np.ndarray, choices: tuple[tuple[int, ...], ...], ranked: list[int], by_match: bool) -> tuple[list[int], dict | None]:

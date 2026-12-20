@@ -8,11 +8,14 @@ Results update as a visitor types, so whatever is on screen must stay put: the d
 
 ## A word read as another
 
-When the search matches a word other than the one typed (`docs/search.md`), the page says which, in the line that counts the results: "No project uses “memroy”, so “memory” was matched instead."
+When the search matches a word other than the one typed (`docs/search.md`), the line that counts the results says so in the words Google uses, which visitors already know: "62 results for memory. Search instead for memroy", and after that link is taken, "62 results. Did you mean memory?".
 
-- It goes in that line and not in one of its own, which would push the results down and up as a visitor types. A long one still wraps the line on a phone.
+- It first explained itself ("No project uses “memroy”, so “memory” was matched instead"), which was too long to take in at a glance and wrapped on a phone.
+- Only the words that changed are named, where Google repeats the whole query: the line must fit on a phone beside the count.
+- It goes in the count's line and not in one of its own, which would push the results down and up as a visitor types.
+- The word matched is a link that puts it in the query in the visitor's place. That searches better than leaving the misspelling, since only the word side of the search reads the guess and both sides read the corrected query.
+- "Search instead for" searches again with `verbatim=1` in the address, as Google's link adds `nfpr=1`, and lasts until the query is edited. No project uses the word, so it cannot find the word itself: it gives the search without the guess, the same results in another order for a topic, and for a name the results without the person it was taken for.
 - A word the search only finished ("evanst" as "evanston") is not named. Results come as a visitor types, so nearly every search passes through unfinished words, and finishing one is what they expect.
-- There is no "search instead for" link. The typed word matches no project, so the search without the guess is the same results in another order.
 
 ## Disciplines
 
