@@ -153,8 +153,8 @@ def index() -> search.Index:
 def test_the_modes_split_one_ranking(index, query):
     every = len(index.corpus.projects)
     relevant = index.search(query, n=every)
-    with_weaker = index.search(query, n=every, mode="with_weaker")
-    ranking = index.search(query, n=every, mode="ranking")
+    with_weaker = index.search(query, n=every, mode=search.Mode.WITH_WEAKER)
+    ranking = index.search(query, n=every, mode=search.Mode.RANKING)
     assert relevant.total and relevant.weaker  # else the test shows nothing
     # The relevant results come first, then the weaker matches; the
     # ranking holds both, and leaves none out.
@@ -165,6 +165,21 @@ def test_the_modes_split_one_ranking(index, query):
 
 
 def test_a_page_is_a_slice_of_the_whole(index):
-    whole = index.search("sleep and memory", n=50, mode="with_weaker")
-    page = index.search("sleep and memory", n=10, offset=20, mode="with_weaker")
+    whole = index.search("sleep and memory", n=50, mode=search.Mode.WITH_WEAKER)
+    page = index.search("sleep and memory", n=10, offset=20, mode=search.Mode.WITH_WEAKER)
     assert page.results == whole.results[20:30] and page.total == whole.total
+
+
+def test_a_mode_search_does_not_know_is_an_error(index):
+    with pytest.raises(ValueError):
+        index.search("music", mode="weaker")
+
+
+def test_a_querys_scores_are_shared_and_read_only(index):
+    # Searches filtered differently read one set of scores (see Index.scores).
+    first = index.scores("sleep and memroy")
+    index.search("sleep and memroy", sources=("surg",))
+    assert index.scores("sleep and memroy") is first
+    assert first.meant == "sleep and memory"
+    with pytest.raises(ValueError):
+        first.dense[0] = 1.0

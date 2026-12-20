@@ -168,11 +168,13 @@ def build() -> None:
 def ranks(index, rows: list[dict]) -> list[tuple[int | None, float]]:
     """For each query, the rank of its first relevant result in the top
     DEPTH, if any, and its R-precision."""
+    from search import Mode
+
     # Relevant ids are records'; a result is relevant when it holds one.
     project_of = {x["id"]: p["id"] for p in index.corpus.projects for x in p["records"]}
     out = []
     for r in rows:
-        ranked = [p["id"] for p in index.search(r["query"], n=DEPTH, mode="ranking").results]
+        ranked = [p["id"] for p in index.search(r["query"], n=DEPTH, mode=Mode.RANKING).results]
         rel = {project_of.get(x, x) for x in r["relevant"]}
         out.append((next((i for i, pid in enumerate(ranked, 1) if pid in rel), None), len(rel & set(ranked[: len(rel)])) / len(rel)))
     return out

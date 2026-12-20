@@ -88,6 +88,7 @@ def prepared():
     index.dense.embed = remembered
     index.dense.scores = lambda query: scores(query, search.W_DOC, search.W_QUERY)
     index.people.pins = functools.cache(index.people.pins)
+    index.scores.cache_clear()  # none kept from the dense side replaced above
 
     def save() -> None:
         CACHE.parent.mkdir(parents=True, exist_ok=True)
@@ -150,7 +151,9 @@ def main() -> None:
     for setting in settings:
         for c, v in zip(constants, setting):
             setattr(search, c, v)
+        # Both keep what the constants just changed (see Index.scores).
         index.spelling.meant.cache_clear()
+        index.scores.cache_clear()
         results[setting] = measured(index, names, known, judged)
     for c, v in zip(constants, now):
         setattr(search, c, v)
