@@ -1,0 +1,439 @@
+{
+  "surg-2013-031": {
+    "id": "surg-2013-031",
+    "share": 28672978,
+    "title": "Structure-Function Analysis of Sds3: Suppressor of defective silencing 3, a Key Component of the Histone Deacetylase-Containing Mammalian Sin3L/Rpd3L Corepressor Complex",
+    "made_title": null,
+    "disciplines": [
+      "biology"
+    ],
+    "records": [
+      {
+        "id": "surg-2013-031",
+        "source": "surg",
+        "kind": "grant",
+        "year": 2013,
+        "title": "Biochemical Studies of Sds3 Protein",
+        "url": "https://web.archive.org/web/20140202011723/http://undergradresearch.northwestern.edu/urnu-news-and-events/summer-undergraduate-research-grant-winners-2013-announced-congratulations",
+        "students": [
+          "Yujia Ding"
+        ],
+        "advisors": [
+          "Ishwar Radhakrishnan"
+        ]
+      },
+      {
+        "id": "expo-2014-041",
+        "source": "expo",
+        "kind": "presentation",
+        "year": 2014,
+        "title": "Structure-Function Analysis of Sds3, Suppressor of Defective Silencing 3, a Key Component of the Histone Deacetylase-Containing Mammalian Sin3L/Rpd3L Corepressor Complex",
+        "url": "https://undergradresearch.northwestern.edu/files/2020/09/2014ExpoProgram_0.pdf",
+        "listings": [
+          {
+            "id": "expo-2014-041",
+            "title": "Structure-Function Analysis of Sds3, Suppressor of Defective Silencing 3, a Key Component of the Histone Deacetylase-Containing Mammalian Sin3L/Rpd3L Corepressor Complex",
+            "presenters": [
+              "Yujia Ding"
+            ],
+            "advisors": [
+              "Ishwar Radhakrishnan"
+            ],
+            "abstract": "At the most fundamental level, organisms must have a method to translate information stored in the genetic code into proteins that keep organisms alive. Gene transcription thus plays an important role in the survival of an organism and is predictably tightly regulated. Regulatory machinery exists at the molecular level and is of particular interest to researchers as there is a lack of understanding in how the structure of these complexes contributes to their function. One of these complexes, the Sin3L/Rpd3L HDAC corepressor complex, has been implicated to play a major role in but not limited to cancers and cardiac diseases. Though the role the complex plays in transcription is well studied, the structure and molecular mechanisms through which the Sin3L/Rpd3L complex acts is not well understood. My studies focused on Sds3, one of the key binding partners and the supposed oligomerization domain that recruits histone deacetylase activity to the site of transcriptional repression. Understanding the molecular mechanism of how Sds3 functions at the molecular level opens up an avenue for the discovery of small molecule therapeutics aimed at blocking the normal functions of histone deacetylase complexes as a treatment for various diseases. The work presented here characterizes the minimal dimerization domain of Sds3 and its behavior in solution, contributing to future work of reconstituting the Sin3L/Rpd3L corepressor complex from its core subunits.",
+            "url": "https://undergradresearch.northwestern.edu/files/2020/09/2014ExpoProgram_0.pdf#page=56",
+            "page": 56,
+            "abstract_source": null,
+            "pdf": null
+          }
+        ]
+      },
+      {
+        "id": "nurj:issuu-nurj_master_3.31.15-09",
+        "source": "nurj",
+        "kind": "paper",
+        "year": 2015,
+        "title": "Structure-Function Analysis of Sds3: Suppressor of defective silencing 3, a Key Component of the Histone Deacetylase-Containing Mammalian Sin3L/Rpd3L Corepressor Complex",
+        "url": "https://web.archive.org/web/20240423185442/https://issuu.com/nurj/docs/nurj_master_3.31.15",
+        "students": [
+          "Yujia Ding"
+        ],
+        "advisors": [
+          "Ishwar Radhakrishnan"
+        ],
+        "abstract": "At the most fundamental level, organisms must have a method to translate information stored in the genetic code into proteins that keep organisms alive. Gene transcription thus plays an important role in the survival of an organism and is predicted to be tightly regulated. Regulatory machinery exists at the molecular level and is of particular interest to researchers as there is a lack of understanding in how the structure of these complexes contributes to their function. One of these complexes, the Sin3L/Rpd3L HDAC corepressor complex, has been implicated to play a major role in but not limited to cancers and cardiac diseases. Though the role the complex plays in transcription is well studied, the structure and molecular mechanisms through which the Sin3L/Rpd3L complex acts are not well understood. My studies focused on Sds3, one of the key binding partners and the supposed oligomerization domain that recruits histone deacetylase activity to the site of transcriptional repression. Understanding the molecular mechanism of how Sds3 functions at the molecular level opens up an avenue for the discovery of small molecule therapeutics aimed at blocking the normal functions of histone deacetylase complexes as a treatment for various diseases. The work presented here characterizes the minimal dimerization domain of Sds3 and its behavior in solution, contributing to future work of reconstituting the Sin3L/Rpd3L corepressor complex from its core subunits.",
+        "pdf": "https://files.prowl.nu/nurj/issuu-nurj_master_3.31.15-09.pdf",
+        "qa": false
+      }
+    ]
+  },
+  "expo-2018-020": {
+    "id": "expo-2018-020",
+    "share": 45894071,
+    "title": "The Impact of Fracking on Local Politics",
+    "made_title": null,
+    "disciplines": [
+      "political-science",
+      "earth-environment"
+    ],
+    "records": [
+      {
+        "id": "expo-2018-020",
+        "source": "expo",
+        "kind": "presentation",
+        "year": 2018,
+        "title": "The Impact of Shale-Based Energy Development on Local Politics",
+        "url": "https://undergradresearch.northwestern.edu/files/2020/09/Expo-Program-2018_3.pdf",
+        "listings": [
+          {
+            "id": "expo-2018-020",
+            "title": "The Impact of Shale-Based Energy Development on Local Politics",
+            "presenters": [
+              "Jacob Hoeflich"
+            ],
+            "advisors": [
+              "Kim Suiseeya"
+            ],
+            "abstract": "What is the effect of natural gas development on local politics? I set out to study the impact of fracking on communities in rural Pennsylvania because fracking’s local effects are often overlooked compared to its effect on global energy markets. My work attempts to solve this puzzling question by analyzing if natural gas development causes an increase or decrease in political corruption and political participation. I carry out a case study on a city in central Pennsylvania called Williamsport through process tracing. I run a regression analysis to examine whether the amount of money state-legislators receive from the natural gas lobby influences state-legislatures’ votes on environmental and natural gas legislation. To analyze the impact of natural gas development on political participation, I carry out a difference-in-difference analysis to compare voter turnout rates in districts with fracking to districts without fracking. I also conducted interviews with stakeholders personally affected by fracking throughout the community. I find that natural gas development causes an increase in political corruption. It causes legislatures devote political resources disproportionately to the natural gas industry, thereby violating the principle of equality of representation. This in-turn causes a decrease in voter turnout rates in districts with fracking due to a decrease in external political efficacy. However, it also causes an increase in informal and contentious forms of political participation due to increasing internal political efficacy. In conclusion, this means that fracking both disrupts and spurs the local democratic process.",
+            "url": "https://undergradresearch.northwestern.edu/files/2020/09/Expo-Program-2018_3.pdf#page=38",
+            "page": 38,
+            "abstract_source": null,
+            "pdf": null
+          }
+        ]
+      },
+      {
+        "id": "polisci-2018-001",
+        "source": "theses",
+        "kind": "thesis",
+        "year": 2018,
+        "title": "The Impact of Fracking on Local Politics",
+        "url": "https://polisci.northwestern.edu/undergraduate/honors/honors-theses.html",
+        "students": [
+          "Jacob Hoeflich"
+        ],
+        "advisors": [
+          "Kimberly Suiseeya"
+        ],
+        "abstract": "What is the effect of hydraulic fracturing on local politics? I set out to study the impact of fracking on community-level politics because fracking’s local effects are often overlooked compared to its effect on the environment and energy markets. My work attempts to solve this puzzling question by analyzing if fracking causes an increase or decrease in political corruption and political participation. In so doing, I carry out a case study on the community surrounding Williamsport, a city in rural Pennsylvania affected by fracking. To analyze fracking’s effect on political corruption, I run regression analyses to examine whether the amount of money state-legislators receive from the natural gas lobby influences state-legislatures’ votes on natural gas legislation. To examine its impact on political participation, I carry out a difference-in-difference analysis to compare voter turnout rates in districts with fracking to districts without fracking. I also conduct interviews with people in Williamsport to study fracking’s nuanced effects on both political corruption and political participation. In all, I find that fracking causes an increase in political corruption, a decrease in formal political participation, and an increase in informal political participation.",
+        "pdf": null,
+        "department": "Political Science",
+        "academic_year": "2017-2018",
+        "report": null
+      }
+    ]
+  },
+  "surg-2017-177": {
+    "id": "surg-2017-177",
+    "share": 88668598,
+    "title": "The Impact of Agriculture on Carbon",
+    "made_title": null,
+    "disciplines": [
+      "earth-environment"
+    ],
+    "records": [
+      {
+        "id": "expo-2017-098",
+        "source": "expo",
+        "kind": "presentation",
+        "year": 2017,
+        "title": "The Impact of Agriculture on Carbon",
+        "url": "https://undergradresearch.northwestern.edu/files/2020/09/Expo-Program_2017.pdf",
+        "listings": [
+          {
+            "id": "expo-2017-098",
+            "title": "The Impact of Agriculture on Carbon",
+            "presenters": [
+              "Nina Zhou"
+            ],
+            "advisors": [
+              "Neal Blair"
+            ],
+            "abstract": "Globally, an estimated 16.7 million reservoirs have been rapidly accumulating organic carbon (OC). Research has linked OC accumulation in reservoirs with the emission of methane. Despite the potential importance to the global C-cycle and climate, little research has been done on the nature of the OC in reservoir sediments. This project seeks to better understand this cycle better by studying lake sediment samples from an Illinois reservoir impacted by agriculture. By studying the import of OC, it will be possible to better understand the transport and erosion of carbon due to farming, and how it may contribute to methane production. The sedimentary organic carbon is expected to be a mixture of vascular plant inputs from land (including crops), and algal inputs supported by agricultural nutrients delivered to the lake. One experimental parameter that will be used to identify OC components in mixtures is the 13C/12C stable isotopic ratio, which is reported as the δ 13C value. This project seeks to isolate the signals from the different organic sources by performing a density separation and studying low density plant fragments in Lake Decatur sediments. Specifically, the plant debris will be analyzed for the carbon isotope values. After separating and analyzing the plant debris, I predict that the isotope value of the plant fraction should parallel the known changes in the crop input. The findings of this study will have implications for how agricultural practices impact not only the local environment but also how they impact the global carbon cycle.",
+            "url": "https://undergradresearch.northwestern.edu/files/2020/09/Expo-Program_2017.pdf#page=81",
+            "page": 81,
+            "abstract_source": null,
+            "pdf": null
+          }
+        ]
+      },
+      {
+        "id": "surg-2017-177",
+        "source": "surg",
+        "kind": "grant",
+        "year": 2017,
+        "title": "The Impacts of Agriculture on Carbon",
+        "url": "https://web.archive.org/web/20200711184032/https://undergradresearch.northwestern.edu/2017-summer-undergraduate-research-grant-winners/",
+        "students": [
+          "Nina Zhou"
+        ],
+        "advisors": [
+          "Neal Blair"
+        ]
+      }
+    ]
+  },
+  "surg-2019-169": {
+    "id": "surg-2019-169",
+    "share": 37261823,
+    "title": "Completing Mahler’s Piano Quartet: A Study of Unfinished Music, Ethics, and Authenticities",
+    "made_title": null,
+    "disciplines": [
+      "music"
+    ],
+    "records": [
+      {
+        "id": "surg-2019-169",
+        "source": "surg",
+        "kind": "grant",
+        "year": 2019,
+        "title": "Completing Mahler's Piano Quartet",
+        "url": "https://web.archive.org/web/20200711134213/http://undergradresearch.northwestern.edu/2019-summer-undergraduate-research-grant-winners",
+        "students": [
+          "Isabella Spinelli"
+        ],
+        "advisors": []
+      },
+      {
+        "id": "expo-2020-069",
+        "source": "expo",
+        "kind": "presentation",
+        "year": 2020,
+        "title": "Completing Mahler’s Piano Quartet: A Study of Unfinished Music, Ethics, and Authenticities",
+        "url": "https://undergradresearch.northwestern.edu/files/2024/03/Expo-2020-Program-Guide-a0c8f4b42e540054.pdf",
+        "listings": [
+          {
+            "id": "expo-2020-069",
+            "title": "Completing Mahler’s Piano Quartet: A Study of Unfinished Music, Ethics, and Authenticities",
+            "presenters": [
+              "Isabella Spinelli"
+            ],
+            "advisors": [
+              "Jesse Rosenberg"
+            ],
+            "abstract": "For generations, performers and scholars have argued over what should be done with musical works that were left incomplete. Many attempts have been made to bring these works to completion, but some feel that these fragments should remain untouched, mostly because the pieces in question were left incomplete at a height in the composer’s career. I studied and completed Gustav Mahler’s Piano Quartet in A minor, of which Mahler composed a complete first movement, Nicht zu schnell, and twenty-four bars of a second, Scherzo, when he was a student at the Vienna Conservatory—well before the height of his output. I began my work by analyzing Nicht zu schnell in order to understand Mahler’s treatment of motives, form, and harmony. In addition, I studied the Schumann and Brahms piano quartets as Mahler likely did. I then composed a completion of the Scherzo in a way I felt Mahler may have based on my analysis. When presenting a performance of the work, I distributed a survey to gage audience member’s reactions. When asked how closely they found Scherzo to align with Nicht zu schnell, 70% of the audience members responded with fives on a scale of zero to six, and 100% approved of the task of completing unfinished music. These results demonstrate that, when presented with a completion of a work left unfinished early in a composer’s career, a significant consensus among those who filled out the questionnaire were unconcerned with issues such as genius and hubris, thus confirming my suspicions.",
+            "url": "https://undergradresearch.northwestern.edu/files/2024/03/Expo-2020-Program-Guide-a0c8f4b42e540054.pdf#page=6",
+            "page": 6,
+            "abstract_source": null,
+            "pdf": {
+              "url": "https://files.prowl.nu/expo/2020/2054.pdf",
+              "kind": "slides"
+            }
+          },
+          {
+            "id": "expo-2020-082",
+            "title": "Completing Mahler’s Piano Quartet: A Study of Unfinished Music, Ethics, and Authenticities",
+            "presenters": [
+              "Isabella Spinelli"
+            ],
+            "advisors": [],
+            "abstract": "For generations, performers and scholars have argued over what should be done with musical works that were left incomplete. Many attempts have been made to bring these works to completion, but some feel that these fragments should remain untouched, mostly because the pieces in question were left incomplete at a height in the composer’s career. I studied and completed Gustav Mahler’s Piano Quartet in A minor, of which Mahler composed a complete first movement, Nicht zu schnell, and twenty-four bars of a second, Scherzo, when he was a student at the Vienna Conservatory—well before the height of his output. I began my work by analyzing Nicht zu schnell in order to understand Mahler’s treatment of motives, form, and harmony. In addition, I studied the Schumann and Brahms piano quartets as Mahler likely did. I then composed a completion of the Scherzo in a way I felt Mahler may have based on my analysis. When presenting a performance of the work, I distributed a survey to gage audience member’s reactions. When asked how closely they found Scherzo to align with Nicht zu schnell, 70% of the audience members responded with fives on a scale of zero to six, and 100% approved of the task of completing unfinished music. These results demonstrate that, when presented with a completion of a work left unfinished early in a composer’s career, a significant consensus among those who filled out the questionnaire were unconcerned with issues such as genius and hubris, thus confirming my suspicions.",
+            "url": "https://undergradresearch.northwestern.edu/files/2024/03/Expo-2020-Program-Guide-a0c8f4b42e540054.pdf#page=7",
+            "page": 7,
+            "abstract_source": null,
+            "pdf": null
+          }
+        ]
+      },
+      {
+        "id": "nurj:nurj-1737",
+        "source": "nurj",
+        "kind": "paper",
+        "year": 2020,
+        "title": "Completing Mahler’s Piano Quartet: A Study of Unfinished Music, Ethics, and Authenticities",
+        "url": "https://thenurj.com/2020/07/01/completing-mahlers-piano-quartet-a-study-of-unfinished-music-ethics-and-authenticities/",
+        "students": [
+          "Isabella Spinelli"
+        ],
+        "advisors": [
+          "Jesse Rosenberg"
+        ],
+        "abstract": "For generations, performers and scholars have argued over what should be done with musical works that were left incomplete. Many attempts have been made to bring these works to completion, but some feel that these fragments should remain untouched, mostly because the pieces in question were left incomplete at a height in the composer’s career. I studied and completed Gustav Mahler’s Piano Quartet in A minor, of which Mahler composed a complete first movement, Nicht zu schnell, and twenty-four bars of a second, Scherzo, when he was a student at the Vienna Conservatory—well before the height of his output. I began my work by analyzing Nicht zu schnell in order to understand Mahler’s treatment of motives, form, and harmony. In addition, I studied the Schumann and Brahms piano quartets as Mahler likely did. I then composed a completion of the Scherzo in a way I felt Mahler may have based on my analysis. When presenting a performance of the work, I distributed a survey to gage audience member’s reactions. When asked how closely they found Scherzo to align with Nicht zu schnell, 70% of the audience members responded with fives on a scale of zero to six, and 100% approved of the task of completing unfinished music. These results demonstrate that, when presented with a completion of a work left unfinished early in a composer’s career, a significant consensus among those who filled out the questionnaire were unconcerned with issues such as genius and hubris, thus confirming my suspicions.",
+        "pdf": "https://files.prowl.nu/nurj/scribd-467559364.pdf",
+        "qa": false
+      }
+    ]
+  },
+  "surg-2024-211": {
+    "id": "surg-2024-211",
+    "share": 96728642,
+    "title": "Substrate Temperature Preference During Egg-Laying in Drosophila",
+    "made_title": null,
+    "disciplines": [
+      "neuroscience",
+      "biology"
+    ],
+    "records": [
+      {
+        "id": "surg-2024-211",
+        "source": "surg",
+        "kind": "grant",
+        "year": 2024,
+        "title": "Assessing the Effect of Substrate Temperature on Egg Laying Behavior of Fruit Flies",
+        "url": "https://undergradresearch.northwestern.edu/2024-summer-undergraduate-research-grant-winners/",
+        "students": [
+          "Alexandria Snyder"
+        ],
+        "advisors": []
+      },
+      {
+        "id": "expo-2025-196",
+        "source": "expo",
+        "kind": "presentation",
+        "year": 2025,
+        "title": "Substrate Temperature Preference During Egg-Laying in Drosophila",
+        "url": "https://undergradresearch.northwestern.edu/files/2025/05/2025_Expo_Abstract_Guide_05.19.25.pdf",
+        "listings": [
+          {
+            "id": "expo-2025-196",
+            "title": "Substrate Temperature Preference During Egg-Laying in Drosophila",
+            "presenters": [
+              "Alexandria Snyder"
+            ],
+            "advisors": [
+              "Marco Gallio"
+            ],
+            "abstract": "Thermosensation provides animals with critical information about their environment. This is especially important for \"ectotherms\" or cold-blooded animals, like fruit flies from the genus Drosophila. Drosophila cannot regulate their internal body temperature, instead, they rely on behavioral strategies to avoid temperatures outside of their optimal range. Unlike adult flies, the larvae are limited in their ability to escape unfavorable conditions, and thus, female flies carefully evaluate the quality of the substrate where they lay their eggs to increase the survival of their progeny. However, little is known about how temperature affects egg-laying behavior in Drosophila. My project aims to test whether female flies evaluate the substrate temperature when choosing where to lay their eggs. For this, we constructed a new 2-choice assay, where gravid female flies are given a choice between substrates kept at different temperatures. My results show that Drosophila flies evaluate substrate temperature when choosing where to lay their eggs and that this preference is different in Drosophila species adapted to life in different thermal environments. In the future, I plan to combine the genetic silencing of candidate neurons with the surgical removal of different sensory organs to identify the thermosensory neurons contributing to egg-laying preference in D. melanogaster.",
+            "url": "https://undergradresearch.northwestern.edu/files/2025/05/2025_Expo_Abstract_Guide_05.19.25.pdf#page=200",
+            "page": 200,
+            "abstract_source": null,
+            "pdf": null
+          }
+        ]
+      },
+      {
+        "id": "expo-2026-009",
+        "source": "expo",
+        "kind": "presentation",
+        "year": 2026,
+        "title": "Substrate Temperature Preference During Egg-Laying in Drosophila",
+        "url": "https://undergradresearch.northwestern.edu/files/2026/05/2026-Undergraduate-Research-Expo-Abstract-Guide.pdf",
+        "listings": [
+          {
+            "id": "expo-2026-009",
+            "title": "Substrate Temperature Preference During Egg-Laying in Drosophila",
+            "presenters": [
+              "Leisly Bahena"
+            ],
+            "advisors": [
+              "Marco Gallio"
+            ],
+            "abstract": "Ectotherms like fruit flies cannot regulate their internal body temperature and instead rely on behavioral strategies to avoid temperatures outside of their optimal range. Unlike adult flies, Drosophila larvae are limited in their ability to escape unfavorable conditions, and thus, female flies have to select a suitable substrate on which to lay eggs to increase the survival of the progeny; however, we know little about the specific choices a female fly makes when choosing the egg-laying substrate. The Gallio Lab studies the molecules and neurons underlying temperature-guided behaviors in Drosophila. In this project, we explored how substrate temperature influences where female fruit flies lay their eggs. We developed a new 2-choice temperature assay, where gravid female flies are given a choice between substrates kept at different temperatures. Using this assay, we found a strong preference for egg laying at 25C over lower or higher temperatures. Surprisingly, the main thermosensory organ of the fly, the antennae, is not required for this behavior. To identify the relevant thermosensory neurons, we have tested the role of candidate cell types using genetic tools to silence their activity. Lastly, we found that Drosophila species adapted to different thermal environments prefer to lay eggs at temperatures matching their native environments. This work is expected to reveal new aspects of decision-making during egg-laying behavior in Drosophila.",
+            "url": "https://undergradresearch.northwestern.edu/files/2026/05/2026-Undergraduate-Research-Expo-Abstract-Guide.pdf#page=11",
+            "page": 11,
+            "abstract_source": null,
+            "pdf": null
+          },
+          {
+            "id": "expo-2026-187",
+            "title": "Substrate Temperature Preference During Egg-Laying in Drosophila",
+            "presenters": [
+              "Alexandria Snyder"
+            ],
+            "advisors": [
+              "Marco Gallio"
+            ],
+            "abstract": "Ectotherms like fruit flies cannot regulate their internal body temperature and instead rely on behavioral strategies to avoid temperatures outside of their optimal range. Unlike adult flies, Drosophila larvae are limited in their ability to escape unfavorable conditions, and thus, female flies have to select a suitable substrate on which to lay eggs to increase the survival of the progeny; however, we know little about the specific choices a female fly makes when choosing the egg-laying substrate. The Gallio Lab studies the molecules and neurons underlying temperature-guided behaviors in Drosophila. In this project, we explored how substrate temperature influences where female fruit flies lay their eggs. We developed a new 2-choice temperature assay, where gravid female flies are given a choice between substrates kept at different temperatures. Using this assay, we found a strong preference for egg laying at 25C over lower or higher temperatures. Surprisingly, the main thermosensory organ of the fly, the antennae, is not required for this behavior. To identify the relevant thermosensory neurons, we have tested the role of candidate cell types using genetic tools to silence their activity. Lastly, we found that Drosophila species adapted to different thermal environments prefer to lay eggs at temperatures matching their native environments. This work is expected to reveal new aspects of decision-making during egg-laying behavior in Drosophila.",
+            "url": "https://undergradresearch.northwestern.edu/files/2026/05/2026-Undergraduate-Research-Expo-Abstract-Guide.pdf#page=190",
+            "page": 190,
+            "abstract_source": null,
+            "pdf": null
+          }
+        ]
+      }
+    ]
+  },
+  "econ-2005-015": {
+    "id": "econ-2005-015",
+    "share": 36678687,
+    "title": "Superstitions and Their Effects on Volume Changes in Emerging Markets",
+    "made_title": null,
+    "disciplines": [
+      "economics",
+      "business-finance"
+    ],
+    "records": [
+      {
+        "id": "econ-2005-015",
+        "source": "theses",
+        "kind": "thesis",
+        "year": 2005,
+        "title": "Superstition and the Effect of Trading Volume in Asian Markets",
+        "url": "https://economics.northwestern.edu/undergraduate/major/undergraduate-economics-honors-senior-theses.html",
+        "students": [
+          "Christopher Nakutis"
+        ],
+        "advisors": [],
+        "abstract": null,
+        "pdf": null,
+        "department": "Economics",
+        "academic_year": "2004-2005",
+        "report": null
+      },
+      {
+        "id": "mmss-2005-002",
+        "source": "theses",
+        "kind": "thesis",
+        "year": 2005,
+        "title": "Superstitions and Their Effects on Volume Changes in Emerging Markets",
+        "url": "https://nuwildcat.sharepoint.com/sites/WNB-MMSS-Library/Thesis%20Library%20Public/",
+        "students": [
+          "Chris Nakutis"
+        ],
+        "advisors": [],
+        "abstract": null,
+        "pdf": null,
+        "department": "Mathematical Methods in the Social Sciences",
+        "academic_year": "2004-2005",
+        "report": null
+      }
+    ]
+  },
+  "econ-2012-009": {
+    "id": "econ-2012-009",
+    "share": 77143029,
+    "title": "Concentration of Second Homes and its Effect on Residential Price Levels after the Crisis: A Case Study in New England",
+    "made_title": null,
+    "disciplines": [
+      "economics"
+    ],
+    "records": [
+      {
+        "id": "econ-2012-009",
+        "source": "theses",
+        "kind": "thesis",
+        "year": 2012,
+        "title": "Concentration of Second Homes and its Effect on Residential Price Levels After the Crisis: A Case Study in New England",
+        "url": "https://economics.northwestern.edu/undergraduate/major/undergraduate-economics-honors-senior-theses.html",
+        "students": [
+          "Greg Smith"
+        ],
+        "advisors": [],
+        "abstract": null,
+        "pdf": null,
+        "department": "Economics",
+        "academic_year": "2011-2012",
+        "report": null
+      },
+      {
+        "id": "mmss-2012-012",
+        "source": "theses",
+        "kind": "thesis",
+        "year": 2012,
+        "title": "Concentration of Second Homes and its Effect on Residential Price Levels after the Crisis: A Case Study in New England",
+        "url": "https://nuwildcat.sharepoint.com/sites/WNB-MMSS-Library/Thesis%20Library%20Public/Shared/Smith2012noheatmaps.pdf",
+        "students": [
+          "Gregory D. Smith"
+        ],
+        "advisors": [
+          "Igal Hendel",
+          "Mark Witte"
+        ],
+        "abstract": "In many parts of the United States, people vacation for extended periods of time away from their primary residences. Around Chicago, families summer next to Lake Michigan or travel to lakes in Wisconsin. New England has Cape Cod, Martha’s Vineyard, and the lakes of Maine. New Yorkers travel upstate; San Franciscans venture to Lake Tahoe and Napa Valley. The existence of these vacation markets within driving distance from major metropolitan areas leads to unique developments in the second home market. While it is clear the housing market has changed substantially over the last two decades, little attention has been paid to the changes in this market segment. This paper attempts to better understand how: (1) concentration of second homes affects price level, and (2) how this effect has changed after the financial crisis of 2008. Using census data from 2010 and 2000, I propose a hedonic pricing model that includes a measure of percentage of second homes as an explanatory variable. I test my model using data from Maine and Massachusetts to show that prices are pushed upward by a higher concentration of second homes, and that this price pressure was affected by the crisis.",
+        "pdf": "https://files.prowl.nu/mmss/1761.pdf",
+        "department": "Mathematical Methods in the Social Sciences",
+        "academic_year": "2011-2012",
+        "report": null
+      }
+    ]
+  }
+}
