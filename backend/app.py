@@ -219,7 +219,7 @@ def search_projects(
     choices = (*((d,) for d in dict.fromkeys(discipline or ()) if d not in covered), *(tuple(AREAS[a]) for a in areas))
     chosen = tuple(d for choice in choices for d in choice)
     sources = tuple(dict.fromkeys(source or ()))
-    found = app.state.index.search(q, sources, years, n, offset, choices, mode="with_weaker" if with_weaker else "relevant", newest_first=sort == "recent", verbatim=verbatim)
+    found = app.state.index.search(q, sources, years, n, offset, choices, mode=search.Mode.WITH_WEAKER if with_weaker else search.Mode.RELEVANT, newest_first=sort == "recent", verbatim=verbatim)
     cause = request.headers.get("x-cause")
     log(request, "search", {
         "q": q.replace("\x00", ""),  # Postgres refuses JSON holding a NUL

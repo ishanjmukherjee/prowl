@@ -80,11 +80,13 @@ def known() -> list[dict]:
 def found(index, rows: list[dict]) -> list[tuple[int | None, list[dict]]]:
     """For each query, the rank of its target in the top DEPTH, if it is
     there, and those results."""
+    from search import Mode
+
     # A target is a record or one of a poster's listings; a result is the target's when it holds it.
     project_of = {id: p["id"] for p in index.corpus.projects for id in [r["id"] for r in p["records"]] + [e["id"] for e in p["entries"]]}
     out = []
     for row in rows:
-        ranked = index.search(row["query"], n=DEPTH, mode="ranking").results
+        ranked = index.search(row["query"], n=DEPTH, mode=Mode.RANKING).results
         targets = {project_of[x] for x in row["relevant"]}
         out.append((next((i for i, p in enumerate(ranked, 1) if p["id"] in targets), None), ranked))
     return out
@@ -125,7 +127,7 @@ def items(without: str | None) -> None:
 
 
 def broad() -> None:
-    from search import FILTERS, Index
+    from search import FILTERS, Index, Mode
 
     index = Index.load()
     rows = [json.loads(line) for line in BROAD.open()]
@@ -137,7 +139,7 @@ def broad() -> None:
     taken: dict[str, Counter] = defaultdict(Counter)
     print(f"{'query':24} {'group':8} " + " ".join(f"{f:>8}" for f in FILTERS))
     for row in rows:
-        counts = Counter(f for p in index.search(row["query"], n=TOP, mode="ranking").results for f in sources(p))
+        counts = Counter(f for p in index.search(row["query"], n=TOP, mode=Mode.RANKING).results for f in sources(p))
         taken[row["group"]] += counts
         taken[row["group"]]["queries"] += 1
         print(f"{row['query']:24} {row['group']:8} " + " ".join(f"{counts[f]:8}" for f in FILTERS))

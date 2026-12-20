@@ -132,7 +132,7 @@ import json
 import re
 from collections import Counter
 from dataclasses import dataclass
-from typing import Literal
+from enum import StrEnum
 
 import bm25s
 import jellyfish
@@ -185,6 +185,10 @@ MIN_USES = 2
 WORDS = DATA_DIR / "words.txt.gz"
 WORD = re.compile(r"\b\w\w+\b")  # as bm25s splits text
 FACET_N = 50  # the results a query's disciplines are counted over
+# The queries whose Scores are kept (see Index.scores): crawlers open every
+# filter of a query, so most searches repeat one made minutes before, and
+# each set of scores takes about 160 KB.
+SCORES_KEPT = 256
 QUOTE_MARKS = "\"\u201c\u201d"
 QUOTED = re.compile(f"[{QUOTE_MARKS}]([^{QUOTE_MARKS}]*)[{QUOTE_MARKS}]")
 
@@ -458,12 +462,34 @@ def fuse(bm25: np.ndarray, dense: np.ndarray, has_vectors: np.ndarray, named: bo
     return np.where(has_vectors, W_DENSE * meaning + (1 - W_DENSE) * words, words)
 
 
-# Which projects a search returns (see Index.search): "relevant", those it
-# judges likely relevant (see Index.relevance), the rest counted as weaker
-# matches but left out; "with_weaker", those, then the weaker matches, each
-# in its own ranked order; "ranking", the query's whole fused ranking, with
-# no cutoff, as the evals and similar read it.
-Mode = Literal["relevant", "with_weaker", "ranking"]
+class Mode(StrEnum):
+    """Which projects a search returns (see Index.search). RELEVANT: those it
+    judges likely relevant (see Index.relevance), the rest counted as weaker
+    matches but left out. WITH_WEAKER: those, then the weaker matches, each
+    in its own ranked order. RANKING: the query's whole fused ranking, with
+    no cutoff, as the evals and similar read it."""
+
+    RELEVANT = "relevant"
+    WITH_WEAKER = "with_weaker"
+    RANKING = "ranking"
+
+
+@dataclass(frozen=True)
+class Scores:
+    """What search reads of a query before any filter applies (see
+    Index.scores). tokens: its BM25 tokens, each word no project uses read
+    as the one it is taken for (see Spelling). meant: the query searched in
+    its place (see Spelling.corrected). bm25 and dense: per project, each
+    side's score, dense -inf for a project without vectors. coverage: per
+    project, the share of meant's words it holds (see Index.coverage). With
+    verbatim, tokens and meant are the query's own. The arrays are
+    read-only, as they are shared by every search of the query."""
+
+    tokens: tuple[str, ...]
+    meant: str
+    bm25: np.ndarray
+    dense: np.ndarray
+    coverage: np.ndarray
 
 
 @dataclass(frozen=True)
@@ -472,7 +498,7 @@ class SearchPage:
     app.search_projects). results: the projects of the page. total: how many
     the search returns at every offset. weaker: how many projects the
     filters keep that it ranks but judges unlikely to be relevant (counted
-    in total only in mode "with_weaker"). disciplines: the disciplines to
+    in total only in Mode.WITH_WEAKER). disciplines: the disciplines to
     offer, the commonest among the best ranked first. empty: the
     disciplines none of its projects are filed under. filed: the parts its
     results are in, for two discipline choices or more (see parts), else
@@ -631,6 +657,7 @@ class Index:
         self.shown = [shown_text(p) for p in projects]
         self.acronyms = acronyms.expansions()
         self.people = People(projects)
+        self.scores = functools.lru_cache(maxsize=SCORES_KEPT)(self.scores)
 
     @classmethod
     def load(cls, strict: bool = True) -> "Index":
@@ -658,6 +685,21 @@ class Index:
         idf = np.log(1 + (size - df + 0.5) / (df + 0.5))
         return idf @ held / idf.sum()
 
+    def scores(self, query: str, verbatim: bool = False) -> Scores:
+        """The query's Scores, which no filter changes, so that a search
+        filtered another way (see search), and every eval, read the same.
+        The last SCORES_KEPT queries' are kept; whatever changes how a query
+        scores (search's constants, the dense side) must clear them, with
+        scores.cache_clear()."""
+        tokens = tokenize([query])[0] if verbatim else self.spelling.tokens(query)
+        meant = query if verbatim else self.spelling.corrected(query)
+        bm25 = self.bm25.get_scores(tokens) if tokens else np.zeros(len(self.corpus.projects))
+        dense = self.dense.scores(self.expand(meant))
+        coverage = self.coverage(tokenize([meant])[0])
+        for a in (bm25, dense, coverage):
+            a.flags.writeable = False
+        return Scores(tuple(tokens), meant, bm25, dense, coverage)
+
     def relevance(self, dense: np.ndarray, words: np.ndarray) -> np.ndarray:
         """Per project, the chance it is relevant to a query, from its dense
         scores over every project (not only those the filters keep, so that a
@@ -676,7 +718,7 @@ class Index:
         i = self.corpus.position[p["id"]]
         if not self.has_vectors[i]:
             query = p["title"] or next((e["abstract"] for e in p["entries"] if e["abstract"]), None)
-            return [x for x in self.search(query, n=n + 1, mode="ranking").results if x is not p][:n] if query else []
+            return [x for x in self.search(query, n=n + 1, mode=Mode.RANKING).results if x is not p][:n] if query else []
         best = self.dense.nearest(i)
         best[i] = -np.inf
         return [projects[j] for j in np.argsort(-best, kind="stable")[:n]]
@@ -705,7 +747,7 @@ class Index:
         n: int = 20,
         offset: int = 0,
         chosen: tuple[tuple[str, ...], ...] = (),
-        mode: Mode = "relevant",
+        mode: Mode = Mode.RELEVANT,
         newest_first: bool = False,
         verbatim: bool = False,
     ) -> SearchPage:
@@ -713,7 +755,7 @@ class Index:
         (see SearchPage, and Mode for which it returns): those matching the
         filters, ranked for the query, or in browse order when it is empty.
         A query with a phrase in quotes returns its whole ranking, as in
-        mode "ranking", then every other project holding the phrase. With
+        Mode.RANKING, then every other project holding the phrase. With
         newest_first a query's results, and its weaker matches after them,
         are each put newest first, by the latest year of a record the
         filters keep, and in ranked order within a year; the disciplines
@@ -727,6 +769,7 @@ class Index:
         the choices of discipline, each the ids of the disciplines that meet
         it, to keep the projects that meet any; empty keeps every project."""
         projects = self.corpus.projects
+        mode = Mode(mode)  # a mode it does not know is an error, not RELEVANT
         choices = tuple(tuple(disciplines.IDS.index(d) for d in choice) for choice in chosen)
 
         def page(ranked: list[int], offered: list[str], browsing: bool = False, weaker: list[int] = ()) -> SearchPage:
@@ -735,7 +778,7 @@ class Index:
                 ranked, weaker = newest(ranked), newest(list(weaker))
             ranked, filed = parts(self.corpus.filed, choices, ranked, browsing)
             weaker = parts(self.corpus.filed, choices, list(weaker), browsing)[0]
-            shown = ranked + weaker if mode == "with_weaker" else ranked
+            shown = ranked + weaker if mode == Mode.WITH_WEAKER else ranked
             return SearchPage([projects[i] for i in shown[offset : offset + n]], len(shown), len(weaker), offered, empty, filed)
 
         kept = {s for f in sources for s in FILTERS[f]}
@@ -756,11 +799,9 @@ class Index:
             return page(order, self.offered(order, main=True), browsing=True)
         # The tokenizer drops stopwords and one-character words, which can
         # leave nothing to score ("a", "the"); the dense side still ranks.
-        tokens = tokenize([query])[0] if verbatim else self.spelling.tokens(query)
-        bm25 = np.where(keep, self.bm25.get_scores(tokens), 0.0) if tokens else np.zeros(len(projects))
-        meant = query if verbatim else self.spelling.corrected(query)
-        scores = self.dense.scores(self.expand(meant))
-        dense = np.where(keep, scores, -np.inf)
+        scores = self.scores(query, verbatim)
+        bm25 = np.where(keep, scores.bm25, 0.0)
+        dense = np.where(keep, scores.dense, -np.inf)
         fused = fuse(bm25, dense, self.has_vectors, self.people.may_name(query))
         # A query that names someone puts their projects first (see
         # people.People.pins): by how well the name matched, then by the
@@ -775,15 +816,15 @@ class Index:
         if quoted:
             taken |= set(ranked)
             ranked += [i for i in self.browse_orders[frozenset()] if keep[i] and i not in taken]
-        if quoted or mode == "ranking":
+        if quoted or mode == Mode.RANKING:
             return page(ranked, self.offered(ranked[:FACET_N]))
         # Only the projects likely to be relevant are results, the pinned
         # always among them; the rest are weaker matches.
-        relevant = self.relevance(scores, self.coverage(tokenize([meant])[0])) >= CUTOFF
+        relevant = self.relevance(scores.dense, scores.coverage) >= CUTOFF
         relevant[pinned] = True
         weaker = [i for i in ranked if not relevant[i]]
         ranked = [i for i in ranked if relevant[i]]
-        return page(ranked, self.offered((ranked or (weaker if mode == "with_weaker" else []))[:FACET_N]), weaker=weaker)
+        return page(ranked, self.offered((ranked or (weaker if mode == Mode.WITH_WEAKER else []))[:FACET_N]), weaker=weaker)
 
     def named(self, query: str, verbatim: bool = False) -> dict[str, list[str]]:
         """For each project search puts first because the query names someone
@@ -825,7 +866,7 @@ def main() -> None:
     parser.add_argument("--ranking", action="store_true", help="give the query's whole ranking, the weaker matches among the rest")
     args = parser.parse_args()
 
-    found = Index.load().search(args.query, tuple(args.source), tuple(args.years) if args.years else None, args.n, chosen=tuple((d,) for d in args.discipline), mode="ranking" if args.ranking else "relevant", newest_first=args.newest)
+    found = Index.load().search(args.query, tuple(args.source), tuple(args.years) if args.years else None, args.n, chosen=tuple((d,) for d in args.discipline), mode=Mode.RANKING if args.ranking else Mode.RELEVANT, newest_first=args.newest)
     for rank, p in enumerate(found.results, 1):
         tags = [f"{TAGS[r['source']]} {r['year']}" for r in p["records"]]
         print(f"{rank:2}. {p['title'] or '(untitled)'}  [{', '.join(tags)}]")

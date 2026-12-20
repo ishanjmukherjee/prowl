@@ -140,7 +140,7 @@ def sample(out: Path) -> None:
     """DIR/candidates.jsonl, each sampled project with its query, and
     DIR/batches.jsonl, the prompts to judge them in, for the queries not yet
     judged."""
-    from search import Index
+    from search import Index, Mode
 
     index = Index.load()
     rng = random.Random(0)
@@ -150,7 +150,7 @@ def sample(out: Path) -> None:
     for q in queries():
         if q["query"] in judged:
             continue
-        ranked = index.search(q["query"], n=len(index.corpus.projects), mode="ranking").results
+        ranked = index.search(q["query"], n=len(index.corpus.projects), mode=Mode.RANKING).results
         for lo, hi, step in STRATA:
             for rank in range(lo + rng.randrange(step), min(hi or len(ranked), len(ranked)), step):
                 p = ranked[rank]
@@ -236,7 +236,7 @@ def logistic(X: np.ndarray, y: np.ndarray, w: np.ndarray, ridge: float = 1e-3) -
 
 def fit(per_query: bool, hold: str | None, grade: int) -> None:
     import search
-    from search import Index, tokenize
+    from search import Index, Mode
 
     index = Index.load()
     rows = [json.loads(line) for line in JUDGED.open()]
@@ -261,13 +261,14 @@ def fit(per_query: bool, hold: str | None, grade: int) -> None:
 
     features, pinned, rank = {}, {}, {}
     for query in by_query:
-        scores = index.dense.scores(index.expand(query))
-        words = index.coverage(tokenize([query])[0])
+        # As search reads the query (see Index.scores).
+        found = index.scores(query)
+        scores, words = found.dense, found.coverage
         top = scores[np.isfinite(scores)].max()
         features[query] = (np.column_stack([np.where(np.isfinite(scores), scores, top), top - np.where(np.isfinite(scores), scores, top), words]), np.isfinite(scores), words)
         pinned[query] = np.zeros(len(index.corpus.projects), dtype=bool)
         pinned[query][[index.corpus.position[pid] for pid in index.people.pins(query)[0]]] = True
-        ranked = index.search(query, n=len(index.corpus.projects), mode="ranking").results
+        ranked = index.search(query, n=len(index.corpus.projects), mode=Mode.RANKING).results
         rank[query] = np.full(len(index.corpus.projects), len(index.corpus.projects) + 1)
         rank[query][[index.corpus.position[p["id"]] for p in ranked]] = np.arange(1, len(ranked) + 1)
 
@@ -347,11 +348,10 @@ def fit(per_query: bool, hold: str | None, grade: int) -> None:
 def topics() -> None:
     import eval_judge
     import search
-    from search import Index, tokenize
+    from search import Index
 
     index = Index.load()
     judged = eval_judge.grades()
-    current = np.array([search.RELEVANCE[k] for k in ("dense", "gap", "words")])
     queries = []
     for topic in eval_judge.topics():
         relevant = np.zeros(len(index.corpus.projects), dtype=bool)
@@ -363,14 +363,8 @@ def topics() -> None:
         for form, query in topic["queries"].items():
             if form == "typo":  # scored apart in eval_rank, against its keywords
                 continue
-            scores = index.dense.scores(index.expand(query))
-            tokens = tokenize([query])[0]
-            words = index.coverage(tokens) if tokens else np.zeros(len(index.corpus.projects))
-            scored = np.isfinite(scores)
-            top = scores[scored].max()
-            dense = np.where(scored, scores, top)
-            x = np.column_stack([dense, dense - top, words]) @ current + search.RELEVANCE["bias"]
-            chance = np.where(scored, 1 / (1 + np.exp(-x)), (words >= 1 - 1e-9).astype(float))
+            found = index.scores(query)
+            chance = index.relevance(found.dense, found.coverage)
             pinned = np.zeros(len(index.corpus.projects), dtype=bool)
             pinned[[index.corpus.position[p] for p in index.people.pins(query)[0] if p in index.corpus.position]] = True
             queries.append((chance, pinned, relevant, fair))

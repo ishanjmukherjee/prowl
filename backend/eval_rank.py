@@ -168,7 +168,7 @@ def score(ranker: str, index=None) -> dict:
         }
         for form, query in t["queries"].items():
             ranked = eval_judge.rankings(index, query, DEPTH)[ranker]
-            m = {"best_dense": float(index.dense.scores(index.expand(query)).max()), "ungraded@10": sum(id not in g for id in ranked[:10])}
+            m = {"best_dense": float(index.scores(query).dense.max()), "ungraded@10": sum(id not in g for id in ranked[:10])}
             if relevant:
                 m |= {"P@10": len(relevant & set(ranked[:10])) / 10, "nDCG@10": ndcg(ranked, gain, 10), "R@20": recall(ranked, relevant, 20), "R@50": recall(ranked, relevant, 50)}
                 for name, part in (("with abstract", {id for id in relevant if texts[id]["abstract"]}), ("title only", {id for id in relevant if not texts[id]["abstract"]})):
