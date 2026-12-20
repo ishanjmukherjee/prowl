@@ -11,8 +11,8 @@ Results update as a visitor types, so whatever is on screen must stay put: the d
 When the search matches a word other than the one typed (`docs/search.md`), the page says so as Google does, which visitors already know: "62 results for sleep and *memory*", the whole query with the word matched slanted and heavier, and under it "Search instead for sleep and memroy". After that link is taken it is "62 results. Did you mean sleep and *memory*?".
 
 - Two shorter forms were tried and dropped. One explained itself ("No project uses “memroy”, so “memory” was matched instead") and was too long to take in at a glance. One named only the words that changed ("62 results for memory"), which read as a search for that word alone and gave the eye nothing to compare.
-- The query as matched is a link that searches for it in the visitor's place. That searches better than leaving the misspelling, since only the word side of the search reads the guess and both sides read the corrected query.
-- "Search instead for" searches again with `verbatim=1` in the address, as Google's link adds `nfpr=1`, and lasts until the query is edited. No project uses the word, so it cannot find the word itself: it gives the search without the guess, the same results in another order for a topic, and for a name the results without the person it was taken for.
+- The results are those of the query it names, so the count beside it is true of it. The query is a link that puts it in the box in the visitor's place, as Google's does.
+- "Search instead for" searches again with `verbatim=1` in the address, as Google's link adds `nfpr=1`, and lasts until the query is edited. No project uses the word, so it cannot find the word itself: it gives the search of the query as typed, and for a name the results without the person it was taken for.
 - A word the search only finished ("evanst" as "evanston") is not named. Results come as a visitor types, so nearly every search passes through unfinished words, and finishing one is what they expect.
 - The page loads no italic of its face, so the slant is the browser's own, as an untitled project's title is.
 

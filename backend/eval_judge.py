@@ -225,7 +225,7 @@ def rankings(index, query: str, n: int) -> dict[str, list[str]]:
     ids = [p["id"] for p in index.projects]
     tokens = index.tokens(query)
     bm25 = index.bm25.get_scores(tokens) if tokens else np.zeros(len(ids))
-    dense = index.dense_scores(index.expand(query))
+    dense = index.dense_scores(index.expand(index.corrected(query)))
     return {
         "hybrid": [p["id"] for p in index.search(query, n=n, everything=True)[0]],
         "bm25": [ids[i] for i in np.argsort(-bm25, kind="stable")[:n] if bm25[i] > 0],

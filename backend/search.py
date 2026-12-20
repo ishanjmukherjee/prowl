@@ -11,11 +11,13 @@
 
 A query word that no project uses gives BM25 nothing to match, so it ranks
 on the query's other words alone, and the fused first page fills with
-projects on half the query ("sleep and memroy" with projects on sleep). BM25
-therefore reads such a word as one the projects do use: the word it begins,
-or one a typo away (see Index.meant). The dense side reads the query as
-typed, since the model makes sense of most misspellings, and appending the
-guess to what it embeds did no better (docs/eval.md).
+projects on half the query ("sleep and memroy" with projects on sleep). Such
+a word is therefore read as one the projects do use (see Index.meant). A
+word a typo away from one is corrected, and the query is searched as if
+that word had been typed ("sleep and memory"), which is what the site then
+says it searched. A word that only begins one is finished for BM25 alone:
+it is likely still being typed, the site does not say it was finished, and
+the dense side makes sense of the start of a word.
 
 The two are fused by score (see fuse): a project's fused score is W_DENSE
 of its dense score and the rest of its BM25 score, each as a share of the
@@ -547,10 +549,7 @@ class Index:
         word a typo away, the commonest of those as near ("memroy"); one
         edit for words under 8 letters and two from 8, as people.typos has
         it. A word that is English as it stands is left, though no project
-        uses it: "deadline" is not "headline" misspelled. A wrong guess
-        adds another word's matches to the BM25 side, where the word as
-        typed would have added none, and the dense side still reads the
-        query as typed."""
+        uses it: "deadline" is not "headline" misspelled."""
         if not word.isalpha() or word in self.real:
             return None
         if len(word) >= MIN_BEGUN:
@@ -577,6 +576,18 @@ class Index:
         """A query's BM25 tokens, with each word that no project uses read
         as the word it is taken for (see meant)."""
         return tokenize([WORD.sub(lambda m: self.reading(m[0]), fold(query).lower())])[0]
+
+    def corrected(self, query: str) -> str:
+        """The query search answers in a query's place: each word that is
+        read as another has that word put for it, unless the reading only
+        finishes the word typed."""
+
+        def read(m: re.Match) -> str:
+            typed = fold(m[0]).lower()
+            taken = self.reading(typed)
+            return m[0] if taken.startswith(typed) else taken
+
+        return WORD.sub(read, query)
 
     def readings(self, query: str) -> list[tuple[str, str]]:
         """The words of a query that BM25 reads as another, each with the
@@ -715,7 +726,8 @@ class Index:
         # leave nothing to score ("a", "the"); the dense side still ranks.
         tokens = tokenize([query])[0] if verbatim else self.tokens(query)
         bm25 = np.where(keep, self.bm25.get_scores(tokens), 0.0) if tokens else np.zeros(len(self.projects))
-        scores = self.dense_scores(self.expand(query))
+        meant = query if verbatim else self.corrected(query)
+        scores = self.dense_scores(self.expand(meant))
         dense = np.where(keep, scores, -np.inf)
         fused = fuse(bm25, dense, self.has_vectors, self.people.may_name(query))
         # A query that names someone puts their projects first (see
@@ -735,9 +747,7 @@ class Index:
             return page(ranked, self.offered(ranked[:FACET_N]))
         # Only the projects likely to be relevant are results, the pinned
         # always among them; the rest are weaker matches.
-        # The words are counted as typed: a word read as another (see meant)
-        # reorders the results and adds none.
-        relevant = self.relevance(scores, self.coverage(tokenize([query])[0])) >= CUTOFF
+        relevant = self.relevance(scores, self.coverage(tokenize([meant])[0])) >= CUTOFF
         relevant[pinned] = True
         weaker = [i for i in ranked if not relevant[i]]
         ranked = [i for i in ranked if relevant[i]]
