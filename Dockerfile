@@ -14,7 +14,7 @@ COPY --from=ghcr.io/astral-sh/uv:0.12.21 /uv /bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy HF_HOME=/app/hf PATH=/app/backend/.venv/bin:$PATH
 WORKDIR /app/backend
 COPY backend/pyproject.toml backend/uv.lock ./
-RUN uv sync --frozen
+RUN uv sync --frozen --no-group pipeline
 COPY backend/ ./
 COPY data/ /app/data/
 # Railway checks out LFS files as pointers; fetch them for the commit being built.
