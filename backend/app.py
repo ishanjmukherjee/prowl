@@ -396,7 +396,9 @@ def card() -> Response:
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"ok": True}
+    # The commit Railway built this container from, to tell when a deploy is
+    # serving (bench_live.py compares one deploy with the one before).
+    return {"ok": True, "commit": os.environ.get("RAILWAY_GIT_COMMIT_SHA")}
 
 
 if FRONTEND_DIR.exists():
