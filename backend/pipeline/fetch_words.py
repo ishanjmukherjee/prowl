@@ -1,7 +1,7 @@
 """Download two lists of English words into data/raw/scowl/ and data/raw/wordfreq/, and write the words they vouch for to data/words.txt.gz.
 
 Search reads a query word that no project uses as a word that some do
-(search.Index.meant), which mends "memroy" and, left to itself, also reads
+(search.Spelling.meant), which mends "memroy" and, left to itself, also reads
 "deadline" as "headline" and "fortnite" as "fortnight": the projects' own
 words cannot say which of the two a word is. These lists can, so a word in
 either is left as typed.
@@ -53,7 +53,7 @@ SCOWL_SIZE = 70
 MIN_ZIPF = 3.1
 MIN_LETTERS = 4  # search.MIN_BEGUN: a shorter word is never read as another
 CREDIT = """\
-# English words, for search.Index.meant; written by pipeline.fetch_words from:
+# English words, for search.Spelling.meant; written by pipeline.fetch_words from:
 # SCOWL 2020.12.07 (http://wordlist.aspell.net), Copyright 2000-2018 by Kevin Atkinson,
 #   whose permission notice is the Copyright file of data/raw/scowl/scowl-2020.12.07.tar.gz
 # wordfreq (https://github.com/rspeer/wordfreq) by Robyn Speer, its data of 2021, under CC BY-SA 4.0

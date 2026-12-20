@@ -81,10 +81,10 @@ def found(index, rows: list[dict]) -> list[tuple[int | None, list[dict]]]:
     """For each query, the rank of its target in the top DEPTH, if it is
     there, and those results."""
     # A target is a record or one of a poster's listings; a result is the target's when it holds it.
-    project_of = {id: p["id"] for p in index.projects for id in [r["id"] for r in p["records"]] + [e["id"] for e in p["entries"]]}
+    project_of = {id: p["id"] for p in index.corpus.projects for id in [r["id"] for r in p["records"]] + [e["id"] for e in p["entries"]]}
     out = []
     for row in rows:
-        ranked = index.search(row["query"], n=DEPTH, everything=True)[0]
+        ranked = index.search(row["query"], n=DEPTH, mode="ranking").results
         targets = {project_of[x] for x in row["relevant"]}
         out.append((next((i for i, p in enumerate(ranked, 1) if p["id"] in targets), None), ranked))
     return out
@@ -93,9 +93,9 @@ def found(index, rows: list[dict]) -> list[tuple[int | None, list[dict]]]:
 def items(without: str | None) -> None:
     from search import FILTERS, TAGS, Index
 
-    index = Index()
+    index = Index.load()
     rows = known()
-    source_of = {r["id"]: r["source"] for p in index.projects for r in p["records"]} | {e["id"]: e["source"] for p in index.projects for e in p["entries"]}
+    source_of = {r["id"]: r["source"] for p in index.corpus.projects for r in p["records"]} | {e["id"]: e["source"] for p in index.corpus.projects for e in p["entries"]}
     held = FILTERS.get(without, (without,)) if without else ()
 
     def of(p: dict) -> bool:
@@ -127,24 +127,24 @@ def items(without: str | None) -> None:
 def broad() -> None:
     from search import FILTERS, Index
 
-    index = Index()
+    index = Index.load()
     rows = [json.loads(line) for line in BROAD.open()]
 
     def sources(p: dict) -> set[str]:
         return {f for f, held in FILTERS.items() if any(r["source"] in held for r in p["records"])}
 
-    share = Counter(f for p in index.projects for f in sources(p))
+    share = Counter(f for p in index.corpus.projects for f in sources(p))
     taken: dict[str, Counter] = defaultdict(Counter)
     print(f"{'query':24} {'group':8} " + " ".join(f"{f:>8}" for f in FILTERS))
     for row in rows:
-        counts = Counter(f for p in index.search(row["query"], n=TOP, everything=True)[0] for f in sources(p))
+        counts = Counter(f for p in index.search(row["query"], n=TOP, mode="ranking").results for f in sources(p))
         taken[row["group"]] += counts
         taken[row["group"]]["queries"] += 1
         print(f"{row['query']:24} {row['group']:8} " + " ".join(f"{counts[f]:8}" for f in FILTERS))
-    print(f"\nshare of the top {TOP}, by group, beside each source's share of all {len(index.projects)} projects")
+    print(f"\nshare of the top {TOP}, by group, beside each source's share of all {len(index.corpus.projects)} projects")
     for group, counts in sorted(taken.items()):
         print(f"{group:33} " + " ".join(f"{counts[f] / (TOP * counts['queries']):8.1%}" for f in FILTERS))
-    print(f"{'all projects':33} " + " ".join(f"{share[f] / len(index.projects):8.1%}" for f in FILTERS))
+    print(f"{'all projects':33} " + " ".join(f"{share[f] / len(index.corpus.projects):8.1%}" for f in FILTERS))
 
 
 def main() -> None:

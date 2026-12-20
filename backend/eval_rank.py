@@ -127,16 +127,16 @@ def score(ranker: str, index=None) -> dict:
     """Every topic's queries searched and scored: {topics: {id: {intent, relevant, forms: {form: {measure: value}}}}, ...}."""
     from search import Index
 
-    index = index or Index()
-    texts = eval_judge.shown(index)
+    index = index or Index.load()
+    texts = eval_judge.shown(index.corpus.projects)
     corpus = eval_judge.load(eval_judge.CORPUS)
     stale = sum(1 for r in corpus if texts.get(r["id"], {}).get("key") != r["key"]) + len(set(texts) - {r["id"] for r in corpus})
     if stale:
         print(f"warning: {stale} projects are new or changed since they were judged; run eval_judge screen and grade", file=sys.stderr)
     grades, lines = eval_judge.grades(corpus), eval_judge.grades(corpus, declined=True)
     screened = {r["topic"]: r for r in eval_judge.load(eval_judge.SCREEN)}
-    by_id = {p["id"]: p for p in index.projects}
-    year = {p["id"]: max(r["year"] for r in p["records"]) for p in index.projects}
+    by_id = {p["id"]: p for p in index.corpus.projects}
+    year = {p["id"]: max(r["year"] for r in p["records"]) for p in index.corpus.projects}
     recent_from = max(year.values()) - RECENT + 1
     out = {"ranker": ranker, "judges": sorted({j for g in grades.values() for x in g.values() for j in x}), "topics": {}, "skipped": []}
 
@@ -168,7 +168,7 @@ def score(ranker: str, index=None) -> dict:
         }
         for form, query in t["queries"].items():
             ranked = eval_judge.rankings(index, query, DEPTH)[ranker]
-            m = {"best_dense": float(index.dense_scores(index.expand(query)).max()), "ungraded@10": sum(id not in g for id in ranked[:10])}
+            m = {"best_dense": float(index.dense.scores(index.expand(query)).max()), "ungraded@10": sum(id not in g for id in ranked[:10])}
             if relevant:
                 m |= {"P@10": len(relevant & set(ranked[:10])) / 10, "nDCG@10": ndcg(ranked, gain, 10), "R@20": recall(ranked, relevant, 20), "R@50": recall(ranked, relevant, 50)}
                 for name, part in (("with abstract", {id for id in relevant if texts[id]["abstract"]}), ("title only", {id for id in relevant if not texts[id]["abstract"]})):

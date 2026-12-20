@@ -138,21 +138,22 @@ EDGE_KEY = os.environ.get("EDGE_KEY")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.index = index = search.Index()
-    app.state.known = {r["id"] for p in index.projects for r in p["records"]} | {e["id"] for p in index.projects for e in p["entries"]}
+    app.state.index = index = search.Index.load()
+    projects = index.corpus.projects
+    app.state.known = {r["id"] for p in projects for r in p["records"]} | {e["id"] for p in projects for e in p["entries"]}
     # A project by the id of any of its records and listings, as events name it.
-    app.state.owner = {id: p for p in index.projects for id in [r["id"] for r in p["records"]] + [e["id"] for e in p["entries"]]}
+    app.state.owner = {id: p for p in projects for id in [r["id"] for r in p["records"]] + [e["id"] for e in p["entries"]]}
     # The names the search box completes, the same for every request, so
     # written and compressed once.
     names = json.dumps({"names": index.people.completions}, separators=(",", ":")).encode()
     app.state.names = (names, gzip.compress(names))
-    app.state.browse = prerender.browse([search.public(p) for p in index.projects])
-    app.state.sitemap = prerender.sitemap([p["share"] for p in index.projects], list(app.state.browse))
-    app.state.home = prerender.home(index.projects)
-    app.state.preview_tags = prerender.preview_tags(len(index.projects))
+    app.state.browse = prerender.browse([search.public(p) for p in projects])
+    app.state.sitemap = prerender.sitemap([p["share"] for p in projects], list(app.state.browse))
+    app.state.home = prerender.home(projects)
+    app.state.preview_tags = prerender.preview_tags(len(projects))
     # The site's font comes with the frontend's install, which a checkout
     # that runs only the API may not have.
-    app.state.card = preview.draw(len(index.projects)) if preview.FONT.exists() else None
+    app.state.card = preview.draw(len(projects)) if preview.FONT.exists() else None
     app.state.log = querylog.QueryLog()
     app.state.feedback = feedback.Feedback()
     yield
@@ -207,7 +208,7 @@ def search_projects(
     area: Annotated[list[Literal[tuple(AREAS)]] | None, Query()] = None,
     n: int = Query(20, ge=1, le=50),
     offset: int = Query(0, ge=0),
-    everything: bool = Query(False, alias="all"),
+    with_weaker: bool = Query(False, alias="all"),
     sort: Literal["relevance", "recent"] = "relevance",
     verbatim: bool = False,
 ) -> dict:
@@ -218,7 +219,7 @@ def search_projects(
     choices = (*((d,) for d in dict.fromkeys(discipline or ()) if d not in covered), *(tuple(AREAS[a]) for a in areas))
     chosen = tuple(d for choice in choices for d in choice)
     sources = tuple(dict.fromkeys(source or ()))
-    results, total, offered, empty, filed, weaker = app.state.index.search(q, sources, years, n, offset, choices, with_weaker=everything, newest_first=sort == "recent", verbatim=verbatim)
+    found = app.state.index.search(q, sources, years, n, offset, choices, mode="with_weaker" if with_weaker else "relevant", newest_first=sort == "recent", verbatim=verbatim)
     cause = request.headers.get("x-cause")
     log(request, "search", {
         "q": q.replace("\x00", ""),  # Postgres refuses JSON holding a NUL
@@ -228,19 +229,27 @@ def search_projects(
         "discipline": list(chosen),
         "n": n,
         "offset": offset,
-        "total": total,
-        "weaker": weaker,
-        "all": everything,
+        "total": found.total,
+        "weaker": found.weaker,
+        "all": with_weaker,
         "sort": sort,
         "verbatim": verbatim,
-        "results": [p["id"] for p in results],
+        "results": [p["id"] for p in found.results],
         "ms": round((time.perf_counter() - start) * 1000),
         "seq": querylog.number(request.headers.get("x-seq")),
         "shown": querylog.number(request.headers.get("x-shown")),
         "cause": cause if cause in CAUSES else None,
     })
     named = app.state.index.named(q, verbatim) if q.strip() else {}
-    return {"results": [search.public(p) | {"named": named.get(p["id"], [])} for p in results], "total": total, "weaker": weaker, "disciplines": offered, "empty": empty, "filed": filed, "read": [{"typed": w, "as": r} for w, r in app.state.index.readings(q)]}
+    return {
+        "results": [search.public(p) | {"named": named.get(p["id"], [])} for p in found.results],
+        "total": found.total,
+        "weaker": found.weaker,
+        "disciplines": found.disciplines,
+        "empty": found.empty,
+        "filed": found.filed,
+        "read": [{"typed": w, "as": r} for w, r in app.state.index.readings(q)],
+    }
 
 
 @app.get("/api/names")
@@ -254,7 +263,7 @@ def names(request: Request) -> Response:
 
 @app.get("/api/project/{number}")
 def project(request: Request, number: int) -> dict:
-    p = app.state.index.project(number)
+    p = app.state.index.corpus.project(number)
     similar = app.state.index.similar(p) if p else []
     log(request, "project", {"number": number, "project": p and p["id"], "similar": [x["id"] for x in similar]})
     if p is None:
@@ -431,7 +440,7 @@ if FRONTEND_DIR.exists():
 
     @app.get("/p/{number}", response_class=HTMLResponse)
     def project_page(number: str, request: Request) -> Response:
-        p = app.state.index.project(int(number)) if number.isdigit() else None
+        p = app.state.index.corpus.project(int(number)) if number.isdigit() else None
         if p is None:
             if wants_markdown(request):
                 return markdown(f"# No such project\n\nNo project goes by {number}. To search Prowl, read {prerender.ORIGIN}/llms.txt.\n", 404)
@@ -463,7 +472,7 @@ if FRONTEND_DIR.exists():
     def search_page(request: Request) -> Response:
         if wants_markdown(request):
             return markdown(llms)
-        held = f'<meta name="projects" content="{len(app.state.index.projects)}" /><link rel="canonical" href="{prerender.ORIGIN}/" />{app.state.home}'
+        held = f'<meta name="projects" content="{len(app.state.index.corpus.projects)}" /><link rel="canonical" href="{prerender.ORIGIN}/" />{app.state.home}'
         return HTMLResponse(page.replace("<title>", f"{held}<title>", 1), headers=VARY)
 
     # A browse page is the page's shell without the app, which would draw

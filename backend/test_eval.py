@@ -4,7 +4,6 @@ Usage: uv run --with pytest pytest test_eval.py
 """
 
 import json
-from types import SimpleNamespace
 
 import eval_judge
 import eval_rank
@@ -67,7 +66,7 @@ def test_a_project_keeps_its_key_whichever_title_leads(monkeypatch):
 
     def shown(title, records):
         monkeypatch.setattr(search, "public", lambda p: {"title": title, "made_title": None, "records": records})
-        return eval_judge.shown(SimpleNamespace(projects=[{"id": "a", "cards": []}]))["a"]
+        return eval_judge.shown([{"id": "a", "cards": []}])["a"]
 
     first, last = shown("A proposal", [grant, poster]), shown("What was found", [poster, grant])
     assert first["judge"] != last["judge"]

@@ -12,7 +12,7 @@
 A query word that no project uses gives BM25 nothing to match, so it ranks
 on the query's other words alone, and the fused first page fills with
 projects on half the query ("sleep and memroy" with projects on sleep). Such
-a word is therefore read as one the projects do use (see Index.meant), the
+a word is therefore read as one the projects do use (see Spelling.meant), the
 word it begins or else one a typo away, and the query is searched as if
 that word had been typed ("sleep and memory"): by both sides, and in
 deciding where the results end.
@@ -119,7 +119,7 @@ a result carries that no source prints is the disciplines the project is
 filed under, which the frontend sets apart from the source tags. Index rows are
 keyed by the record whose card they come from (see pipeline.projects.rows).
 
-Usage: uv run python -m search QUERY [--source surg|expo|theses|nurj|leopold ...] [--years FROM TO] [--discipline ID ...] [-n 10] [--everything] [--newest]
+Usage: uv run python -m search QUERY [--source surg|expo|theses|nurj|leopold ...] [--years FROM TO] [--discipline ID ...] [-n 10] [--ranking] [--newest]
 """
 
 import argparse
@@ -131,6 +131,8 @@ import itertools
 import json
 import re
 from collections import Counter
+from dataclasses import dataclass
+from typing import Literal
 
 import bm25s
 import jellyfish
@@ -139,15 +141,16 @@ import Stemmer
 import torch
 from sentence_transformers import SentenceTransformer
 
+import corpus
+from corpus import Corpus
 from people import People
-from pipeline import acronyms, disciplines, share_ids
+from pipeline import acronyms, disciplines
 from pipeline.common import DATA_DIR, fold
 from pipeline.projects import (
     DIM,
     INDEX_DIR,
     QUERY_MODEL,
     QUERY_MODEL_REVISION,
-    load_projects,
     rows,
     stage,
 )
@@ -171,7 +174,7 @@ CUTOFF = 0.8  # a query's results are the projects at least this likely relevant
 # repeating it, which the cards' generated queries and concepts do a lot.
 BM25_K1 = 0.5
 # A query word that no project uses is read by BM25 as a word that some do
-# (see Index.meant): one it begins, if it has MIN_BEGUN letters, or else one
+# (see Spelling.meant): one it begins, if it has MIN_BEGUN letters, or else one
 # a typo away, if it has MIN_TYPO. Only words that MIN_USES projects use
 # stand in for it, so that a typo in one project's text is not what another
 # typo is corrected to. A word in WORDS, English words whatever the projects
@@ -309,7 +312,9 @@ def browse_orders(projects: list[dict]) -> dict[frozenset[str], list[int]]:
 def public(p: dict) -> dict:
     """What a result shows: real data and source links, nothing from the card
     but made_title, a title written for a project whose sources print none,
-    which is always shown as such ("Untitled Project: <made_title>").
+    which is always shown as such ("Untitled Project: <made_title>"). p is
+    one of a Corpus's projects, which carry the share, disciplines and pdf
+    fields this reads (see corpus).
 
     {id, share, title, made_title, disciplines, records}: disciplines is
     the ids of those the project is filed under, the main one first (see
@@ -412,7 +417,7 @@ def shown_text(p: dict) -> list[str]:
     return [t for t in texts if t]
 
 
-def product(matrix: torch.Tensor, x: np.ndarray) -> np.ndarray:
+def product(matrix: torch.Tensor, x: np.ndarray | torch.Tensor) -> np.ndarray:
     """matrix @ x, multiplied by torch rather than numpy, so that the product
     and the query embedding share torch's threads. On a 4-core development
     container (Python 3.13), numpy's OpenBLAS threads kept spinning after a
@@ -420,7 +425,7 @@ def product(matrix: torch.Tensor, x: np.ndarray) -> np.ndarray:
     next took three times as long. Railway's container (Python 3.12, also 4
     cores) showed no such slowdown, so there it changes nothing."""
     with torch.inference_mode():
-        return (matrix @ torch.from_numpy(x)).numpy()
+        return (matrix @ (torch.from_numpy(x) if isinstance(x, np.ndarray) else x)).numpy()
 
 
 def rrf(scores: np.ndarray, floor: float) -> np.ndarray:
@@ -453,111 +458,57 @@ def fuse(bm25: np.ndarray, dense: np.ndarray, has_vectors: np.ndarray, named: bo
     return np.where(has_vectors, W_DENSE * meaning + (1 - W_DENSE) * words, words)
 
 
-class Index:
-    def __init__(self, strict: bool = True) -> None:
-        """strict: refuse to start when the index's rows are not exactly the
-        projects' (see pipeline.projects.rows); otherwise use its rows as
-        they are, matched to projects by owner."""
-        self.projects = load_projects()
-        # A NURJ paper's PDF, and an MMSS thesis's paper, as files.prowl.nu
-        # serves them (see pipeline.nurj_pdfs and pipeline.mmss_pdfs). An MMSS
-        # thesis without one links the library, labelled as having no paper,
-        # so every paper the library has must be hosted.
-        pdfs = {r["work"]: r["url"] for r in map(json.loads, (DATA_DIR / "nurj_pdfs.jsonl").open()) if r.get("lead")}
-        papers = {r["source"]: r["url"] for r in map(json.loads, (DATA_DIR / "mmss_pdfs.jsonl").open())}
-        posters = {r["forager_id"]: r for r in map(json.loads, (DATA_DIR / "expo_pdfs.jsonl").open())}
-        hosted = {r["year"] for r in posters.values()}
-        for p in self.projects:
-            for r in p["records"]:
-                if r["source"] == "nurj":
-                    r["pdf"] = pdfs.get(r["id"])
-                elif r["kind"] == "thesis" and (r["extra"] or {}).get("paper"):
-                    r["pdf"] = papers.get(r["url"])
-                    if strict and not r["pdf"]:
-                        raise SystemExit(f"{r['id']}'s paper is not in data/mmss_pdfs.jsonl; rerun pipeline.mmss_pdfs")
-            # An Expo listing's ForagerOne poster, as files.prowl.nu serves it
-            # (see pipeline.expo_pdfs), for the years it hosts, as a poster,
-            # slides or a document.
-            for e in p["entries"]:
-                poster = posters.get(e["forager_id"]) if e["forager_id"] else None
-                if strict and e["forager_id"] and e["year"] in hosted and not poster:
-                    raise SystemExit(f"{e['id']}'s poster is not in data/expo_pdfs.jsonl; rerun pipeline.expo_pdfs")
-                e["pdf"] = {"url": poster["url"], "kind": poster["kind"]} if poster and poster["url"] else None
-        index_rows = [json.loads(line) for line in (INDEX_DIR / "vectors.jsonl").open()]
-        expected = {row for p in self.projects for row in rows(p)}
-        if strict and {(r["id"], r["kind"], r["text"]) for r in index_rows} != expected:
-            raise SystemExit(f"{INDEX_DIR} does not match the cards; rerun pipeline.embed")
+# Which projects a search returns (see Index.search): "relevant", those it
+# judges likely relevant (see Index.relevance), the rest counted as weaker
+# matches but left out; "with_weaker", those, then the weaker matches, each
+# in its own ranked order; "ranking", the query's whole fused ranking, with
+# no cutoff, as the evals and similar read it.
+Mode = Literal["relevant", "with_weaker", "ranking"]
 
-        vecs = np.load(INDEX_DIR / "vectors.npy").astype(np.float32)
-        self.vecs = vecs / np.linalg.norm(vecs, axis=1, keepdims=True)
-        self.position = {p["id"]: i for i, p in enumerate(self.projects)}
-        owner = {c["owner"]: i for i, p in enumerate(self.projects) for c in p["cards"]}
-        self.row_project = np.array([owner[r["id"]] for r in index_rows])
-        self.row_is_doc = np.array([r["kind"] in ("doc", "summary") for r in index_rows])
-        # The document and summary rows on their own, which every project
-        # page compares its project against (see similar).
-        self.doc_vecs = self.vecs[self.row_is_doc]
-        self.doc_project = self.row_project[self.row_is_doc]
-        # The same arrays as torch tensors, sharing their memory (see product).
-        self.vecs_t = torch.from_numpy(self.vecs)
-        self.doc_vecs_t = torch.from_numpy(self.doc_vecs)
-        self.has_vectors = np.array([bool(p["cards"]) for p in self.projects])
 
-        # Every record and listing of a project leads to it by its number. A
-        # row is live when its id's entry still has its key; others are
-        # numbers whose entry is gone (see pipeline.share_ids).
-        current = sorted(share_ids.entries(), key=lambda e: e["id"])
-        keys = dict(zip((e["id"] for e in current), share_ids.keys(current)))
-        share = {r["id"]: r["number"] for r in share_ids.load_rows() if keys.get(r["id"]) == r["key"]}
-        self.by_number = {}
-        for i, p in enumerate(self.projects):
-            for id in dict.fromkeys([r["id"] for r in p["records"]] + [e["id"] for e in p["entries"]]):
-                if id not in share:
-                    raise SystemExit("data/share_ids.jsonl does not cover every record; rerun pipeline.share_ids")
-                self.by_number[share[id]] = i
-            p["share"] = share[p["id"]]
+@dataclass(frozen=True)
+class SearchPage:
+    """One page of a search, named as the API's response names it (see
+    app.search_projects). results: the projects of the page. total: how many
+    the search returns at every offset. weaker: how many projects the
+    filters keep that it ranks but judges unlikely to be relevant (counted
+    in total only in mode "with_weaker"). disciplines: the disciplines to
+    offer, the commonest among the best ranked first. empty: the
+    disciplines none of its projects are filed under. filed: the parts its
+    results are in, for two discipline choices or more (see parts), else
+    None."""
 
-        texts = [fold(bm25_text(p)) for p in self.projects]
-        self.bm25 = bm25s.BM25(k1=BM25_K1)
-        self.bm25.index(bm25s.tokenize(texts, stopwords="en", stemmer=stemmer, show_progress=False), show_progress=False)
-        # The words that may stand in for a query word no project uses, each
-        # with how many projects use it: in order, to find those a word
-        # begins, and by length, to find those a typo away.
-        uses = Counter(w for text in texts for w in set(WORD.findall(text.lower())))
-        self.uses = {w: n for w, n in uses.items() if n >= MIN_USES and w.isalpha()}
-        self.words = sorted(self.uses)
+    results: list[dict]
+    total: int
+    weaker: int
+    disciplines: list[str]
+    empty: list[str]
+    filed: dict | None
+
+
+class Spelling:
+    """How a query word that no project uses is read as one that some do."""
+
+    def __init__(self, uses: dict[str, int], real: frozenset[str], vocab: set[str]) -> None:
+        """uses: the words that may stand in for a query word, each with how
+        many projects use it. real: English words, left as typed though no
+        project uses them. vocab: BM25's tokens, the words some project uses."""
+        self.uses = uses
+        self.real = real
+        self.vocab = vocab
+        # In order, to find the words a word begins, and by length, to find
+        # those a typo away.
+        self.words = sorted(uses)
         self.sized = {n: [w for w in self.words if len(w) == n] for n in {len(w) for w in self.words}}
-        with gzip.open(WORDS, "rt", encoding="utf-8") as fh:
-            self.real = frozenset(line.strip() for line in fh if not line.startswith("#"))
         self.meant = functools.lru_cache(maxsize=4096)(self.meant)
 
-        # filed[i, j]: project i is filed under discipline j of disciplines.IDS.
-        # main[i]: the j of its main discipline, or -1 when it has none.
-        table = disciplines.load()
-        if strict and (pending := disciplines.pending(self.projects, table)):
-            raise SystemExit(f"{len(pending)} projects are not filed under disciplines; rerun pipeline.disciplines")
-        column = {d: j for j, d in enumerate(disciplines.IDS)}
-        self.filed = np.zeros((len(self.projects), len(column)), dtype=bool)
-        self.main = np.full(len(self.projects), -1)
-        for i, p in enumerate(self.projects):
-            p["disciplines"] = disciplines.of(p, table)
-            if columns := [column[d] for d in p["disciplines"]]:
-                self.filed[i, columns] = True
-                self.main[i] = columns[0]
-
-        self.browse_orders = browse_orders(self.projects)
-        self.shown = [shown_text(p) for p in self.projects]
-        self.acronyms = acronyms.expansions()
-        self.people = People(self.projects)
-
-        self.model = SentenceTransformer(QUERY_MODEL, revision=QUERY_MODEL_REVISION, trust_remote_code=True, truncate_dim=DIM, device="cpu")
-
-    def embed(self, query: str) -> np.ndarray:
-        return self.model.encode_query(query, normalize_embeddings=True)
-
-    def expand(self, query: str) -> str:
-        """The query with the expansions of its acronyms appended, for the dense side."""
-        return acronyms.expand(query, self.acronyms)
+    @classmethod
+    def of(cls, texts: list[str], vocab: set[str]) -> "Spelling":
+        """Spelling for these texts, one a project, as BM25 indexed them."""
+        uses = Counter(w for text in texts for w in set(WORD.findall(text.lower())))
+        with gzip.open(WORDS, "rt", encoding="utf-8") as fh:
+            real = frozenset(line.strip() for line in fh if not line.startswith("#"))
+        return cls({w: n for w, n in uses.items() if n >= MIN_USES and w.isalpha()}, real, vocab)
 
     def meant(self, word: str) -> str | None:
         """The word BM25 reads for a query word that no project uses, or None
@@ -585,7 +536,7 @@ class Index:
         """A query word as BM25 reads it: the word itself, unless no project
         uses it and meant has another for it."""
         token = tokenize([word])[0]
-        if not token or token[0] in self.bm25.vocab_dict:
+        if not token or token[0] in self.vocab:
             return word
         return self.meant(word) or word
 
@@ -612,16 +563,99 @@ class Index:
         words = dict.fromkeys(WORD.findall(fold(query).lower()))
         return [(w, read) for w in words if (read := self.reading(w)) != w]
 
+
+class Dense:
+    """The dense side: the index's vectors, and the query model that embeds
+    a query into their space."""
+
+    def __init__(self, corpus: Corpus, strict: bool = True) -> None:
+        """strict: refuse to start when the index's rows are not exactly the
+        projects' (see pipeline.projects.rows); otherwise use its rows as
+        they are, matched to projects by owner."""
+        self.size = len(corpus.projects)
+        index_rows = [json.loads(line) for line in (INDEX_DIR / "vectors.jsonl").open()]
+        expected = {row for p in corpus.projects for row in rows(p)}
+        if strict and {(r["id"], r["kind"], r["text"]) for r in index_rows} != expected:
+            raise SystemExit(f"{INDEX_DIR} does not match the cards; rerun pipeline.embed")
+        vecs = np.load(INDEX_DIR / "vectors.npy").astype(np.float32)
+        vecs /= np.linalg.norm(vecs, axis=1, keepdims=True)
+        owner = {c["owner"]: i for i, p in enumerate(corpus.projects) for c in p["cards"]}
+        self.row_project = np.array([owner[r["id"]] for r in index_rows])
+        self.row_is_doc = np.array([r["kind"] in ("doc", "summary") for r in index_rows])
+        # As torch tensors, sharing the arrays' memory (see product). The
+        # document and summary rows on their own are what every project page
+        # compares its project against (see nearest).
+        self.vecs = torch.from_numpy(vecs)
+        self.doc_vecs = torch.from_numpy(vecs[self.row_is_doc])
+        self.doc_project = self.row_project[self.row_is_doc]
+        self.model = SentenceTransformer(QUERY_MODEL, revision=QUERY_MODEL_REVISION, trust_remote_code=True, truncate_dim=DIM, device="cpu")
+
+    def embed(self, query: str) -> np.ndarray:
+        return self.model.encode_query(query, normalize_embeddings=True)
+
+    def scores(self, query: str) -> np.ndarray:
+        """Per project, its dense score for the query; -inf for projects
+        without vectors."""
+        sims = product(self.vecs, self.embed(query))
+        doc = np.full(self.size, -np.inf)
+        np.maximum.at(doc, self.row_project[self.row_is_doc], sims[self.row_is_doc])
+        best_query = np.full(self.size, -np.inf)
+        np.maximum.at(best_query, self.row_project[~self.row_is_doc], sims[~self.row_is_doc])
+        return np.maximum(W_DOC * doc, W_QUERY * best_query)
+
+    def nearest(self, i: int) -> np.ndarray:
+        """Per project, how like project i it is: the best cosine between a
+        document or summary row of each; -inf for projects without one."""
+        sims = product(self.doc_vecs, self.doc_vecs[torch.from_numpy(self.doc_project == i)].T).max(axis=1)
+        best = np.full(self.size, -np.inf)
+        np.maximum.at(best, self.doc_project, sims)
+        return best
+
+
+class Index:
+    """Search over a corpus: BM25 and the dense side, fused (see the module
+    docstring)."""
+
+    def __init__(self, corpus: Corpus, dense: Dense) -> None:
+        """dense: the dense side (see Dense), or anything with its scores
+        and nearest, such as a test's stand-in without the model."""
+        self.corpus = corpus
+        self.dense = dense
+        projects = corpus.projects
+        self.has_vectors = np.array([bool(p["cards"]) for p in projects])
+        texts = [fold(bm25_text(p)) for p in projects]
+        self.bm25 = bm25s.BM25(k1=BM25_K1)
+        self.bm25.index(bm25s.tokenize(texts, stopwords="en", stemmer=stemmer, show_progress=False), show_progress=False)
+        self.spelling = Spelling.of(texts, set(self.bm25.vocab_dict))
+        self.browse_orders = browse_orders(projects)
+        self.shown = [shown_text(p) for p in projects]
+        self.acronyms = acronyms.expansions()
+        self.people = People(projects)
+
+    @classmethod
+    def load(cls, strict: bool = True) -> "Index":
+        """The index the server runs: the corpus, read from the data
+        directory, and the dense side, with the query model. strict: refuse
+        to start when what the pipeline wrote is out of step (see corpus.load
+        and Dense)."""
+        c = corpus.load(strict)
+        return cls(c, Dense(c, strict))
+
+    def expand(self, query: str) -> str:
+        """The query with the expansions of its acronyms appended, for the dense side."""
+        return acronyms.expand(query, self.acronyms)
+
     def coverage(self, tokens: list[str]) -> np.ndarray:
         """Per project, the share of the query's distinct BM25 tokens it
         holds, each weighted by its IDF, so that holding "study" counts for
         little and holding "event" for more; zero when there are none."""
+        size = len(self.corpus.projects)
         tokens = list(dict.fromkeys(tokens))
         if not tokens:
-            return np.zeros(len(self.projects))
+            return np.zeros(size)
         held = np.array([self.bm25.get_scores([t]) > 0 for t in tokens])
         df = held.sum(axis=1)
-        idf = np.log(1 + (len(self.projects) - df + 0.5) / (df + 0.5))
+        idf = np.log(1 + (size - df + 0.5) / (df + 0.5))
         return idf @ held / idf.sum()
 
     def relevance(self, dense: np.ndarray, words: np.ndarray) -> np.ndarray:
@@ -636,46 +670,31 @@ class Index:
         x = RELEVANCE["dense"] * dense - RELEVANCE["gap"] * (top - dense) + RELEVANCE["words"] * words + RELEVANCE["bias"]
         return np.where(scored, 1 / (1 + np.exp(-x)), (words >= 1 - 1e-9).astype(float))
 
-    def dense_scores(self, query: str) -> np.ndarray:
-        """Per-project dense score; -inf for projects without vectors."""
-        sims = product(self.vecs_t, self.embed(query))
-        doc = np.full(len(self.projects), -np.inf)
-        np.maximum.at(doc, self.row_project[self.row_is_doc], sims[self.row_is_doc])
-        best_query = np.full(len(self.projects), -np.inf)
-        np.maximum.at(best_query, self.row_project[~self.row_is_doc], sims[~self.row_is_doc])
-        return np.maximum(W_DOC * doc, W_QUERY * best_query)
-
-    def project(self, number: int) -> dict | None:
-        """The project a share number leads to, if any."""
-        i = self.by_number.get(number)
-        return None if i is None else self.projects[i]
-
     def similar(self, p: dict, n: int = 5) -> list[dict]:
         """The n projects most like p; see the module docstring."""
-        i = self.position[p["id"]]
+        projects = self.corpus.projects
+        i = self.corpus.position[p["id"]]
         if not self.has_vectors[i]:
             query = p["title"] or next((e["abstract"] for e in p["entries"] if e["abstract"]), None)
-            return [x for x in self.search(query, n=n + 1, everything=True)[0] if x is not p][:n] if query else []
-        sims = product(self.doc_vecs_t, self.doc_vecs[self.doc_project == i].T).max(axis=1)
-        best = np.full(len(self.projects), -np.inf)
-        np.maximum.at(best, self.doc_project, sims)
+            return [x for x in self.search(query, n=n + 1, mode="ranking").results if x is not p][:n] if query else []
+        best = self.dense.nearest(i)
         best[i] = -np.inf
-        return [self.projects[j] for j in np.argsort(-best, kind="stable")[:n]]
+        return [projects[j] for j in np.argsort(-best, kind="stable")[:n]]
 
     def offered(self, top: list[int], main: bool = False) -> list[str]:
         """The disciplines of these projects, or with main their main ones,
         the commonest first and, of two as common, the one met first."""
         if not len(top):
             return []
-        filed = self.filed[top]
+        filed = self.corpus.filed[top]
         if main:
-            filed = filed & (self.main[top][:, None] == np.arange(filed.shape[1]))
+            filed = filed & (self.corpus.main[top][:, None] == np.arange(filed.shape[1]))
         counts = filed.sum(axis=0)
         return [disciplines.IDS[j] for j in np.lexsort((filed.argmax(axis=0), -counts)) if counts[j]]
 
     def empty(self, ranked: list[int]) -> list[str]:
         """The disciplines none of these projects are filed under."""
-        held = self.filed[np.asarray(ranked, dtype=int)].any(axis=0)
+        held = self.corpus.filed[np.asarray(ranked, dtype=int)].any(axis=0)
         return [d for d, some in zip(disciplines.IDS, held) if not some]
 
     def search(
@@ -686,41 +705,38 @@ class Index:
         n: int = 20,
         offset: int = 0,
         chosen: tuple[tuple[str, ...], ...] = (),
-        everything: bool = False,
-        with_weaker: bool = False,
+        mode: Mode = "relevant",
         newest_first: bool = False,
         verbatim: bool = False,
-    ) -> tuple[list[dict], int, list[str], list[str], dict | None, int]:
-        """The n projects after the first offset matching the filters, ranked
-        for the query, or in browse order when it is empty; how many match in
-        all; the disciplines to offer; the empty ones; the parts
-        the results are in (see the module docstring and parts); and how many
-        more projects the filters keep that the query ranks but are left out
-        as unlikely to be relevant (see Index.relevance). With with_weaker
-        those follow the results, each in its own ranked order, and the
-        count of all is of both; with everything none are left out, and the
-        query's whole ranking is given. With newest_first a query's results,
-        and its weaker matches after them, are each put newest first, by the
-        latest year of a record the filters keep, and in ranked order within
-        a year; the disciplines offered are still those of the best ranked.
-        Browsing is newest first already. With verbatim no word of the query
-        is taken for one it may misspell, a project's (see meant) or a
-        person's name (people.People.word_matches). sources is the source filters to keep, any of them; empty
-        keeps every source. The sources and years keep a project with a record
-        that meets both: a grant from one year and a paper from another is not
-        a grant from the paper's year. chosen is the choices of
-        discipline, each the ids of the disciplines that meet it, to keep the
-        projects that meet any; empty keeps every project."""
+    ) -> SearchPage:
+        """The n projects after the first offset that the search returns
+        (see SearchPage, and Mode for which it returns): those matching the
+        filters, ranked for the query, or in browse order when it is empty.
+        A query with a phrase in quotes returns its whole ranking, as in
+        mode "ranking", then every other project holding the phrase. With
+        newest_first a query's results, and its weaker matches after them,
+        are each put newest first, by the latest year of a record the
+        filters keep, and in ranked order within a year; the disciplines
+        offered are still those of the best ranked. Browsing is newest first
+        already. With verbatim no word of the query is taken for one it may
+        misspell, a project's (see Spelling) or a person's name
+        (people.People.word_matches). sources is the source filters to keep,
+        any of them; empty keeps every source. The sources and years keep a
+        project with a record that meets both: a grant from one year and a
+        paper from another is not a grant from the paper's year. chosen is
+        the choices of discipline, each the ids of the disciplines that meet
+        it, to keep the projects that meet any; empty keeps every project."""
+        projects = self.corpus.projects
         choices = tuple(tuple(disciplines.IDS.index(d) for d in choice) for choice in chosen)
 
-        def page(ranked: list[int], offered: list[str], browsing: bool = False, weaker: list[int] = ()) -> tuple[list[dict], int, list[str], list[str], dict | None, int]:
+        def page(ranked: list[int], offered: list[str], browsing: bool = False, weaker: list[int] = ()) -> SearchPage:
             empty = self.empty(ranked)
             if newest_first and not browsing:
                 ranked, weaker = newest(ranked), newest(list(weaker))
-            ranked, held = parts(self.filed, choices, ranked, browsing)
-            weaker = parts(self.filed, choices, list(weaker), browsing)[0]
-            shown = ranked + weaker if with_weaker else ranked
-            return [self.projects[i] for i in shown[offset : offset + n]], len(shown), offered, empty, held, len(weaker)
+            ranked, filed = parts(self.corpus.filed, choices, ranked, browsing)
+            weaker = parts(self.corpus.filed, choices, list(weaker), browsing)[0]
+            shown = ranked + weaker if mode == "with_weaker" else ranked
+            return SearchPage([projects[i] for i in shown[offset : offset + n]], len(shown), len(weaker), offered, empty, filed)
 
         kept = {s for f in sources for s in FILTERS[f]}
 
@@ -728,9 +744,9 @@ class Index:
             return (not sources or r["source"] in kept) and (year_range is None or year_range[0] <= r["year"] <= year_range[1])
 
         def newest(ids: list[int]) -> list[int]:
-            return sorted(ids, key=lambda i: -max(r["year"] for r in self.projects[i]["records"] if held(r)))
+            return sorted(ids, key=lambda i: -max(r["year"] for r in projects[i]["records"] if held(r)))
 
-        keep = np.array([any(held(r) for r in p["records"]) for p in self.projects])
+        keep = np.array([any(held(r) for r in p["records"]) for p in projects])
         quoted = phrases(query)
         if quoted:
             keep &= np.array([all(any(q.search(t) for t in texts) for q in quoted) for texts in self.shown])
@@ -740,10 +756,10 @@ class Index:
             return page(order, self.offered(order, main=True), browsing=True)
         # The tokenizer drops stopwords and one-character words, which can
         # leave nothing to score ("a", "the"); the dense side still ranks.
-        tokens = tokenize([query])[0] if verbatim else self.tokens(query)
-        bm25 = np.where(keep, self.bm25.get_scores(tokens), 0.0) if tokens else np.zeros(len(self.projects))
-        meant = query if verbatim else self.corrected(query)
-        scores = self.dense_scores(self.expand(meant))
+        tokens = tokenize([query])[0] if verbatim else self.spelling.tokens(query)
+        bm25 = np.where(keep, self.bm25.get_scores(tokens), 0.0) if tokens else np.zeros(len(projects))
+        meant = query if verbatim else self.spelling.corrected(query)
+        scores = self.dense.scores(self.expand(meant))
         dense = np.where(keep, scores, -np.inf)
         fused = fuse(bm25, dense, self.has_vectors, self.people.may_name(query))
         # A query that names someone puts their projects first (see
@@ -751,15 +767,15 @@ class Index:
         # ranking on any other words, or, for a name alone, most recent first.
         pins, more_words = self.people.pins(query, verbatim)
         pinned = sorted(
-            (i for i in map(self.position.get, pins) if keep[i]),
-            key=lambda i: (-pins[self.projects[i]["id"]], 0 if more_words else -max(years(self.projects[i])), -fused[i]),
+            (i for i in map(self.corpus.position.get, pins) if keep[i]),
+            key=lambda i: (-pins[projects[i]["id"]], 0 if more_words else -max(years(projects[i])), -fused[i]),
         )
         taken = set(pinned)
         ranked = pinned + [i for i in np.argsort(-fused, kind="stable") if fused[i] > 0 and i not in taken]
         if quoted:
             taken |= set(ranked)
             ranked += [i for i in self.browse_orders[frozenset()] if keep[i] and i not in taken]
-        if quoted or everything:
+        if quoted or mode == "ranking":
             return page(ranked, self.offered(ranked[:FACET_N]))
         # Only the projects likely to be relevant are results, the pinned
         # always among them; the rest are weaker matches.
@@ -767,13 +783,18 @@ class Index:
         relevant[pinned] = True
         weaker = [i for i in ranked if not relevant[i]]
         ranked = [i for i in ranked if relevant[i]]
-        return page(ranked, self.offered((ranked or (weaker if with_weaker else []))[:FACET_N]), weaker=weaker)
+        return page(ranked, self.offered((ranked or (weaker if mode == "with_weaker" else []))[:FACET_N]), weaker=weaker)
 
     def named(self, query: str, verbatim: bool = False) -> dict[str, list[str]]:
         """For each project search puts first because the query names someone
         (see people.People.named), the names printed on it that it took for
         them. Quote marks are dropped, as search drops them."""
         return self.people.named(re.sub(f"[{QUOTE_MARKS}]", " ", query), verbatim)
+
+    def readings(self, query: str) -> list[tuple[str, str]]:
+        """The words of the query that search reads as another (see
+        Spelling.readings)."""
+        return self.spelling.readings(query)
 
 
 def parts(filed: np.ndarray, choices: tuple[tuple[int, ...], ...], ranked: list[int], by_match: bool) -> tuple[list[int], dict | None]:
@@ -801,14 +822,14 @@ def main() -> None:
     parser.add_argument("--discipline", nargs="+", choices=disciplines.IDS, default=[], metavar="ID")
     parser.add_argument("-n", type=int, default=10)
     parser.add_argument("--newest", action="store_true", help="put the results newest first")
-    parser.add_argument("--everything", action="store_true", help="rank every project the query matches, the weaker matches among the rest")
+    parser.add_argument("--ranking", action="store_true", help="give the query's whole ranking, the weaker matches among the rest")
     args = parser.parse_args()
 
-    results, total, offered, _, _, weaker = Index().search(args.query, tuple(args.source), tuple(args.years) if args.years else None, args.n, chosen=tuple((d,) for d in args.discipline), everything=args.everything, newest_first=args.newest)
-    for rank, p in enumerate(results, 1):
+    found = Index.load().search(args.query, tuple(args.source), tuple(args.years) if args.years else None, args.n, chosen=tuple((d,) for d in args.discipline), mode="ranking" if args.ranking else "relevant", newest_first=args.newest)
+    for rank, p in enumerate(found.results, 1):
         tags = [f"{TAGS[r['source']]} {r['year']}" for r in p["records"]]
         print(f"{rank:2}. {p['title'] or '(untitled)'}  [{', '.join(tags)}]")
-    print(f"{total} in all, {weaker} weaker matches left out; disciplines offered: {', '.join(offered)}")
+    print(f"{found.total} in all, {found.weaker} weaker matches left out; disciplines offered: {', '.join(found.disciplines)}")
 
 
 if __name__ == "__main__":

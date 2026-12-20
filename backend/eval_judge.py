@@ -171,8 +171,8 @@ def save(path: Path, rows: list[dict]) -> None:
     path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
 
 
-def shown(index) -> dict[str, dict]:
-    """Each project as the readers see it: {screen, judge, key, abstract}.
+def shown(projects: list[dict]) -> dict[str, dict]:
+    """Each of a corpus's projects as the readers see it: {screen, judge, key, abstract}.
     judge is what a result shows; screen is a line of it, with the card's
     gloss standing in for an abstract the project lacks; abstract says
     whether it has one. key is a hash of the titles, sources, advisors and
@@ -182,7 +182,7 @@ def shown(index) -> dict[str, dict]:
     from search import TAGS, public
 
     out = {}
-    for p in index.projects:
+    for p in projects:
         r = public(p)
         title = r["title"] or (f"Untitled project: {r['made_title']}" if r["made_title"] else "Untitled project")
         bodies, advisors, others = [], [], []
@@ -226,12 +226,12 @@ def rankings(index, query: str, n: int) -> dict[str, list[str]]:
     """The top n project ids for a query under each ranking: the site's own
     ("hybrid") and its two halves alone. The site's is its whole ranking,
     weaker matches where they rank and not after where its results end."""
-    ids = [p["id"] for p in index.projects]
-    tokens = index.tokens(query)
+    ids = [p["id"] for p in index.corpus.projects]
+    tokens = index.spelling.tokens(query)
     bm25 = index.bm25.get_scores(tokens) if tokens else np.zeros(len(ids))
-    dense = index.dense_scores(index.expand(index.corrected(query)))
+    dense = index.dense.scores(index.expand(index.spelling.corrected(query)))
     return {
-        "hybrid": [p["id"] for p in index.search(query, n=n, everything=True)[0]],
+        "hybrid": [p["id"] for p in index.search(query, n=n, mode="ranking").results],
         "bm25": [ids[i] for i in np.argsort(-bm25, kind="stable")[:n] if bm25[i] > 0],
         "dense": [ids[i] for i in np.argsort(-dense, kind="stable")[:n] if dense[i] > -np.inf],
     }
@@ -378,9 +378,9 @@ def run(reader: Reader, jobs: int, work: list, one) -> int:
 
 
 def screen(args) -> int:
-    from search import Index
+    from corpus import load as load_corpus
 
-    texts = shown(Index())
+    texts = shown(load_corpus().projects)
     corpus = sync(texts)
     latest = max(r["since"] for r in corpus)
     done = {r["topic"]: r for r in load(SCREEN)}
@@ -491,8 +491,8 @@ def confirms(judge: str, topic: str, project: str, given: dict) -> bool:
 def grade(args) -> int:
     from search import Index
 
-    index = Index()
-    texts = shown(index)
+    index = Index.load()
+    texts = shown(index.corpus.projects)
     corpus = sync(texts)
     keys = {r["id"]: r["key"] for r in corpus}
     screened = {r["topic"]: r for r in load(SCREEN)}
@@ -567,9 +567,9 @@ def strata(have: dict) -> dict[str, list[tuple[str, str]]]:
 
 
 def label(args) -> int:
-    from search import Index
+    from corpus import load as load_corpus
 
-    texts = shown(Index())
+    texts = shown(load_corpus().projects)
     corpus = sync(texts)
     keys = {r["id"]: r["key"] for r in corpus}
     by_id = {t["id"]: t for t in topics()}

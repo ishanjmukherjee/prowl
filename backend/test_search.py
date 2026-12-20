@@ -1,13 +1,16 @@
 """Checks of how the search orders results by the disciplines chosen (see search.parts),
-fuses its two rankings (search.fuse) and reads a word no project uses (search.Index.meant).
+fuses its two rankings (search.fuse), reads a word no project uses (search.Spelling)
+and what each mode returns (search.Mode).
 
 Usage: uv run --with pytest pytest test_search.py
 """
 
-from types import SimpleNamespace
+import zlib
 
 import numpy as np
+import pytest
 
+import corpus
 import search
 
 # Five projects by three disciplines: music, mathematics, history.
@@ -84,45 +87,84 @@ def test_a_project_the_filters_drop_has_no_score():
     assert fused[0] == 0 and fused[3] == 0 and fused[1] > fused[2] > 0
 
 
-def reader(uses: dict[str, int], real: tuple[str, ...] = ()) -> search.Index:
-    index = search.Index.__new__(search.Index)
-    index.uses, index.words, index.real = uses, sorted(uses), frozenset(real)
-    index.sized = {n: [w for w in index.words if len(w) == n] for n in {len(w) for w in uses}}
-    return index
+def reader(uses: dict[str, int], real: tuple[str, ...] = (), vocab: str = "") -> search.Spelling:
+    """A Spelling over these word counts; vocab is text whose BM25 tokens
+    some project uses."""
+    return search.Spelling(uses, frozenset(real), set(search.tokenize([vocab])[0]) if vocab else set())
 
 
 def test_an_unfinished_word_is_the_commonest_it_begins():
-    index = reader({"neuron": 9, "neuroscience": 40, "neurosciences": 3, "memory": 50})
-    assert search.Index.meant(index, "neuroscien") == "neuroscience"
-    assert search.Index.meant(index, "neur") == "neuroscience"
-    assert search.Index.meant(index, "neu") is None
+    spelling = reader({"neuron": 9, "neuroscience": 40, "neurosciences": 3, "memory": 50})
+    assert spelling.meant("neuroscien") == "neuroscience"
+    assert spelling.meant("neur") == "neuroscience"
+    assert spelling.meant("neu") is None
 
 
 def test_a_misspelled_word_is_the_nearest_then_the_commonest():
-    index = reader({"memory": 50, "memoir": 4, "immunotherapy": 12, "migration": 30, "immigration": 20})
-    assert search.Index.meant(index, "memroy") == "memory"
-    assert search.Index.meant(index, "imunotherapy") == "immunotherapy"
-    assert search.Index.meant(index, "imigration") == "migration"  # each one letter away
-    assert search.Index.meant(index, "memry") is None  # too short to guess at
-    assert search.Index.meant(index, "h2o2xyz") is None
+    spelling = reader({"memory": 50, "memoir": 4, "immunotherapy": 12, "migration": 30, "immigration": 20})
+    assert spelling.meant("memroy") == "memory"
+    assert spelling.meant("imunotherapy") == "immunotherapy"
+    assert spelling.meant("imigration") == "migration"  # each one letter away
+    assert spelling.meant("memry") is None  # too short to guess at
+    assert spelling.meant("h2o2xyz") is None
 
 
 def test_an_english_word_is_left_as_typed():
-    index = reader({"headline": 9, "flourakis": 2}, real=("deadline", "flour"))
-    assert search.Index.meant(index, "deadline") is None
-    assert search.Index.meant(index, "flour") is None
-    assert search.Index.meant(index, "deadlien") == "headline"  # the list cannot say what a misspelling was of
+    spelling = reader({"headline": 9, "flourakis": 2}, real=("deadline", "flour"))
+    assert spelling.meant("deadline") is None
+    assert spelling.meant("flour") is None
+    assert spelling.meant("deadlien") == "headline"  # the list cannot say what a misspelling was of
 
 
 def test_only_a_word_no_project_uses_is_read_as_another():
-    index = reader({"memory": 50, "sleep": 30})
-    index.bm25 = SimpleNamespace(vocab_dict=dict.fromkeys(search.tokenize(["memory sleep"])[0]))
-    assert search.Index.readings(index, "Sleep and memroy, memroy") == [("memroy", "memory")]
-    assert search.Index.tokens(index, "sleep and memroy") == search.tokenize(["sleep and memory"])[0]
-    assert search.Index.readings(index, "sleep and memories") == []
+    spelling = reader({"memory": 50, "sleep": 30}, vocab="memory sleep")
+    assert spelling.readings("Sleep and memroy, memroy") == [("memroy", "memory")]
+    assert spelling.tokens("sleep and memroy") == search.tokenize(["sleep and memory"])[0]
+    assert spelling.readings("sleep and memories") == []
 
 
 def test_a_word_read_as_another_gives_it_its_place_in_the_query():
-    index = reader({"memory": 50, "sleep": 30, "evanston": 20})
-    index.bm25 = SimpleNamespace(vocab_dict=dict.fromkeys(search.tokenize(["memory sleep evanston"])[0]))
-    assert search.Index.corrected(index, "Sleep and Memroy in evanst") == "Sleep and memory in evanston"
+    spelling = reader({"memory": 50, "sleep": 30, "evanston": 20}, vocab="memory sleep evanston")
+    assert spelling.corrected("Sleep and Memroy in evanst") == "Sleep and memory in evanston"
+
+
+class StandIn:
+    """A dense side without the model or the vectors: every project with a
+    card gets a score from 0 to 0.6, fixed for each query."""
+
+    def __init__(self, c: corpus.Corpus) -> None:
+        self.has_vectors = np.array([bool(p["cards"]) for p in c.projects])
+
+    def scores(self, query: str) -> np.ndarray:
+        rng = np.random.default_rng(zlib.crc32(query.encode()))
+        return np.where(self.has_vectors, rng.uniform(0, 0.6, len(self.has_vectors)), -np.inf)
+
+    def nearest(self, i: int) -> np.ndarray:
+        return self.scores(str(i))
+
+
+@pytest.fixture(scope="module")
+def index() -> search.Index:
+    c = corpus.load()
+    return search.Index(c, StandIn(c))
+
+
+@pytest.mark.parametrize("query", ["sleep and memory", "voting rights", "music"])
+def test_the_modes_split_one_ranking(index, query):
+    every = len(index.corpus.projects)
+    relevant = index.search(query, n=every)
+    with_weaker = index.search(query, n=every, mode="with_weaker")
+    ranking = index.search(query, n=every, mode="ranking")
+    assert relevant.total and relevant.weaker  # else the test shows nothing
+    # The relevant results come first, then the weaker matches; the
+    # ranking holds both, and leaves none out.
+    assert with_weaker.total == relevant.total + relevant.weaker == len(with_weaker.results)
+    assert with_weaker.results[: relevant.total] == relevant.results
+    assert {p["id"] for p in ranking.results} == {p["id"] for p in with_weaker.results}
+    assert ranking.weaker == 0 and ranking.total == len(ranking.results)
+
+
+def test_a_page_is_a_slice_of_the_whole(index):
+    whole = index.search("sleep and memory", n=50, mode="with_weaker")
+    page = index.search("sleep and memory", n=10, offset=20, mode="with_weaker")
+    assert page.results == whole.results[20:30] and page.total == whole.total

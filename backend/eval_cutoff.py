@@ -24,7 +24,7 @@ data/eval/relevance.jsonl holds the judgments, one row per (query, project):
   they went in: names of people, which pin rather than rank, half-typed
   words ("glioblas") and anything that might be a name ("Puma") were left
   out, and typos ("trasnformers") kept.
-- Each query's ranking (search with everything) was sampled in strata: every
+- Each query's ranking (search in mode "ranking") was sampled in strata: every
   one of its first 30 projects, then one in 4 to rank 100, one in 12 to 300,
   one in 40 to 1,000 and one in 400 after, from a random start. weight is
   how many projects a sampled one stands for, so the relevant projects of a
@@ -142,7 +142,7 @@ def sample(out: Path) -> None:
     judged."""
     from search import Index
 
-    index = Index()
+    index = Index.load()
     rng = random.Random(0)
     out.mkdir(parents=True, exist_ok=True)
     judged = {json.loads(line)["query"] for line in JUDGED.open()} if JUDGED.exists() else set()
@@ -150,7 +150,7 @@ def sample(out: Path) -> None:
     for q in queries():
         if q["query"] in judged:
             continue
-        ranked = index.search(q["query"], n=len(index.projects), everything=True)[0]
+        ranked = index.search(q["query"], n=len(index.corpus.projects), mode="ranking").results
         for lo, hi, step in STRATA:
             for rank in range(lo + rng.randrange(step), min(hi or len(ranked), len(ranked)), step):
                 p = ranked[rank]
@@ -238,11 +238,11 @@ def fit(per_query: bool, hold: str | None, grade: int) -> None:
     import search
     from search import Index, tokenize
 
-    index = Index()
+    index = Index.load()
     rows = [json.loads(line) for line in JUDGED.open()]
     # A label is for a project's head record; follow it to the project that
     # holds that record now.
-    project_of = {id: i for i, p in enumerate(index.projects) for id in [r["id"] for r in p["records"]] + [e["id"] for e in p["entries"]]}
+    project_of = {id: i for i, p in enumerate(index.corpus.projects) for id in [r["id"] for r in p["records"]] + [e["id"] for e in p["entries"]]}
     by_query: dict[str, dict] = {}
     for r in rows:
         if r["id"] in project_of:
@@ -261,15 +261,15 @@ def fit(per_query: bool, hold: str | None, grade: int) -> None:
 
     features, pinned, rank = {}, {}, {}
     for query in by_query:
-        scores = index.dense_scores(index.expand(query))
+        scores = index.dense.scores(index.expand(query))
         words = index.coverage(tokenize([query])[0])
         top = scores[np.isfinite(scores)].max()
         features[query] = (np.column_stack([np.where(np.isfinite(scores), scores, top), top - np.where(np.isfinite(scores), scores, top), words]), np.isfinite(scores), words)
-        pinned[query] = np.zeros(len(index.projects), dtype=bool)
-        pinned[query][[index.position[pid] for pid in index.people.pins(query)[0]]] = True
-        ranked = index.search(query, n=len(index.projects), everything=True)[0]
-        rank[query] = np.full(len(index.projects), len(index.projects) + 1)
-        rank[query][[index.position[p["id"]] for p in ranked]] = np.arange(1, len(ranked) + 1)
+        pinned[query] = np.zeros(len(index.corpus.projects), dtype=bool)
+        pinned[query][[index.corpus.position[pid] for pid in index.people.pins(query)[0]]] = True
+        ranked = index.search(query, n=len(index.corpus.projects), mode="ranking").results
+        rank[query] = np.full(len(index.corpus.projects), len(index.corpus.projects) + 1)
+        rank[query][[index.corpus.position[p["id"]] for p in ranked]] = np.arange(1, len(ranked) + 1)
 
     def weights(train: list[str]) -> np.ndarray:
         X, y, w = [], [], []
@@ -349,30 +349,30 @@ def topics() -> None:
     import search
     from search import Index, tokenize
 
-    index = Index()
+    index = Index.load()
     judged = eval_judge.grades()
     current = np.array([search.RELEVANCE[k] for k in ("dense", "gap", "words")])
     queries = []
     for topic in eval_judge.topics():
-        relevant = np.zeros(len(index.projects), dtype=bool)
-        fair = np.zeros(len(index.projects), dtype=bool)
+        relevant = np.zeros(len(index.corpus.projects), dtype=bool)
+        fair = np.zeros(len(index.corpus.projects), dtype=bool)
         for project, by_judge in judged.get(topic["id"], {}).items():
-            if project in index.position:
-                relevant[index.position[project]] = eval_judge.relevant(by_judge)
-                fair[index.position[project]] = min(by_judge.values()) >= 1
+            if project in index.corpus.position:
+                relevant[index.corpus.position[project]] = eval_judge.relevant(by_judge)
+                fair[index.corpus.position[project]] = min(by_judge.values()) >= 1
         for form, query in topic["queries"].items():
             if form == "typo":  # scored apart in eval_rank, against its keywords
                 continue
-            scores = index.dense_scores(index.expand(query))
+            scores = index.dense.scores(index.expand(query))
             tokens = tokenize([query])[0]
-            words = index.coverage(tokens) if tokens else np.zeros(len(index.projects))
+            words = index.coverage(tokens) if tokens else np.zeros(len(index.corpus.projects))
             scored = np.isfinite(scores)
             top = scores[scored].max()
             dense = np.where(scored, scores, top)
             x = np.column_stack([dense, dense - top, words]) @ current + search.RELEVANCE["bias"]
             chance = np.where(scored, 1 / (1 + np.exp(-x)), (words >= 1 - 1e-9).astype(float))
-            pinned = np.zeros(len(index.projects), dtype=bool)
-            pinned[[index.position[p] for p in index.people.pins(query)[0] if p in index.position]] = True
+            pinned = np.zeros(len(index.corpus.projects), dtype=bool)
+            pinned[[index.corpus.position[p] for p in index.people.pins(query)[0] if p in index.corpus.position]] = True
             queries.append((chance, pinned, relevant, fair))
     answered = sum(q[2].any() for q in queries)
     print(f"{len(queries)} phrasings of the topics, {answered} of them of topics with relevant projects; means over those, medians of the numbers kept\n")

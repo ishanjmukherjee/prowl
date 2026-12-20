@@ -70,14 +70,14 @@ def prepared():
     """An index that keeps what no setting changes, and what saves it: each
     query's embedding, its dense scores under the weights they were made
     with, and its pins."""
-    index = search.Index()
+    index = search.Index.load()
     model = f"{search.QUERY_MODEL} {search.QUERY_MODEL_REVISION}"
     saved = {}
     if CACHE.exists():
         with np.load(CACHE) as z:
             if str(z["model"]) == model:
                 saved = dict(zip(z["queries"].tolist(), z["vectors"]))
-    embed, dense = index.embed, index.dense_scores
+    embed, dense = index.dense.embed, index.dense.scores
 
     def remembered(query: str) -> np.ndarray:
         if query not in saved:
@@ -85,8 +85,8 @@ def prepared():
         return saved[query]
 
     scores = functools.cache(lambda query, *weights: dense(query))
-    index.embed = remembered
-    index.dense_scores = lambda query: scores(query, search.W_DOC, search.W_QUERY)
+    index.dense.embed = remembered
+    index.dense.scores = lambda query: scores(query, search.W_DOC, search.W_QUERY)
     index.people.pins = functools.cache(index.people.pins)
 
     def save() -> None:
@@ -150,7 +150,7 @@ def main() -> None:
     for setting in settings:
         for c, v in zip(constants, setting):
             setattr(search, c, v)
-        index.meant.cache_clear()
+        index.spelling.meant.cache_clear()
         results[setting] = measured(index, names, known, judged)
     for c, v in zip(constants, now):
         setattr(search, c, v)
