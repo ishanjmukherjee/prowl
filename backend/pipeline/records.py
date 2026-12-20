@@ -318,7 +318,7 @@ NUMERAL = re.compile(r"^[IVX]+$")
 # Lowercase words a name keeps lowercase ("Ludwig van Beethoven", "Inés de la
 # Cruz", "José Ortega y Gasset"). Wider than pipeline.common.PARTICLES, which
 # also decides where a surname begins and which of its words are matched:
-# "e" there would make "John E Smith" John E-Smith's surname "E Smith", and
+# "e" there would give "John E Smith" the surname "E Smith", and
 # "das" and "do" would drop the surnames Das and Do from matching.
 LOWERCASE = {"al", "bin", "da", "das", "de", "del", "della", "den", "der", "di", "do", "dos", "du", "e", "el", "ibn", "la", "le", "ten", "ter", "van", "von", "y"}
 
