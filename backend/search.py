@@ -12,12 +12,10 @@
 A query word that no project uses gives BM25 nothing to match, so it ranks
 on the query's other words alone, and the fused first page fills with
 projects on half the query ("sleep and memroy" with projects on sleep). Such
-a word is therefore read as one the projects do use (see Index.meant). A
-word a typo away from one is corrected, and the query is searched as if
-that word had been typed ("sleep and memory"), which is what the site then
-says it searched. A word that only begins one is finished for BM25 alone:
-it is likely still being typed, the site does not say it was finished, and
-the dense side makes sense of the start of a word.
+a word is therefore read as one the projects do use (see Index.meant), the
+word it begins or else one a typo away, and the query is searched as if
+that word had been typed ("sleep and memory"): by both sides, and in
+deciding where the results end.
 
 The two are fused by score (see fuse): a project's fused score is W_DENSE
 of its dense score and the rest of its BM25 score, each as a share of the
@@ -579,13 +577,12 @@ class Index:
 
     def corrected(self, query: str) -> str:
         """The query search answers in a query's place: each word that is
-        read as another has that word put for it, unless the reading only
-        finishes the word typed."""
+        read as another has that word put for it."""
 
         def read(m: re.Match) -> str:
             typed = fold(m[0]).lower()
             taken = self.reading(typed)
-            return m[0] if taken.startswith(typed) else taken
+            return m[0] if taken == typed else taken
 
         return WORD.sub(read, query)
 

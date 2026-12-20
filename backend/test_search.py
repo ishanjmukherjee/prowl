@@ -122,7 +122,7 @@ def test_only_a_word_no_project_uses_is_read_as_another():
     assert search.Index.readings(index, "sleep and memories") == []
 
 
-def test_a_corrected_word_takes_the_typed_one_s_place_and_a_finished_one_does_not():
+def test_a_word_read_as_another_gives_it_its_place_in_the_query():
     index = reader({"memory": 50, "sleep": 30, "evanston": 20})
     index.bm25 = SimpleNamespace(vocab_dict=dict.fromkeys(search.tokenize(["memory sleep evanston"])[0]))
-    assert search.Index.corrected(index, "Sleep and Memroy in evanst") == "Sleep and memory in evanst"
+    assert search.Index.corrected(index, "Sleep and Memroy in evanst") == "Sleep and memory in evanston"
