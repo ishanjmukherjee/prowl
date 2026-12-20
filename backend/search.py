@@ -413,10 +413,12 @@ def shown_text(p: dict) -> list[str]:
 
 
 def product(matrix: torch.Tensor, x: np.ndarray) -> np.ndarray:
-    """matrix @ x, multiplied by torch rather than numpy. numpy's OpenBLAS keeps
-    its own threads, which spin for a while after a product and fight torch's
-    for the cores, so the query embedding that came next took three times as
-    long; in torch the product shares the embedding's threads."""
+    """matrix @ x, multiplied by torch rather than numpy, so that the product
+    and the query embedding share torch's threads. On a 4-core development
+    container (Python 3.13), numpy's OpenBLAS threads kept spinning after a
+    product and fought torch's for the cores, and the embedding that came
+    next took three times as long. Railway's container (Python 3.12, also 4
+    cores) showed no such slowdown, so there it changes nothing."""
     with torch.inference_mode():
         return (matrix @ torch.from_numpy(x)).numpy()
 
