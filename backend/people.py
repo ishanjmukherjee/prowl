@@ -43,9 +43,9 @@ screen to say why, so the rules favor precision:
   surname, only exact matches pin, not names it is also a typo of.
 
 completions lists the names the search box finishes as gray text, which the
-frontend matches against what is typed (completion in frontend/src/App.tsx).
-A whole first word, then a space and a letter, is enough to be offered the
-names that go on that way ("david u"). A first word alone is completed only
+frontend matches against what is typed (completion in
+frontend/src/search/names.ts). A whole first word, then a space and a
+letter, is enough to be offered the names that go on that way ("david u"). A first word alone is completed only
 once it can be nothing but a name, beginning no word the projects' text uses
 as a word.
 An accepted completion is "First Last" or "Last First", which pins as any

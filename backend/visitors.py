@@ -40,8 +40,8 @@ What a request says of its visitor:
   Sec-CH-UA-Full-Version-List (or Sec-CH-UA, sent unasked) the browser's
   brands, which name a Brave or a Chromium that its User-Agent calls Chrome.
 - X-Client, which the frontend sends with every request and puts in its
-  reports as client (clientInfo in frontend/src/App.tsx), as a query string:
-  tz, the browser's time zone, which is the visitor's own, unlike the
+  reports as client (clientInfo in frontend/src/telemetry.ts), as a query
+  string: tz, the browser's time zone, which is the visitor's own, unlike the
   address's; lang, its first language; screen, the screen's size in CSS
   pixels and its pixel ratio ("390x844@3"); view, the window's size; ref,
   the host of the page that linked to the site, if another site's.

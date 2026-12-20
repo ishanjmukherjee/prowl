@@ -43,7 +43,7 @@ WORDMARK_PATH = ROOT / "frontend" / "src" / "wordmark.json"
 # The site's font, which the Dockerfile copies from the frontend's install.
 FONT = ROOT / "frontend/node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2"
 
-FIRST_YEAR = 1980  # as the header's FIRST_YEAR in frontend/src/App.tsx
+FIRST_YEAR = 1980  # as FIRST_YEAR in frontend/src/project.ts
 WIDTH, HEIGHT = 1200, 630
 BACKGROUND = "#fdfaf4"  # the site's --bg
 INK = "#211c18"

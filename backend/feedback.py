@@ -5,10 +5,10 @@ uses (DATABASE_URL); without it (development, scripts) none can be stored,
 and the form says it could not send. Each row is one response:
 
 - response: the random id the browser gives a response when it starts one
-  (see Feedback in frontend/src/App.tsx). The form sends a response in parts,
-  each tapped answer as it is given, what is typed at each pause in the
-  typing, and then everything on Send, and every part names this id, so the
-  parts make one row. A row is therefore also what a visitor gave and then
+  (see frontend/src/feedback/). The form sends a response in parts, each
+  tapped answer as it is given, what is typed at each pause in the typing,
+  and then everything on Send, and every part names this id, so the parts
+  make one row. A row is therefore also what a visitor gave and then
   left without pressing Send.
 - created, updated: when the first part and the latest arrived
 - visit, internal: as in the query log (see querylog), so a response can be

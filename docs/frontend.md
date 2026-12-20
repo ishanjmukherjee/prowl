@@ -1,6 +1,6 @@
 # Frontend
 
-The decisions behind how results and the controls around them look and behave. `frontend/src/App.tsx` says how.
+The decisions behind how results and the controls around them look and behave. `frontend/src/` says how.
 
 ## Nothing moves under the reader
 

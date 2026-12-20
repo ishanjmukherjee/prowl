@@ -3,7 +3,7 @@
 - [ ] Expand acronyms that no card proposes, such as "rlhf", so a query that types one finds the projects that spell it out.
 - [ ] Expand an acronym inside a longer word: "ipscs" and "iPSC-derived" are not expanded, though "ipsc" is, since a query word matches a key only as a whole word.
 - [ ] Mark the matched words and phrases in results for every query, not only quoted phrases. The guiding principle is that results should explain themselves.
-  - Today `Marked` in `frontend/src/App.tsx` highlights quoted phrases, and `People` the names a query pins for (`docs/search.md`).
+  - Today `Marked` in `frontend/src/result/Marked.tsx` highlights quoted phrases, and `People` the names a query pins for (`docs/search.md`).
   - First, mark BM25 matches: the query words (by stem) wherever they appear in the title, people, advisors and abstract. This is cheap.
   - Also mark lexical matches of query expansions: when an acronym in the query is expanded ("qpcr" to "qPCR, quantitative polymerase chain reaction"), mark the expansion where it appears, since today only the dense side sees it and an abstract that spells it out would otherwise show no mark.
   - Reach goal, likely worth doing: dense matches often share no words with the query, so also mark the abstract sentence closest to the query, shaded more lightly than exact matches. Embed abstract sentences offline and score them against the query vector already computed.

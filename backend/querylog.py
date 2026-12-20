@@ -5,15 +5,15 @@ without it (development, scripts) nothing is logged. Each row is
 
 - at: when the server recorded it
 - visit: the random id a browser tab sends with its requests (see visit in
-  frontend/src/App.tsx), kept in the tab's sessionStorage, so it links one
-  tab's searches and clicks and ends when the tab closes. None for a request
-  the frontend did not make, such as a script's or a crawler's.
+  frontend/src/telemetry.ts), kept in the tab's sessionStorage, so it links
+  one tab's searches and clicks and ends when the tab closes. None for a
+  request the frontend did not make, such as a script's or a crawler's.
 - kind: "search", "project" (a project page was loaded), what the visitor
   did with a result: "click", "expand" (opened a clamped abstract) or
   "share", or what became of the feedback question the search page puts to
-  a visitor (see Ask in frontend/src/App.tsx): "ask" (it came into view) or
-  "dismiss" (the visitor closed it). An answer to it is a row of the
-  feedback table (see feedback) with the same visit.
+  a visitor (see Ask in frontend/src/feedback/Ask.tsx): "ask" (it came
+  into view) or "dismiss" (the visitor closed it). An answer to it is a row
+  of the feedback table (see feedback) with the same visit.
 - internal: the visitor marked their browser as the site's own (opening
   /?internal=1 once sets it, /?internal=0 clears it), so that building and
   testing the site can be left out of what visitors do
