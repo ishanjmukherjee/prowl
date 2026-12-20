@@ -1740,6 +1740,12 @@ h2.section {
   cursor: pointer;
 }
 
+/* The way back to the query as typed, on a line of its own under what was
+   searched for, as Google sets it. */
+.notice .instead {
+  display: block;
+}
+
 /* The word a search matched in place of the one typed. */
 .notice button em {
   font-style: italic;

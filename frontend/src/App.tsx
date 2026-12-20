@@ -1,4 +1,4 @@
-import { Fragment, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import filed from './disciplines.json'
 import wordmark from './wordmark.json'
 
@@ -535,9 +535,9 @@ function counted(n: number, one: string, many = `${one}s`) {
   return `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
 }
 
-function list(names: string[], last = 'and') {
-  if (names.length <= 2) return names.join(` ${last} `)
-  return `${names.slice(0, -1).join(', ')}, ${last} ${names[names.length - 1]}`
+function list(names: string[]) {
+  if (names.length <= 2) return names.join(' and ')
+  return `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`
 }
 
 export default function App() {
@@ -1333,7 +1333,7 @@ function Search() {
   // One that only finishes the word typed is not among them: results come
   // as a visitor types, and a search that reads "evanst" as "evanston" has
   // done what they expect.
-  const [read, setRead] = useState<{ typed: string; as: string }[]>([])
+  const [read, setRead] = useState<{ q: string; words: { typed: string; as: string }[] }>({ q: '', words: [] })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   // The quoted phrases of the query the shown results are for, not of one
@@ -1403,12 +1403,11 @@ function Search() {
     setQuery(next)
   }
 
-  // The query with the words the search matched put in place of the
+  // A query with the words the search matched put in place of the
   // visitor's, as its own history entry: the search then reads the whole
   // query, and not only its words, as spelled right.
-  function searchMatched() {
-    const word = (w: string) => new RegExp(`(?<![\\p{L}\\p{N}_])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}_])`, 'giu')
-    const next = { ...query, q: read.reduce((text, r) => text.replace(word(r.typed), r.as), q), page: 1, all: false, verbatim: false }
+  function searchMatched(q: string) {
+    const next = { ...query, q, page: 1, all: false, verbatim: false }
     window.history.pushState(null, '', searchUrl(next, 1))
     instant.current = true
     cause.current = 'spelling'
@@ -1483,7 +1482,7 @@ function Search() {
           setWeaker(data.weaker ?? 0)
           setAfter(all && (data.weaker ?? 0) > 0)
           setFiled(data.filed ?? null)
-          setRead((data.read ?? []).filter((r: { typed: string; as: string }) => !r.as.startsWith(r.typed)))
+          setRead({ q: used, words: (data.read ?? []).filter((r: { typed: string; as: string }) => !r.as.startsWith(r.typed)) })
           setError('')
         } catch (e) {
           if (controller.signal.aborted) return
@@ -1532,31 +1531,34 @@ function Search() {
   // to each reading from the other, as a search engine's "Showing results
   // for" and "Did you mean" are. It is said beside the count, where it
   // moves nothing as the visitor types.
-  // The words matched are slanted and heavier, as Google's are, so that the
-  // eye finds what differs from the words typed.
+  // The query as the search took it, as Google gives its own: whole, each
+  // word it matched in place of the visitor's slanted and heavier, so that
+  // the eye finds what differs. The query is the one the results on screen
+  // answer, not one still being typed.
+  const taken = new Map(read.words.map((r) => [r.typed, r.as]))
+  const pieces = read.q.split(/([\p{L}\p{N}_]+)/u).map((w) => [w, taken.get(w.normalize('NFKC').toLowerCase())])
   const matched = (
-    <button onClick={searchMatched}>
-      {read.map((r, i) => (
-        <Fragment key={r.typed}>
-          {i > 0 && (i < read.length - 1 ? ', ' : read.length > 2 ? ', and ' : ' and ')}
-          <em>{r.as}</em>
-        </Fragment>
-      ))}
+    <button onClick={() => searchMatched(pieces.map(([w, as]) => as ?? w).join(''))}>
+      {pieces.map(([w, as], i) => (as ? <em key={i}>{as}</em> : w))}
     </button>
   )
-  const typed = <button onClick={searchTyped}>{list(read.map((r) => r.typed))}</button>
   // After a count; stop says whether more follows it in the sentence's place.
   function reading(stop: boolean) {
-    if (read.length === 0) return stop ? '.' : ''
+    if (read.words.length === 0) return stop ? '.' : ''
     if (verbatim) return <>. Did you mean {matched}?</>
     return (
       <>
         {' '}
-        for {matched}. Search instead for {typed}
+        for {matched}
         {stop && '.'}
       </>
     )
   }
+  const instead = read.words.length > 0 && !verbatim && (
+    <span className="instead">
+      Search instead for <button onClick={searchTyped}>{read.q}</button>
+    </span>
+  )
   const length = q.trim().length
   const toggled = (id: string) => (disciplines.includes(id) ? disciplines.filter((d) => d !== id) : [...disciplines, id])
   // The sources with one chosen or dropped, in the order of their chips.
@@ -1629,8 +1631,11 @@ function Search() {
           </p>
         )}
         {error && <p className="notice error">{error}</p>}
-        {results !== null && !error && read.length > 0 && total === 0 && !after && (
-          <p className="notice">{verbatim ? <>Did you mean {matched}?</> : <>Searched for {matched}. Search instead for {typed}</>}</p>
+        {results !== null && !error && read.words.length > 0 && total === 0 && !after && (
+          <p className="notice">
+            {verbatim ? <>Did you mean {matched}?</> : <>Searched for {matched}</>}
+            {instead}
+          </p>
         )}
         {results !== null && !error && (total > 0 || after) && (
           <div className="tally">
@@ -1640,11 +1645,13 @@ function Search() {
                   {total > 0 && `${counted(total, offered.browsing ? 'project' : 'result')} and `}
                   {counted(weaker, 'weaker match', 'weaker matches')}
                   {reading(true)} <button onClick={() => showWeaker(false)}>Leave them out</button>
+                  {instead}
                 </>
               ) : (
                 <>
                   {counted(total, offered.browsing ? 'project' : 'result')}
                   {reading(false)}
+                  {instead}
                 </>
               )}
             </p>
