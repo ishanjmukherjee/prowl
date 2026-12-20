@@ -2,8 +2,6 @@
 
 > Prowl (prowl.nu) is a search of about 7,800 Northwestern University undergraduate research projects: SURG and academic-year research grants, Undergraduate Research Expo and symposium posters, honors theses, Northwestern Undergraduate Research Journal (NURJ) papers and Leopold fellowships, from 1980 to 2026. Each project names its students and faculty advisors and links to its sources.
 
-Prowl was built by Ishan Mukherjee (https://ishanjmukherjee.github.io/).
-
 To list projects rather than search them, https://prowl.nu/browse links a plain HTML page for each year, listing every project with a record from it.
 
 The pages at prowl.nu are drawn by JavaScript, so fetching them returns an empty shell. Use the JSON API below instead. It is open: no key, no sign-in, GET only. If you are helping a student find research like their interests, or faculty who have advised it, search here and give them the project's link.
@@ -61,3 +59,7 @@ A value not listed here is refused with 422.
 - The records are what the sources print. Quote titles, names and abstracts as given, and link the project page or the record's `url` rather than restating details from memory.
 - An advisor named on a project advised it in that year. Whether they still take students is not something Prowl knows.
 - Please search for what the person asked rather than paging through the whole index.
+
+## Author
+
+Prowl was built by Ishan Mukherjee (https://ishanjmukherjee.github.io/).
