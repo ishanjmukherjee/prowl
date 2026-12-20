@@ -94,8 +94,9 @@ from difflib import SequenceMatcher
 from bs4 import BeautifulSoup
 
 from pipeline import records
+from pipeline.common import RAW_DIR, tidy
 from pipeline.fetch_leopold import ARCHIVED, LIVE, SOURCE
-from pipeline.scrape_surg import RAW_DIR, lines, tidy
+from pipeline.scrape_surg import lines
 
 RAW = RAW_DIR / SOURCE
 # When the live pages were saved (see pipeline.fetch_leopold).
@@ -442,7 +443,7 @@ def starts_entry(text: str) -> bool:
         return False
     head = re.sub(r"\([^)]*\)|[\"“”*]", " ", re.sub(r"^\d+\.\s*", "", text[: m.start()])).strip(" ,—–-")
     words = head.split()
-    return 0 < len(words) <= 6 and all(w[0].isupper() or w in records.PARTICLES for w in words)
+    return 0 < len(words) <= 6 and all(w[0].isupper() or w in records.LOWERCASE for w in words)
 
 
 def page_entries(page: str) -> tuple[dict[str, list[dict]], list[str]]:

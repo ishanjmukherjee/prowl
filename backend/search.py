@@ -118,6 +118,7 @@ from sentence_transformers import SentenceTransformer
 
 from people import People
 from pipeline import acronyms, disciplines, share_ids
+from pipeline.common import DATA_DIR, fold
 from pipeline.projects import (
     DIM,
     INDEX_DIR,
@@ -128,7 +129,6 @@ from pipeline.projects import (
     stage,
 )
 from pipeline.records import same_person
-from pipeline.scrape_surg import DATA_DIR, fold
 
 W_DOC = 1.0
 W_QUERY = 0.6  # query-query cosines run well above query-doc ones

@@ -39,11 +39,11 @@ Usage: uv run python -m pipeline.scrape_surg [--refresh]
 import argparse
 import html
 import re
-import unicodedata
-from pathlib import Path
 
 import httpx
 from bs4 import BeautifulSoup
+
+from pipeline.common import RAW_DIR, split_name, tidy
 
 BASE = "https://undergradresearch.northwestern.edu"
 WAYBACK = "https://web.archive.org/web"
@@ -80,9 +80,6 @@ DEFAULT_COLUMNS = ("first", "last", "title")
 # The server drops connections that send httpx's default User-Agent.
 HEADERS = {"User-Agent": "grantsearch/0.1 (student research search tool)"}
 
-DATA_DIR = Path(__file__).resolve().parents[2] / "data"
-RAW_DIR = DATA_DIR / "raw"
-
 
 def fetch(year: int, refresh: bool) -> bytes:
     """The year's page as served: the live page, or for ARCHIVED years the
@@ -101,55 +98,6 @@ def fetch(year: int, refresh: bool) -> bytes:
     path.write_bytes(resp.content)
     return resp.content
 
-
-# Typographic ligatures (U+FB00-FB06: ff, fi, fl, ffi, ffl, long st, st) as
-# the letters they join.
-LIGATURES = {c: unicodedata.normalize("NFKC", chr(c)) for c in range(0xFB00, 0xFB07)}
-
-
-# Curly quotes and apostrophes as the straight ones people type.
-STRAIGHT = str.maketrans({"‘": "'", "’": "'", "ʼ": "'", "“": '"', "”": '"'})
-
-
-def fold(text: str) -> str:
-    """Text as matching should compare it: NFKC (math letters, superscripts and
-    the like as plain characters) with straight quotes. For comparing only;
-    stored text keeps its characters (see tidy)."""
-    return unicodedata.normalize("NFKC", text).translate(STRAIGHT)
-
-
-def tidy(text: str) -> str:
-    """Text with its characters kept as the source has them: raw C1 control
-    characters (Windows-1252 punctuation some pages carry) decoded, accents
-    composed (NFC, which changes no character's identity), ligatures written
-    as their letters, and whitespace collapsed. Unlike NFKC it keeps curly
-    quotes, superscripts, ellipses and the like."""
-    text = re.sub(r"[\x80-\x9f]", lambda m: bytes([ord(m.group())]).decode("cp1252"), text)
-    text = unicodedata.normalize("NFC", text).translate(LIGATURES)
-    return re.sub(r"\s+", " ", text).strip()
-
-
-# Lower-case words that begin a surname ("Ludwig van Beethoven").
-PARTICLES = {"van", "von", "den", "der", "de", "da", "del", "della", "delos", "di", "du", "dos", "la", "le", "al", "el", "ter"}
-# Words after a surname that are not part of it ("Jr."), as typed without the period.
-SUFFIXES = {"jr", "sr", "ii", "iii", "iv"}
-
-
-def split_name(name: str) -> dict:
-    """A full name as first and last: the last word (with a suffix such as Jr.
-    and any particles before it) is the last name, the rest the first. Joining
-    them with a space gives the name back. A name written "Last, First" is
-    read that way."""
-    if "," in name:
-        last, first = (s.strip() for s in name.split(",", 1))
-        return {"first": first, "last": last}
-    words = name.split()
-    cut = len(words) - 1
-    if cut > 1 and words[cut].lower().rstrip(".") in SUFFIXES:
-        cut -= 1
-    while cut > 1 and words[cut - 1].lower() in PARTICLES:
-        cut -= 1
-    return {"first": " ".join(words[:cut]), "last": " ".join(words[cut:])}
 
 
 def column_roles(headers: list[str]) -> tuple[str, ...]:

@@ -61,7 +61,8 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 from bs4 import BeautifulSoup, Comment, NavigableString, Tag
 
-from pipeline.scrape_surg import DATA_DIR, HEADERS, RAW_DIR, tidy
+from pipeline.common import DATA_DIR, RAW_DIR, tidy
+from pipeline.scrape_surg import HEADERS
 
 SITE = "https://thenurj.com"
 API = f"{SITE}/wp-json/wp/v2"

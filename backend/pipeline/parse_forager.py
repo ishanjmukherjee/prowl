@@ -48,7 +48,8 @@ import re
 
 import pymupdf
 
-from pipeline.parse_expo import PARTICLES, RAW_DIR, text
+from pipeline.common import PARTICLES, RAW_DIR
+from pipeline.parse_expo import text
 from pipeline.records import advisors, words
 
 FORAGER_DIR = RAW_DIR / "forager"

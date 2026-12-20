@@ -74,8 +74,8 @@ from pathlib import Path
 import pymupdf
 from fontTools.ttLib import TTFont
 
+from pipeline.common import DATA_DIR, RAW_DIR
 from pipeline.nurj_works import texts
-from pipeline.scrape_surg import DATA_DIR, RAW_DIR
 from pipeline.upload_files import PUBLIC, ROOT
 
 OUT_DIR = DATA_DIR / "pdfs" / "nurj"

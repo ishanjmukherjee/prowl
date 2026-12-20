@@ -57,8 +57,9 @@ import re
 from bs4 import BeautifulSoup
 
 from pipeline import records
+from pipeline.common import RAW_DIR, SUFFIXES, split_name
 from pipeline.fetch_ay_urg import ARCHIVED, SOURCE
-from pipeline.scrape_surg import RAW_DIR, SUFFIXES, lines, split_name, title_key
+from pipeline.scrape_surg import lines, title_key
 
 URG = "Academic Year URG"
 TRAVEL = "Conference Travel Grant"

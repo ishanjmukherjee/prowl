@@ -40,7 +40,9 @@ from pathlib import Path
 import httpx
 import pymupdf
 
-from pipeline.scrape_surg import HEADERS, PARTICLES, RAW_DIR, split_name, tidy  # noqa: F401 (PARTICLES is imported from here)
+from pipeline.common import RAW_DIR, split_name, tidy
+from pipeline.records import INSTITUTION
+from pipeline.scrape_surg import HEADERS
 
 BASE = "https://undergradresearch.northwestern.edu/files"
 SOURCES = {
@@ -130,8 +132,6 @@ CONTINUED = re.compile(r".*, continued\s*")
 # with no separate title line.
 TITLE_BY = re.compile(r"\s*(.+?) by ([A-Z][\w.’'-]*(?: [A-Z][\w.’'-]*)+)\s*")
 GUIDE_END = "Presentation Format:"
-# An advisor list item naming an institution rather than a person.
-INSTITUTION = re.compile(r"\b(?:University|College|Laborator(?:y|ies)|Bank|Hospital|Clinic|Institute|School|Center|Department|Films|Retired)\b")
 BOLD = 16
 ITALIC = 2
 HEADING_SIZE = 13  # section headings, times and rooms are set larger than the 12pt body
@@ -188,7 +188,7 @@ def split_people(s: str, last_first: bool) -> list[dict]:
     """Split a presenter string into first/last names.
 
     Older years list "First Last and First Last", read by
-    pipeline.scrape_surg.split_name (a suffix such as Jr. and any particles
+    pipeline.common.split_name (a suffix such as Jr. and any particles
     stay with the surname); 2025 on list "Last, First" with several
     presenters separated by semicolons or line breaks. A "Name:" label before
     a name (one 2021 listing) is dropped.
@@ -644,8 +644,8 @@ def main() -> None:
     parser.add_argument("--refresh", action="store_true", help="refetch cached PDFs")
     args = parser.parse_args()
 
-    # Imported here: pipeline.parse_symposium and pipeline.records use this
-    # module's names.
+    # Imported here: pipeline.parse_symposium and pipeline.parse_forager use
+    # this module's names.
     from pipeline import parse_symposium, records
     from pipeline.parse_forager import POSTED, posted
 

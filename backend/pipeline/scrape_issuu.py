@@ -53,8 +53,9 @@ import httpx
 from bs4 import BeautifulSoup
 
 from pipeline import download
+from pipeline.common import DATA_DIR, RAW_DIR
 from pipeline.scrape_nurj import text_of
-from pipeline.scrape_surg import DATA_DIR, HEADERS, RAW_DIR
+from pipeline.scrape_surg import HEADERS
 
 ISSUU_DIR = RAW_DIR / "issuu"
 WAYBACK = "https://web.archive.org"

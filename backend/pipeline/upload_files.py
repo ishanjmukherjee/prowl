@@ -41,7 +41,7 @@ import boto3
 import httpx
 from boto3.s3.transfer import TransferConfig
 
-from pipeline.scrape_surg import DATA_DIR
+from pipeline.common import DATA_DIR
 
 BUCKET = "prowl-files"
 ROOT = DATA_DIR / "pdfs"
