@@ -183,3 +183,17 @@ def test_a_querys_scores_are_shared_and_read_only(index):
     assert first.meant == "sleep and memory"
     with pytest.raises(ValueError):
         first.dense[0] = 1.0
+
+
+@pytest.mark.parametrize("query", ["", "sleep and memory"])
+def test_the_filters_keep_a_project_with_one_record_that_meets_them_all(index, query):
+    every = len(index.corpus.projects)
+    sources, years = ("expo", "theses"), (2015, 2019)
+    kept = {s for f in sources for s in search.FILTERS[f]}
+    meeting = {p["id"]: max(y) for p in index.corpus.projects if (y := [r["year"] for r in p["records"] if r["source"] in kept and years[0] <= r["year"] <= years[1]])}
+    found = index.search(query, sources, years, n=every, mode=search.Mode.RANKING).results
+    assert {p["id"] for p in found} <= set(meeting) and (query or len(found) == len(meeting))
+    # Newest first goes by the records the filters keep, and otherwise keeps the ranked order.
+    newest = index.search(query, sources, years, n=every, mode=search.Mode.RANKING, newest_first=True).results
+    if query:
+        assert newest == sorted(found, key=lambda p: -meeting[p["id"]])
