@@ -64,7 +64,8 @@ topics scores the weights in search.RELEVANCE at a range of cutoffs on the
 ranking eval's topics (eval_judge), which were judged in full by other
 judges against a written need, and are not fitted on: there a project is
 relevant when both judges give it a 2 or more (eval_judge.relevant), and
-fair when both give it a 1 or more. For each cutoff it gives, over the
+fair when the first judge gives it a 1 or more, since the second grades
+only a sample of what the first gave a 1. For each cutoff it gives, over the
 phrasings of the topics that have relevant projects, how many projects are
 kept, precision and recall of relevant ones, and F2, which counts recall
 twice as much as precision; the precision of fair ones; and how many are
@@ -359,7 +360,7 @@ def topics() -> None:
         for project, by_judge in judged.get(topic["id"], {}).items():
             if project in index.corpus.position:
                 relevant[index.corpus.position[project]] = eval_judge.relevant(by_judge)
-                fair[index.corpus.position[project]] = min(by_judge.values()) >= 1
+                fair[index.corpus.position[project]] = by_judge.get(eval_judge.FIRST, min(by_judge.values())) >= 1
         for form, query in topic["queries"].items():
             if form == "typo":  # scored apart in eval_rank, against its keywords
                 continue
