@@ -128,6 +128,16 @@ def test_a_word_read_as_another_gives_it_its_place_in_the_query():
     assert spelling.corrected("Sleep and Memroy in evanst") == "Sleep and memory in evanston"
 
 
+def test_a_quoted_phrase_is_found_whatever_its_case_and_letters():
+    (phrase,) = search.phrases('"Kiss of DEATH"')
+    assert phrase.within(["", "The \u212a\u0131\u017fS  of death"])
+    assert not phrase.within(["kiss of deathly"])
+    assert not phrase.within(["kiss", "of death"])
+    # A phrase PLAIN takes nothing from is still looked for.
+    assert search.phrases('"is"')[0].runs == ()
+    assert search.phrases('"is"')[0].within(["this IS it"])
+
+
 class StandIn:
     """A dense side without the model or the vectors: every project with a
     card gets a score from 0 to 0.6, fixed for each query."""
