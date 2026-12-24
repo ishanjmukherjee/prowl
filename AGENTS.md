@@ -62,8 +62,16 @@ Readings that need judgment (whether two records are one project, a project's ca
 - `backend/pipeline/claude_code.py` calls headless Claude Code, which is signed in on the same VM to a Claude subscription, and returns what an agy call does, so its runs go in the same ledger. The ranking eval's screen and first judge use it (`docs/eval.md`).
 - Gemini 4 Neon at medium effort is the default. Medium and high were compared on the AY URG links and cards in December 2026: they agreed on nearly every link verdict, every link high made medium made too, and medium's cards were as good and tighter, in about half the time.
 - Before a brief is run over everything, run it on a handpicked batch and read what comes back; fix the brief where the answers expose a real flaw.
+- When a brief or the data changes, read again only the ids it touches. Ask before reading again everything already read, and before moving to a costlier model or effort: in November 2026 a rerun nobody asked for, Opus over all 325 MMSS papers, ended with 91% of that week's limit used.
 - `data/provenance.jsonl` records who wrote what from the AY URG work on: every agent call, which run's answers were kept when two read the same ids, and what was set by hand. Readings made before it began are not in it.
 - `uv run python -m pipeline.agy report` sums tokens and list-price dollars, and estimates what agy's and Claude Code's limits hold from the quota readings taken around each run. Over the AY URG work, at third-party list prices for Neon ($3 and $15 a million tokens in and out), that was about $32 a five-hour window and $110 to $130 a week. The readings are whole percents, and any other use of the account at the time counts as the runs'.
+
+## Shared machines
+
+- Run the evals one after another, or cap each at a share of the cores with `OMP_NUM_THREADS`: torch otherwise takes every core for each. Two at once have taken 489 seconds where one took 162 on four cores, and 15.7 minutes where one took 4.7 on `fire-lightrail`'s two.
+- Compare search timings only within one container, one build after the other with nothing else running. Medians on Railway ranged from 67 to 165 ms with the host.
+- `fire-lightrail` is signed in to Railway as well, with `~/grantsearch-wt/grantsearch` linked to the project: read `railway metrics` and `railway logs --build` there before guessing at what production does, and leave the sign-in on the VM.
+- Remove a linked worktree once its branch has merged (`git worktree remove`). Each holds its own index and virtualenv, 2 to 3 GB, and merged ones were part of what has filled `fire-lightrail`'s disk.
 
 ## More
 
