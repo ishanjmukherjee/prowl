@@ -5,6 +5,9 @@ Usage: uv run --with pytest pytest test_eval.py
 
 import json
 
+import numpy as np
+
+import eval_index
 import eval_judge
 import eval_rank
 
@@ -117,3 +120,26 @@ def test_separation_is_the_chance_an_answerable_query_scores_higher():
     assert eval_rank.separation([0.8, 0.7], [0.5, 0.4]) == 1.0
     assert eval_rank.separation([0.5], [0.5]) == 0.5
     assert eval_rank.separation([], [0.5]) is None
+
+
+def test_a_query_is_embedded_once_across_runs(tmp_path, monkeypatch):
+    monkeypatch.setattr(eval_index, "CACHE", tmp_path / "work" / "embeddings.npz")
+    asked = []
+
+    def embed(query: str) -> np.ndarray:
+        asked.append(query)
+        return np.full(3, len(query), dtype=np.float32)
+
+    # Two runs at once, each with a query of its own, keep each other's.
+    first, second = eval_index.Kept(embed), eval_index.Kept(embed)
+    assert first("sleep").tolist() == first("sleep").tolist() == [5, 5, 5]
+    second("memory")
+    first.save()
+    second.save()
+    assert asked == ["sleep", "memory"]
+    third = eval_index.Kept(embed)
+    assert (third("sleep").tolist(), third("memory").tolist()) == ([5, 5, 5], [6, 6, 6])
+    assert asked == ["sleep", "memory"]
+    # Another model's are not read.
+    monkeypatch.setattr(eval_index, "MODEL", "another")
+    assert eval_index.Kept(embed).vectors == {}

@@ -185,9 +185,9 @@ def load() -> list[dict]:
 
 
 def run(by: str | None, pins: bool) -> None:
-    from search import Index
+    import eval_index
 
-    index = Index.load()
+    index = eval_index.load()
     if not pins:
         index.people.pins = lambda query, verbatim=False: ({}, False)
     rows = load()
