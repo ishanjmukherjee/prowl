@@ -105,6 +105,12 @@ def forms(word: str) -> tuple[str, ...]:
     return tuple(dict.fromkeys(runs + ["".join(runs)] if len(runs) > 1 else runs))
 
 
+def letters(word: str) -> int:
+    """The characters a folded word has, as a bit each: a to z, and one for
+    each digit."""
+    return functools.reduce(lambda bits, c: bits | 1 << (ord(c) - ord("0")), word, 0)
+
+
 def query_words(query: str) -> list[str]:
     """A query's words, with apostrophes dropped so "o'brien" is "obrien"."""
     return re.findall(r"[a-z0-9]+", fold(re.sub("['\u2019]", "", query)))
@@ -170,13 +176,38 @@ class People:
             if len(w) >= MIN_FUZZY:
                 self.by_sound[jellyfish.metaphone(w)].add(w)
         self.namer = NickNamer()
+        # In order, to find the name words a word begins, and by length, to
+        # find those a typo away.
+        self.sorted_words = sorted(self.words)
+        self.sized: dict[int, list[tuple[str, int]]] = defaultdict(list)
+        for w in self.sorted_words:
+            self.sized[len(w)].append((w, letters(w)))
+        # A query's words are matched again by each search it is part of,
+        # one a filter, a page or a letter typed, and by named after pins.
+        self.typos = functools.lru_cache(maxsize=4096)(self.typos)
+        self.pinned = functools.lru_cache(maxsize=256)(self.pinned)
 
-    def typos(self, q: str) -> list[str]:
+    def typos(self, q: str) -> tuple[str, ...]:
         """Name words a typo away from q: one edit for words under 8 letters, two from 8."""
         if len(q) < MIN_FUZZY:
-            return []
+            return ()
         limit = 1 if len(q) < 8 else 2
-        return [w for w in self.words if abs(len(w) - len(q)) <= limit and len(w) >= MIN_FUZZY and jellyfish.damerau_levenshtein_distance(q, w) <= limit]
+        own = letters(q)
+        # An edit changes at most two of the letters a word has: the one it
+        # takes out and the one it puts in. So words whose letters differ by
+        # more are passed over without measuring the distance.
+        return tuple(
+            w
+            for n in range(max(MIN_FUZZY, len(q) - limit), len(q) + limit + 1)
+            for w, has in self.sized.get(n, ())
+            if (own ^ has).bit_count() <= 2 * limit and jellyfish.damerau_levenshtein_distance(q, w) <= limit
+        )
+
+    def beginning(self, q: str) -> list[str]:
+        """Name words of MIN_PREFIX letters or more that q begins, or that begin q."""
+        first = bisect.bisect_left(self.sorted_words, q)
+        last = bisect.bisect_left(self.sorted_words, q + "\uffff")
+        return self.sorted_words[first:last] + [q[:n] for n in range(MIN_PREFIX, len(q)) if q[:n] in self.words]
 
     def word_matches(self, q: str, verbatim: bool = False) -> dict[str, float]:
         """Name words that query word q may be meant as, with how well each
@@ -198,8 +229,8 @@ class People:
                 add(w, TYPO)
         if len(q) >= MIN_PREFIX:
             # pipeline.records.first_match on words already folded and split
-            for w in self.words:
-                if w != q and len(w) >= MIN_PREFIX and (w.startswith(q) or q.startswith(w)):
+            for w in self.beginning(q):
+                if w != q:
                     add(w, NICKNAME)
         # A word the projects' own text uses is a word, not a misspelled name
         # ("than" is not a typo of Ethan, nor "arab" of Aran).
