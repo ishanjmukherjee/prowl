@@ -56,6 +56,7 @@ Usage: uv run python -m people QUERY
 
 import argparse
 import bisect
+import functools
 import re
 import unicodedata
 from collections import Counter, defaultdict
@@ -91,14 +92,17 @@ TEXT_PER_NAME = 2
 
 
 def fold(s: str) -> str:
+    if s.isascii():  # which only case can change
+        return s.casefold()
     return unicodedata.normalize("NFKD", fold_text(s)).encode("ascii", "ignore").decode().casefold()
 
 
-def forms(word: str) -> list[str]:
+@functools.cache
+def forms(word: str) -> tuple[str, ...]:
     """The ways a name word can be typed: its letter runs ("o", "connor") and,
     when there are several, all of them joined ("oconnor")."""
     runs = re.findall(r"[a-z0-9]+", fold(word))
-    return list(dict.fromkeys(runs + ["".join(runs)] if len(runs) > 1 else runs))
+    return tuple(dict.fromkeys(runs + ["".join(runs)] if len(runs) > 1 else runs))
 
 
 def query_words(query: str) -> list[str]:
