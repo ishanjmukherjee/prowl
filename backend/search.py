@@ -149,11 +149,10 @@ from pipeline.common import DATA_DIR, fold
 from pipeline.projects import (
     DIM,
     INDEX_DIR,
-    QUERY_MODEL,
-    QUERY_MODEL_REVISION,
     rows,
     stage,
 )
+from pipeline.query_model import QUERY_MODEL, QUERY_MODEL_REVISION
 from pipeline.records import same_person
 
 W_DOC = 1.0
