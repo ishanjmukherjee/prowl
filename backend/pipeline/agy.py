@@ -64,7 +64,7 @@ from pipeline.records import DATA_DIR
 ROOT = DATA_DIR.parent
 LEDGER = DATA_DIR / "provenance.jsonl"
 LOCK = threading.Lock()
-MODEL = "gemini-4-neon-high"
+MODEL = "gemini-4-neon-medium"
 # List prices in dollars per million tokens: (uncached input, cached input,
 # output with thinking). Gemini 4 Neon's are as third-party pricing pages
 # report them (December 2026); Google's own page was not checked.
