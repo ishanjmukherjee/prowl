@@ -143,12 +143,6 @@ class StandIn:
         return self.scores(str(i))
 
 
-@pytest.fixture(scope="module")
-def index() -> search.Index:
-    c = corpus.load()
-    return search.Index(c, StandIn(c))
-
-
 @pytest.mark.parametrize("query", ["sleep and memory", "voting rights", "music"])
 def test_the_modes_split_one_ranking(index, query):
     every = len(index.corpus.projects)

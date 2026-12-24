@@ -11,17 +11,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 import app
-import corpus
 import querylog
 import responses
 import search
-from test_search import StandIn
-
-
-@pytest.fixture(scope="module")
-def index() -> search.Index:
-    c = corpus.load()
-    return search.Index(c, StandIn(c))
 
 
 @pytest.fixture(scope="module")
