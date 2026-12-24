@@ -671,7 +671,13 @@ class Index:
         self.bm25 = bm25s.BM25(k1=BM25_K1)
         self.bm25.index(bm25s.tokenize(texts, stopwords="en", stemmer=stemmer, show_progress=False), show_progress=False)
         self.spelling = Spelling.of(texts, set(self.bm25.vocab_dict))
-        self.browse_orders = browse_orders(projects)
+        self.browse_orders = {sources: np.array(ids, dtype=int) for sources, ids in browse_orders(projects).items()}
+        # Every record of every project, as what search filters by: whose it
+        # is, its year, and the source filters that keep it.
+        records = [(i, r) for i, p in enumerate(projects) for r in p["records"]]
+        self.record_project = np.array([i for i, _ in records], dtype=int)
+        self.record_year = np.array([r["year"] for _, r in records], dtype=int)
+        self.record_filters = {f: np.array([r["source"] in held for _, r in records], dtype=bool) for f, held in FILTERS.items()}
         self.shown = [shown_text(p) for p in projects]
         self.acronyms = acronyms.expansions()
         self.people = People(projects)
@@ -741,7 +747,7 @@ class Index:
         best[i] = -np.inf
         return [projects[j] for j in np.argsort(-best, kind="stable")[:n]]
 
-    def offered(self, top: list[int], main: bool = False) -> list[str]:
+    def offered(self, top: np.ndarray, main: bool = False) -> list[str]:
         """The disciplines of these projects, or with main their main ones,
         the commonest first and, of two as common, the one met first."""
         if not len(top):
@@ -752,9 +758,9 @@ class Index:
         counts = filed.sum(axis=0)
         return [disciplines.IDS[j] for j in np.lexsort((filed.argmax(axis=0), -counts)) if counts[j]]
 
-    def empty(self, ranked: list[int]) -> list[str]:
+    def empty(self, ranked: np.ndarray) -> list[str]:
         """The disciplines none of these projects are filed under."""
-        held = self.corpus.filed[np.asarray(ranked, dtype=int)].any(axis=0)
+        held = self.corpus.filed[ranked].any(axis=0)
         return [d for d, some in zip(disciplines.IDS, held) if not some]
 
     def search(
@@ -790,30 +796,36 @@ class Index:
         mode = Mode(mode)  # a mode it does not know is an error, not RELEVANT
         choices = tuple(tuple(disciplines.IDS.index(d) for d in choice) for choice in chosen)
 
-        def page(ranked: list[int], offered: list[str], browsing: bool = False, weaker: list[int] = ()) -> SearchPage:
+        def page(ranked: np.ndarray, offered: list[str], browsing: bool = False, weaker: np.ndarray = np.zeros(0, dtype=int)) -> SearchPage:
             empty = self.empty(ranked)
             if newest_first and not browsing:
-                ranked, weaker = newest(ranked), newest(list(weaker))
+                ranked, weaker = newest(ranked), newest(weaker)
             ranked, filed = parts(self.corpus.filed, choices, ranked, browsing)
-            weaker = parts(self.corpus.filed, choices, list(weaker), browsing)[0]
+            weaker = parts(self.corpus.filed, choices, weaker, browsing)[0]
             shown = ranked + weaker if mode == Mode.WITH_WEAKER else ranked
             return SearchPage([projects[i] for i in shown[offset : offset + n]], len(shown), len(weaker), offered, empty, filed)
 
-        kept = {s for f in sources for s in FILTERS[f]}
+        # The records the filters keep, and the projects with one.
+        held = np.ones(len(self.record_project), dtype=bool)
+        if sources:
+            held &= np.any([self.record_filters[f] for f in sources], axis=0)
+        if year_range is not None:
+            held &= (year_range[0] <= self.record_year) & (self.record_year <= year_range[1])
+        keep = np.zeros(len(projects), dtype=bool)
+        keep[self.record_project[held]] = True
 
-        def held(r: dict) -> bool:
-            return (not sources or r["source"] in kept) and (year_range is None or year_range[0] <= r["year"] <= year_range[1])
+        def newest(ids: np.ndarray) -> np.ndarray:
+            latest = np.zeros(len(projects), dtype=int)
+            np.maximum.at(latest, self.record_project[held], self.record_year[held])
+            return ids[np.argsort(-latest[ids], kind="stable")]
 
-        def newest(ids: list[int]) -> list[int]:
-            return sorted(ids, key=lambda i: -max(r["year"] for r in projects[i]["records"] if held(r)))
-
-        keep = np.array([any(held(r) for r in p["records"]) for p in projects])
         quoted = phrases(query)
         if quoted:
             keep &= np.array([all(q.within(texts) for q in quoted) for texts in self.shown])
             query = re.sub(f"[{QUOTE_MARKS}]", " ", query)
         if not query.strip():
-            order = [i for i in self.browse_orders[frozenset(sources)] if keep[i]]
+            order = self.browse_orders[frozenset(sources)]
+            order = order[keep[order]]
             return page(order, self.offered(order, main=True), browsing=True)
         # The tokenizer drops stopwords and one-character words, which can
         # leave nothing to score ("a", "the"); the dense side still ranks.
@@ -829,20 +841,24 @@ class Index:
             (i for i in map(self.corpus.position.get, pins) if keep[i]),
             key=lambda i: (-pins[projects[i]["id"]], 0 if more_words else -max(years(projects[i])), -fused[i]),
         )
-        taken = set(pinned)
-        ranked = pinned + [i for i in np.argsort(-fused, kind="stable") if fused[i] > 0 and i not in taken]
+        left = fused > 0
+        left[pinned] = False
+        ranked = np.argsort(-fused, kind="stable")
+        ranked = np.concatenate([np.array(pinned, dtype=int), ranked[left[ranked]]])
         if quoted:
-            taken |= set(ranked)
-            ranked += [i for i in self.browse_orders[frozenset()] if keep[i] and i not in taken]
+            keep[ranked] = False
+            rest = self.browse_orders[frozenset()]
+            ranked = np.concatenate([ranked, rest[keep[rest]]])
         if quoted or mode == Mode.RANKING:
             return page(ranked, self.offered(ranked[:FACET_N]))
         # Only the projects likely to be relevant are results, the pinned
         # always among them; the rest are weaker matches.
         relevant = self.relevance(scores.dense, scores.coverage) >= CUTOFF
         relevant[pinned] = True
-        weaker = [i for i in ranked if not relevant[i]]
-        ranked = [i for i in ranked if relevant[i]]
-        return page(ranked, self.offered((ranked or (weaker if mode == Mode.WITH_WEAKER else []))[:FACET_N]), weaker=weaker)
+        weaker = ranked[~relevant[ranked]]
+        ranked = ranked[relevant[ranked]]
+        best = weaker if mode == Mode.WITH_WEAKER and not len(ranked) else ranked
+        return page(ranked, self.offered(best[:FACET_N]), weaker=weaker)
 
     def named(self, query: str, verbatim: bool = False) -> dict[str, list[str]]:
         """For each project search puts first because the query names someone
@@ -856,21 +872,22 @@ class Index:
         return self.spelling.readings(query)
 
 
-def parts(filed: np.ndarray, choices: tuple[tuple[int, ...], ...], ranked: list[int], by_match: bool) -> tuple[list[int], dict | None]:
+def parts(filed: np.ndarray, choices: tuple[tuple[int, ...], ...], ranked: list[int] | np.ndarray, by_match: bool) -> tuple[list[int], dict | None]:
     """The projects of ranked that meet any of the choices, each the columns
     of filed (projects by disciplines) that meet it: those that meet them all
     first, then the rest, each part in ranked's order, or with by_match the
     rest by how many they meet, the most first. And, for two choices or
     more, {"of", "all", "any"}: how many choices there are, how many projects
     meet them all, and how many are the rest; None for fewer."""
+    ranked = np.asarray(ranked, dtype=int)
     if not choices:
-        return ranked, None
-    met = np.sum([filed[:, list(columns)].any(axis=1) for columns in choices], axis=0)
-    every = [i for i in ranked if met[i] == len(choices)]
-    rest = [i for i in ranked if 0 < met[i] < len(choices)]
+        return ranked.tolist(), None
+    met = np.sum([filed[:, list(columns)].any(axis=1) for columns in choices], axis=0)[ranked]
+    some = (met > 0) & (met < len(choices))
+    every, rest = ranked[met == len(choices)], ranked[some]
     if by_match:
-        rest.sort(key=lambda i: -met[i])
-    return every + rest, {"of": len(choices), "all": len(every), "any": len(rest)} if len(choices) > 1 else None
+        rest = rest[np.argsort(-met[some], kind="stable")]
+    return every.tolist() + rest.tolist(), {"of": len(choices), "all": len(every), "any": len(rest)} if len(choices) > 1 else None
 
 
 def main() -> None:
