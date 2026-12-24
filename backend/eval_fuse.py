@@ -64,16 +64,9 @@ MIN_HALF = 6  # letters of the last word of a query that is scored half typed
 TARGETS = {"topics": ("nDCG@10", "R@20"), "typo": ("typo nDCG@10",)}
 
 
-def prepared():
-    """An index that keeps what no setting changes: each query's embedding,
-    its dense scores under the weights they were made with, and its pins."""
-    index = eval_index.load()
-    dense = index.dense.scores
-    scores = functools.cache(lambda query, *weights: dense(query))
-    index.dense.scores = lambda query: scores(query, search.W_DOC, search.W_QUERY)
-    index.people.pins = functools.cache(index.people.pins)
-    index.scores.cache_clear()  # none kept from the dense side replaced above
-    return index
+def half_typed(query: str) -> str | None:
+    """A topic's keywords query as scored half typed, if it is."""
+    return query[:-HALF] if len(query.split()[-1]) >= MIN_HALF else None
 
 
 def measured(index, names: list[dict], known: list[dict], judged: dict[str, set[str]]) -> dict:
@@ -86,9 +79,8 @@ def measured(index, names: list[dict], known: list[dict], judged: dict[str, set[
             topics[k] = {m: eval_rank.topic_score(row, m) for m in eval_rank.MEASURES}
             if "typo" in row["forms"]:
                 topics[k] |= {f"typo {m}": row["forms"]["typo"][m] for m in ("nDCG@10", "R@20")}
-            words = row["query"].split()
-            if len(words[-1]) >= MIN_HALF:
-                ranked = eval_judge.rankings(index, row["query"][:-HALF], eval_rank.DEPTH)["hybrid"]
+            if half := half_typed(row["query"]):
+                ranked = eval_judge.rankings(index, half, eval_rank.DEPTH)["hybrid"]
                 topics[k] |= {"half P@10": len(judged[k] & set(ranked[:10])) / 10, "half R@20": eval_rank.recall(ranked, judged[k], 20)}
     return {"topics": topics, "names": [first for first, _ in eval_names.ranks(index, names)], "known": [first for first, _ in eval_topics.found(index, known)]}
 
@@ -122,8 +114,12 @@ def main() -> None:
     settings = list(itertools.product(*values))
     target = TARGETS[args.target]
 
-    index = prepared()
+    # Both keep what no setting changes: each query's cosines, and its pins.
+    index = eval_index.load()
+    index.people.pins = functools.cache(index.people.pins)
     names, known = eval_names.load(), eval_topics.known()
+    phrasings = [t["queries"] for t in eval_judge.topics()]
+    queries = [r["query"] for r in names + known] + [q for forms in phrasings for q in (*forms.values(), half_typed(forms["keywords"])) if q]
     grades = eval_judge.grades(eval_judge.load(eval_judge.CORPUS))
     judged = {t: {id for id, x in g.items() if eval_judge.relevant(x)} for t, g in grades.items()}
     results = {}
@@ -133,6 +129,7 @@ def main() -> None:
         # Both keep what the constants just changed (see Index.scores).
         index.spelling.meant.cache_clear()
         index.scores.cache_clear()
+        eval_index.prepare(index, queries)  # a constant can change how a query is read
         results[setting] = measured(index, names, known, judged)
     for c, v in zip(constants, now):
         setattr(search, c, v)

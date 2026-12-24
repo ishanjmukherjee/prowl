@@ -127,7 +127,7 @@ def score(ranker: str, index=None) -> dict:
     """Every topic's queries searched and scored: {topics: {id: {intent, relevant, forms: {form: {measure: value}}}}, ...}."""
     import eval_index
 
-    index = index or eval_index.load()
+    index = index or eval_index.load(q for t in eval_judge.topics() for q in t["queries"].values())
     texts = eval_judge.shown(index.corpus.projects)
     corpus = eval_judge.load(eval_judge.CORPUS)
     stale = sum(1 for r in corpus if texts.get(r["id"], {}).get("key") != r["key"]) + len(set(texts) - {r["id"] for r in corpus})
