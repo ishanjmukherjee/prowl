@@ -191,6 +191,11 @@ FACET_N = 50  # the results a query's disciplines are counted over
 SCORES_KEPT = 256
 QUOTE_MARKS = "\"\u201c\u201d"
 QUOTED = re.compile(f"[{QUOTE_MARKS}]([^{QUOTE_MARKS}]*)[{QUOTE_MARKS}]")
+# What a phrase's words must leave in any text they match, once in lower case
+# (see Phrase): their runs of ASCII letters and digits, stopping at i, k and s,
+# which re.IGNORECASE also matches to letters that lower() does not turn into
+# them, or not into them alone (\u0130, \u0131, \u017f).
+PLAIN = re.compile("[a-hjl-rt-z0-9]+")
 
 stemmer = Stemmer.Stemmer("english")
 
@@ -373,15 +378,35 @@ def public(p: dict) -> dict:
     }
 
 
-def phrases(query: str) -> list[re.Pattern]:
-    """A pattern for each quoted phrase of a query; see the module docstring."""
-    patterns = []
+@dataclass(frozen=True)
+class Phrase:
+    """A quoted phrase of a query. pattern finds it in a text. runs are the
+    parts of its words that any text it is in must hold once in lower case
+    (see PLAIN), which rule out nearly every text at a fraction of the
+    pattern's cost."""
+
+    pattern: re.Pattern
+    runs: tuple[str, ...]
+
+    def within(self, texts: list[str]) -> bool:
+        for text in texts:
+            lower = text.lower()
+            if all(run in lower for run in self.runs) and self.pattern.search(text):
+                return True
+        return False
+
+
+def phrases(query: str) -> list[Phrase]:
+    """Each quoted phrase of a query; see the module docstring."""
+    found = []
     for phrase in QUOTED.findall(query):
         if words := phrase.split():
             start = r"(?<!\w)" if re.match(r"\w", words[0]) else ""
             end = r"(?!\w)" if re.search(r"\w$", words[-1]) else ""
-            patterns.append(re.compile(start + r"\s+".join(map(re.escape, words)) + end, re.IGNORECASE))
-    return patterns
+            pattern = re.compile(start + r"\s+".join(map(re.escape, words)) + end, re.IGNORECASE)
+            runs = {run for word in words for run in PLAIN.findall(word.lower())}
+            found.append(Phrase(pattern, tuple(sorted(runs, key=len, reverse=True))))
+    return found
 
 
 def shown_text(p: dict) -> list[str]:
@@ -770,7 +795,7 @@ class Index:
         keep = np.array([any(held(r) for r in p["records"]) for p in projects])
         quoted = phrases(query)
         if quoted:
-            keep &= np.array([all(any(q.search(t) for t in texts) for q in quoted) for texts in self.shown])
+            keep &= np.array([all(q.within(texts) for q in quoted) for texts in self.shown])
             query = re.sub(f"[{QUOTE_MARKS}]", " ", query)
         if not query.strip():
             order = [i for i in self.browse_orders[frozenset(sources)] if keep[i]]
