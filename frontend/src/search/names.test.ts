@@ -29,6 +29,11 @@ beforeEach(async () => {
   page = await import('./names.ts')
 })
 
+test('the names are asked for once, at a low priority', async () => {
+  await Promise.all([page.fetchNames(), page.loadNames()])
+  expect(vi.mocked(fetch).mock.calls).toEqual([['/api/names', { priority: 'low' }]])
+})
+
 test.each([
   ['david u', 'ttal'],
   ['Work by david utt', 'al'],

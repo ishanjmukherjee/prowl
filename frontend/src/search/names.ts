@@ -7,10 +7,12 @@ export type NameIndex = { list: Name[]; keys: Set<string>; words: Set<string> }
 let download: Promise<Response> | null = null
 let names: Promise<NameIndex | null> | null = null
 
-// Starts downloading the names, once, when a search box is first focused.
+// Starts downloading the names, once, when a search box is first focused. At
+// a low priority, as the first search is (see early.ts), or on a slow link
+// they would come before its results.
 export function fetchNames() {
   if (!download) {
-    download = fetch('/api/names')
+    download = fetch('/api/names', { priority: 'low' })
     // loadNames reports a failure.
     download.catch(() => {})
   }

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 // The early script and the app are built apart, each with its own copy of the
 // modules they share, so each is run here with the modules loaded anew.
 
-let sent: { url: string; headers: Record<string, string> }[]
+let sent: { url: string; headers: Record<string, string>; priority?: string }[]
 let stored: Map<string, string> | null
 
 function open(path: string) {
@@ -35,8 +35,8 @@ beforeEach(() => {
   vi.stubGlobal('innerWidth', 1280)
   vi.stubGlobal('innerHeight', 720)
   vi.stubGlobal('document', { referrer: 'https://www.google.com/' })
-  vi.stubGlobal('fetch', (url: string, { headers }: { headers: Record<string, string> }) => {
-    sent.push({ url, headers })
+  vi.stubGlobal('fetch', (url: string, { headers, priority }: { headers: Record<string, string>; priority?: string }) => {
+    sent.push({ url, headers, priority })
     return Promise.resolve(new Response('{}'))
   })
 })
@@ -82,6 +82,7 @@ test.each([true, false])('the app opens on the early search, sent as its own wou
     const { headers } = await appSearch()
     expect(sent).toHaveLength(1)
     expect(sent[0].url).toBe(own.url)
+    expect([own.priority, sent[0].priority]).toEqual([undefined, 'low'])
     expect(headers).toBe(sent[0].headers)
     const visit = headers['X-Visit']
     expect(visit).toBeTruthy()
@@ -98,5 +99,5 @@ test.each([true, false])('the app opens on the early search, sent as its own wou
 test.each(['/p/12', '/p/12/'])('%s opens on its project, which is not numbered', async (path) => {
   open(path)
   await early()
-  expect(sent).toEqual([{ url: '/api/project/12', headers: { 'X-Visit': expect.any(String), 'X-Client': expect.any(String) } }])
+  expect(sent).toEqual([{ url: '/api/project/12', headers: { 'X-Visit': expect.any(String), 'X-Client': expect.any(String) }, priority: 'low' }])
 })

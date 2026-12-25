@@ -10,6 +10,7 @@ Results update as a visitor types, so whatever is on screen must stay put: the d
 
 The HTML itself sends the page's first request (`frontend/src/early.ts`), so that the answer and the app come at once rather than one after the other.
 
+- It is sent at a low priority. The answer is of no use before the app, and at the default one it can take turns with the app on a slow link: on a simulated one that shared itself so, a search page was drawn about 0.1 s later. The names to complete are sent for at a low priority too: at the default one they came before the results whenever the server took long to answer, by 0.7 s.
 - It is a script because the request carries the query log's headers, which `<link rel="preload">` can't.
 - The project page's answer isn't written into its HTML, which would save the request altogether: `/api/project` is what logs that the page was opened.
 

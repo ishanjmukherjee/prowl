@@ -37,10 +37,10 @@ declare global {
   }
 }
 
-export function send(url: string, more: Record<string, string> = {}): Sent {
+export function send(url: string, more: Record<string, string> = {}, priority?: RequestPriority): Sent {
   const turn = new AbortController()
   const headers = { ...visitHeaders(), ...more }
-  return { url, headers, turn, answer: fetch(url, { signal: turn.signal, headers }) }
+  return { url, headers, turn, answer: fetch(url, { signal: turn.signal, headers, priority }) }
 }
 
 // The early request, if it is for this URL. Only the app's first request can
