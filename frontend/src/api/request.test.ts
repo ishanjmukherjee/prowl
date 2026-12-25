@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { load, type Trouble } from './request.ts'
+import { load, send, type Trouble } from './request.ts'
 
 vi.mock('../telemetry.ts', () => ({ visitHeaders: () => ({ 'X-Visit': 'v' }) }))
 
@@ -53,9 +53,10 @@ function begin(fate: (i: number) => Fate, headers?: () => Record<string, string>
   fates = fate
   const controller = new AbortController()
   const told: [number, Trouble][] = []
-  const got: { text?: string; status?: number; at?: number; error?: unknown } = {}
+  const got: { text?: string; status?: number; at?: number; seq?: string; error?: unknown } = {}
   load('/api', controller.signal, (t) => told.push([Date.now() - start, t]), headers).then(
-    async (resp) => Object.assign(got, { at: Date.now() - start, status: resp.status, text: await resp.text() }),
+    async ({ resp, headers }) =>
+      Object.assign(got, { at: Date.now() - start, status: resp.status, seq: headers['X-Seq'], text: await resp.text() }),
     (error) => Object.assign(got, { error }),
   )
   return { controller, told, got }
@@ -66,7 +67,7 @@ const times = () => sent.map((s) => s.at)
 test('an answer is given whole, from one request', async () => {
   const { told, got } = begin(() => [100, 10, 10, 10])
   await pass(120_000)
-  expect(got).toEqual({ at: 130, status: 200, text: '012' })
+  expect(got).toEqual({ at: 130, status: 200, seq: undefined, text: '012' })
   expect(times()).toEqual([0])
   expect(told).toEqual([])
 })
@@ -83,7 +84,7 @@ test.each<Fate>(['lost', 502, 503, 504, 522])('after a %s it asks again, with ne
   let n = 0
   const { told, got } = begin((i) => (i === 0 ? fate : [50, 10]), () => ({ 'X-Seq': String(++n) }))
   await pass(5_000)
-  expect(got).toMatchObject({ at: 1060, text: '0' })
+  expect(got).toMatchObject({ at: 1060, seq: '2', text: '0' })
   expect(sent.map((s) => s.headers)).toEqual([{ 'X-Visit': 'v', 'X-Seq': '1' }, { 'X-Visit': 'v', 'X-Seq': '2' }])
   expect(told).toEqual([[0, 'retrying']])
 })
@@ -179,4 +180,74 @@ test('an abort ends it, whether it is waiting for an answer or to ask again', as
     expect(told).toHaveLength(before)
     expect(vi.getTimerCount()).toBe(0)
   }
+})
+
+// Sends a request as early.ts does, a while before the app loads the same.
+async function beginEarly(fate: (i: number) => Fate) {
+  fates = fate
+  const early = (window.early = send('/api', { 'X-Seq': '1' }))
+  early.answer.catch(() => {})
+  await pass(1_000)
+  let n = 1
+  return { early, ...begin(fate, () => ({ 'X-Seq': String(++n) })) }
+}
+const seqs = () => sent.map((s) => s.headers['X-Seq'])
+
+test.each<[string, Fate, number]>([
+  ['has come', [50, 10], 1_000],
+  ['is on its way', [1_500, 10], 1_510],
+])('an early request is the first try, when its answer %s', async (_, fate, at) => {
+  const { got, told } = await beginEarly(() => fate)
+  await pass(120_000)
+  expect(got).toMatchObject({ at, seq: '1', text: '0' })
+  expect(sent).toEqual([{ at: 0, headers: { 'X-Visit': 'v', 'X-Seq': '1' } }])
+  expect(told).toEqual([])
+})
+
+test.each<Fate>(['lost', 502])('after an early request met a %s it asks again, with new headers', async (fate) => {
+  const { got, told } = await beginEarly((i) => (i === 0 ? fate : [50, 10]))
+  await pass(5_000)
+  expect(got).toMatchObject({ at: 2_060, seq: '2', text: '0' })
+  expect(seqs()).toEqual(['1', '2'])
+  expect(told).toEqual([[1_000, 'retrying']])
+})
+
+test('an early request that stalls is asked for again', async () => {
+  const { got } = await beginEarly((i) => (i === 0 ? [50, 10, null] : [50, 10]))
+  await pass(60_000)
+  // 15 s from when it is taken over, and a pause of 1 s.
+  expect(times()).toEqual([0, 17_000])
+  expect(got).toMatchObject({ seq: '2', text: '0' })
+})
+
+test('an abort ends an early request', async () => {
+  const { early, controller, got } = await beginEarly(() => [null])
+  const { signal } = early.turn
+  controller.abort()
+  expect(signal.aborted).toBe(true)
+  await pass(3_600_000)
+  expect(got.error).toBe(controller.signal.reason)
+  expect(sent).toHaveLength(1)
+  expect(vi.getTimerCount()).toBe(0)
+})
+
+test('an early request for another URL is ended, and not given', async () => {
+  fates = (i) => (i === 0 ? [50, 10] : [50, 10, 10])
+  const early = (window.early = send('/api?q=before', { 'X-Seq': '1' }))
+  early.answer.catch(() => {})
+  const { got } = begin(fates, () => ({ 'X-Seq': '2' }))
+  await pass(5_000)
+  expect(early.turn.signal.aborted).toBe(true)
+  await expect(early.answer).rejects.toThrow('no longer wanted')
+  expect(got).toMatchObject({ seq: '2', text: '01' })
+  expect(seqs()).toEqual(['1', '2'])
+})
+
+test('only the first request can have the early one', async () => {
+  const { got } = await beginEarly(() => [50, 10])
+  await pass(100)
+  expect(got.seq).toBe('1')
+  const later = begin(() => [50, 10], () => ({ 'X-Seq': '2' }))
+  await pass(100)
+  expect(later.got.seq).toBe('2')
 })

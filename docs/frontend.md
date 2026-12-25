@@ -6,6 +6,13 @@ The decisions behind how results and the controls around them look and behave. `
 
 Results update as a visitor types, so whatever is on screen must stay put: the discipline row keeps one line and its height whatever is chosen or offered, the list of all disciplines doesn't scroll the page while it is open, and the feedback question goes in below what is in view.
 
+## The first request
+
+The HTML itself sends the page's first request (`frontend/src/early.ts`), so that the answer and the app come at once rather than one after the other.
+
+- It is a script because the request carries the query log's headers, which `<link rel="preload">` can't.
+- The project page's answer isn't written into its HTML, which would save the request altogether: `/api/project` is what logs that the page was opened.
+
 ## When no answer comes
 
 A search or a project's page that gets no answer is asked for again by the page itself, for about a minute, and then whenever the browser comes back online or the visitor asks (`frontend/src/api/request.ts`). It says so in the place of the count, which is the last search's, on the count's own line: the notice comes and goes by itself, so it must not move the results under it.

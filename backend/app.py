@@ -487,9 +487,10 @@ if FRONTEND_DIR.exists():
         held = f'<meta name="projects" content="{len(app.state.index.corpus.projects)}" /><link rel="canonical" href="{prerender.ORIGIN}/" />{app.state.home}'
         return HTMLResponse(page.replace("<title>", f"{held}<title>", 1), headers=VARY)
 
-    # A browse page is the page's shell without the app, which would draw
-    # the search over it: its head, the site's styles, and the list.
-    shell = re.sub(r'<script type="module"[^>]*></script>\s*', "", page)
+    # A browse page is the page's shell without its scripts, which would make
+    # a search and draw it over the list: its head, less those but with the
+    # description of the site, the site's styles, and the list.
+    shell = re.sub(r'<script(?! type="application/ld\+json").*?</script>\s*', "", page, flags=re.S)
     shell = re.sub(r'<div id="root">.*?</div>', '<div id="root">{body}</div>', shell, count=1, flags=re.S)
 
     @app.get("/browse", response_class=HTMLResponse)

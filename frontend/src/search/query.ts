@@ -75,6 +75,7 @@ export function apiParams(query: Query) {
   params.set('offset', String((query.page - 1) * PAGE))
   return params
 }
+export const apiUrl = (query: Query) => `/api/search?${apiParams(query)}`
 
 // A wholly chosen area is named once, as area, in place of each of its
 // disciplines.

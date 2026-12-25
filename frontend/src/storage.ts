@@ -1,7 +1,14 @@
+declare global {
+  interface Window {
+    kept?: Map<string, string>
+  }
+}
+
 // What the tab keeps in sessionStorage: the query log's visit and search
 // numbers (see telemetry.ts) and a feedback draft. Where the browser refuses
-// storage, it lasts until the page is left.
-const kept = new Map<string, string>()
+// storage, it lasts until the page is left, on window because early.ts is
+// built apart from the app and has its own copy of this module.
+const kept = (window.kept ??= new Map())
 
 export function recall(key: string) {
   try {

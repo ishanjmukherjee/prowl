@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { load, type Trouble } from './api/request.ts'
 import { type ProjectResponse } from './api/types.ts'
 import { Footer, Header, SITE } from './layout.tsx'
-import { untitled } from './project.ts'
+import { projectUrl, untitled } from './project.ts'
 import { NameSearch } from './result/context.ts'
 import { Result } from './result/Result.tsx'
 import { SearchBox } from './search/SearchBox.tsx'
@@ -21,7 +21,7 @@ export function ProjectPage({ number, onSearch }: { number: string; onSearch: (q
     const controller = new AbortController()
     ;(async () => {
       try {
-        const resp = await load(`/api/project/${number}`, controller.signal, setTrouble)
+        const { resp } = await load(projectUrl(number), controller.signal, setTrouble)
         if (resp.status === 404) {
           setTrouble(null)
           setMissing(true)

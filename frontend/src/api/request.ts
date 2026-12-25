@@ -26,9 +26,38 @@ const KEEP_ON_MS = 60_000
 // server, as while it restarts on a deploy.
 const UNREACHED = [502, 503, 504, 520, 521, 522, 523, 524]
 
-// A URL's response, asked for again while the server can't be reached, with
-// headers made anew each time. Tells onTrouble how that goes. It rejects only
-// on an abort, which the caller checks for itself.
+// A request under way: the headers it was sent with, what ends it, and its
+// answer once that begins.
+type Sent = { url: string; headers: Record<string, string>; turn: AbortController; answer: Promise<Response> }
+
+declare global {
+  interface Window {
+    // The page's first request, sent by early.ts before the app had come.
+    early?: Sent
+  }
+}
+
+export function send(url: string, more: Record<string, string> = {}): Sent {
+  const turn = new AbortController()
+  const headers = { ...visitHeaders(), ...more }
+  return { url, headers, turn, answer: fetch(url, { signal: turn.signal, headers }) }
+}
+
+// The early request, if it is for this URL. Only the app's first request can
+// have it: if that is for another, as when the visitor went back while the
+// app was on its way, the early one is ended.
+function takeEarly(url: string) {
+  const early = window.early
+  window.early = undefined
+  if (early?.url === url) return early
+  early?.turn.abort(new Error(`${early.url} is no longer wanted`))
+}
+
+// A URL's response, and the headers that brought it. It is asked for again
+// while the server can't be reached, with headers made anew each time; the
+// first try is the early request, if that was for the same URL. Tells
+// onTrouble how that goes. It rejects only on an abort, which the caller
+// checks for itself.
 export async function load(
   url: string,
   signal: AbortSignal,
@@ -37,6 +66,7 @@ export async function load(
 ) {
   let since = Date.now()
   let failures = 0
+  let early = takeEarly(url)
   // Ends the try or the pause under way.
   let turn = new AbortController()
   const abort = () => turn.abort(signal.reason)
@@ -52,8 +82,10 @@ export async function load(
   try {
     for (;;) {
       try {
-        turn = new AbortController()
-        return await get(url, turn, headers(), Math.min(STALL_MS * 2 ** failures, MAX_STALL_MS))
+        const sent = early ?? send(url, headers())
+        early = undefined
+        turn = sent.turn
+        return { resp: await receive(sent, Math.min(STALL_MS * 2 ** failures, MAX_STALL_MS)), headers: sent.headers }
       } catch (e) {
         signal.throwIfAborted()
         console.error(e)
@@ -78,13 +110,13 @@ export async function load(
   }
 }
 
-// One try at a response, given once all of it is here, so that a connection
+// The answer to one try, given once all of it is here, so that a connection
 // lost partway fails here too, apart from errors in our own code.
-async function get(url: string, turn: AbortController, headers: Record<string, string>, stall: number) {
+async function receive({ url, turn, answer }: Sent, stall: number) {
   const stalled = () => turn.abort(new Error(`${url} stalled`))
   let timer = setTimeout(stalled, stall)
   try {
-    const resp = await fetch(url, { signal: turn.signal, headers: { ...visitHeaders(), ...headers } })
+    const resp = await answer
     if (UNREACHED.includes(resp.status)) throw new Error(`${url} returned ${resp.status}`)
     const reader = resp.body!.getReader()
     const parts: BlobPart[] = []

@@ -1,8 +1,8 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { load, type Trouble } from '../api/request.ts'
 import type { SearchResponse } from '../api/types.ts'
-import { type Cause, nextSeq, onScreen } from '../telemetry.ts'
-import { apiParams, PAGE, type Query, searchUrl } from './query.ts'
+import { type Cause, onScreen, searchHeaders } from '../telemetry.ts'
+import { apiUrl, PAGE, type Query, searchUrl } from './query.ts'
 import { type Request, shown } from './shown.ts'
 
 // A move to a search: the query, why it was made, for the query log, and
@@ -25,24 +25,13 @@ export function useSearch(nav: Nav, onPastLast: (last: number) => void) {
     const { query, cause, instant } = nav
     const url = searchUrl(query, query.page)
     window.history.replaceState(null, '', url)
-    const params = apiParams(query)
     const controller = new AbortController()
     const timer = setTimeout(
       async () => {
         setLoading(true)
         setTrouble((t) => (t === 'stopped' ? 'retrying' : t))
         try {
-          // Each time it is sent, a search gets its next number, so that one
-          // whose answer was lost on the way is in the query log as a search
-          // never on screen, like one the next keystroke replaced.
-          let seq = 0
-          const numbered = () => {
-            seq = nextSeq()
-            const sent: Record<string, string> = { 'X-Seq': String(seq), 'X-Cause': cause }
-            if (onScreen.seq !== null) sent['X-Shown'] = String(onScreen.seq)
-            return sent
-          }
-          const resp = await load(`/api/search?${params}`, controller.signal, setTrouble, numbered)
+          const { resp, headers } = await load(apiUrl(query), controller.signal, setTrouble, () => searchHeaders(cause))
           if (!resp.ok) throw new Error(`/api/search returned ${resp.status}`)
           const response: SearchResponse = await resp.json()
           if (controller.signal.aborted) return
@@ -50,6 +39,7 @@ export function useSearch(nav: Nav, onPastLast: (last: number) => void) {
             pastLast(Math.ceil(response.total / PAGE))
             return
           }
+          const seq = Number(headers['X-Seq'])
           onScreen.seq = seq
           setAnswered({ request: { query, seq, url }, response })
           setTrouble(null)
