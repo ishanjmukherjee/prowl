@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Ask } from '../feedback/Ask.tsx'
 import { useAsk } from '../feedback/asking.ts'
-import { arrive, push as pushEntry, returned, returnTo } from '../kept.ts'
+import { arrive, push as pushEntry, returned, returnTo, show } from '../kept.ts'
 import { Footer, Header, SITE } from '../layout.tsx'
 import { FIRST_YEAR, LAST_YEAR, projectNumber, type Source, SOURCES } from '../project.ts'
 import { Filter, NameSearch, Opened, Quotes } from '../result/context.ts'
@@ -20,19 +20,19 @@ import { YearSelect } from './YearSelect.tsx'
 // and its words as typed again.
 const fresh = (q: string) => ({ q, page: 1, all: false, verbatim: false })
 
-// The move to the search in the page's URL, as the page opens or on Back and
-// Forward.
-function toUrl(cause: Cause): Nav {
-  arrive()
+// The move to the search in the page's URL. On a return from another page (see
+// kept.ts), the search isn't sent again if its results were kept.
+function toUrl(cause: Cause, resumed = false): Nav {
   const query = readUrl()
-  return { query, cause, instant: true, kept: returned(searchUrl(query, query.page)) }
+  const kept = returned(searchUrl(query, query.page))
+  return { query, cause: resumed && kept ? null : cause, instant: true, kept }
 }
 
-export function SearchPage({ arrival }: { arrival: Cause }) {
-  const [nav, setNav] = useState(() => toUrl(arrival))
+export function SearchPage({ arrival, resumed }: { arrival: Cause; resumed: boolean }) {
+  const [nav, setNav] = useState(() => toUrl(arrival, resumed))
   const { query } = nav
   const { q, sources, from, to, disciplines, page } = query
-  const { view, opened, loading, trouble } = useSearch(nav, (last) =>
+  const { answered, view, loading, trouble } = useSearch(nav, (last) =>
     setNav({ query: { ...query, page: last }, cause: 'page', instant: true }),
   )
 
@@ -53,8 +53,10 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
     // Back and Forward go by the results (returnTo), not by the page's height.
     window.history.scrollRestoration = 'manual'
     const back = () => {
-      // On a project's address, App shows its page instead.
-      if (!projectNumber(window.location.pathname)) setNav(toUrl('back'))
+      // Another page than this, a project's or one a search was left on, is
+      // App's to show.
+      if (arrive() || projectNumber(window.location.pathname)) return
+      setNav(toUrl('back'))
     }
     window.addEventListener('popstate', back)
     return () => window.removeEventListener('popstate', back)
@@ -85,7 +87,11 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
 
   // The feedback question, once it is put, and how many results come before it.
   const results = view?.results ?? null
-  const [asking, changeAsking] = useAsk(view !== null && view.total > 0 && q.trim() !== '', view?.seq ?? 0)
+  const [asking, changeAsking] = useAsk(view !== null && view.total > 0 && q.trim() !== '', view?.seq ?? 0, kept?.asking)
+  useLayoutEffect(() => {
+    show(answered && { answer: answered, asking })
+    return () => show(null)
+  }, [answered, asking])
   const askAt = asking && asking.state !== 'closed' && results ? Math.min(asking.slot, results.length) : -1
   // Shows the weaker matches too, or leaves them out again, on the page the
   // visitor is on.
@@ -121,7 +127,7 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
           onChange={(value, filled) => go(fresh(value), filled ? { cause: filled } : { cause: 'type', instant: false })}
           loading={loading}
           waiting={nav.cause === 'load' && !view && !trouble}
-          autoFocus
+          autoFocus={!kept}
         />
       </div>
       <div className="filters">
@@ -176,7 +182,7 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
         <Quotes.Provider value={view?.quotes ?? null}>
           <Filter.Provider value={filter}>
             <NameSearch.Provider value={(name: string) => go(fresh(name), { cause: 'name', push: true })}>
-              <Opened.Provider value={opened}>
+              <Opened.Provider value={answered?.opened ?? null}>
                 {view?.results.flatMap((p, i) => [
                   <Part key={`part ${i}`} view={view} i={i} />,
                   i === askAt && <Ask key="ask" asking={asking!} onChange={changeAsking} />,

@@ -37,6 +37,17 @@ Going Back to a search shows what was on screen when the visitor left it, at onc
 - Nothing is said when that answer is late or lost, since nothing on screen waits for it.
 - The page goes back to the result the visitor was at, not to a distance down the page: the feedback question may have been put or closed above it since.
 
+## Opening a project in place
+
+A result's title opens its project's page without loading one (`open` in `frontend/src/App.tsx`): what the search answered holds all that the page shows of the project, and only the similar projects are waited for. The title is still a link to the page, for a new tab, for copying and for whoever runs no scripts.
+
+- The query log is sent what it was when each page was loaded and the browser kept those left in memory, so that days before and after can be compared: the project is asked for once, Back asks for nothing, and a search made on the project's page isn't said to follow any results. One thing differs: after a reload nothing is kept, so Back asks the server for the list, and the log has a `load` more. A browser that loads a page again on Back takes the page and its answer from its own copy, and the server sees neither.
+- Back to the results draws them again, which took 0.1 s longer than showing a page the browser had kept in memory, with the CPU slowed four times. No single step stands out: a quarter is React making thirty results, and most of the rest the browser styling, laying out and painting them. Keeping the search page in the document, hidden, would save React's part, but everything that counts or measures what is on the page would then have to leave it out.
+- What Back loses that a page kept in memory had: selected text, and the list of all disciplines if it was open, which a click on a title closes anyway.
+- In Firefox, going two entries back at once from another page to one it kept in memory shows the entry that page was left on, not the one gone to. It did so between two pages of results before, and now does between a project and its results. One entry at a time is right. The Navigation API tells which entry it should be, but WebKitGTK's named a wrong one after an entry was added, so it isn't relied on.
+- A tab would stay on the app it was opened with for as long as it is open, since no page is loaded after a deploy. So the server names its app with each answer (`X-App`), and once that isn't the tab's, a title is left to be the link it is, which loads the page and the new app with it. The page never loads itself again, which could go on without end while a deploy has two servers answering.
+- Loaded pages had a fault that these don't: Firefox gives a page it kept in memory the tab's `sessionStorage` as it was when the page was left, so searches made after Back took numbers already used in the visit.
+
 ## A word read as another
 
 When the search matches a word other than the one typed (`docs/search.md`), the page says so as Google does, which visitors already know: "62 results for sleep and *memory*", the whole query with the word matched slanted and heavier, and under it "Search instead for sleep and memroy". After that link is taken it is "62 results. Did you mean sleep and *memory*?".

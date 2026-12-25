@@ -1,6 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 
 const PAGER_SPAN = 9 // the most page numbers the pager shows at once, where they fit
+// How many fitted last. A pager drawn anew starts from that: more than fit
+// widen a phone's page, which moves where it can be scrolled to.
+let fitted = PAGER_SPAN
 
 // The page numbers the pager shows: the current page, the pages after it in
 // order, and before it page 1 and pages evenly spaced from there to the
@@ -31,7 +34,7 @@ export function Pager({
   href: (n: number) => string
   onGo: (n: number) => void
 }) {
-  const [span, setSpan] = useState(PAGER_SPAN)
+  const [span, setSpan] = useState(fitted)
   const nav = useRef<HTMLElement>(null)
   // Every number is as wide as the widest page's, so how many fit does not
   // depend on which are shown. Counts again when the row's width changes.
@@ -49,7 +52,8 @@ export function Pager({
       }
       const room = row.clientWidth - 2 * Math.max(side(prev), side(next)) - 2 * gap
       const fits = Math.floor((room + numberGap) / (slot.offsetWidth + numberGap))
-      setSpan(Math.max(1, Math.min(PAGER_SPAN, fits)))
+      fitted = Math.max(1, Math.min(PAGER_SPAN, fits))
+      setSpan(fitted)
     }
     fit()
     const observer = new ResizeObserver(fit)

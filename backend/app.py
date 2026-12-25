@@ -139,6 +139,9 @@ INDEX_MAX_AGE = 24 * 60 * 60  # what changes only with the index may be kept a d
 MAX_REPORT = 2000  # bytes of a browser's report; they run to about 300
 # The addresses the frontend's files are served at.
 FILES = {f"/{f.relative_to(FRONTEND_DIR)}" for f in FRONTEND_DIR.rglob("*") if f.is_file()} | {"/.well-known/llms.txt"}
+# The app's script, by which a page open since before a deploy learns that the
+# app has changed (see changed in frontend/src/api/request.ts).
+APP = next((f for f in FILES if re.fullmatch(r"/assets/index-[\w-]+\.js", f)), None)
 # The secret Cloudflare's Transform Rule sends, which says a request came
 # through Cloudflare (see visitors).
 EDGE_KEY = os.environ.get("EDGE_KEY")
@@ -230,6 +233,8 @@ async def canonical_host(request: Request, call_next):
     # A page asks for the Client Hints its requests then carry (see visitors).
     if response.headers.get("content-type", "").startswith("text/html"):
         response.headers["Accept-CH"] = visitors.ACCEPT_CH
+    if APP and request.url.path.startswith("/api/"):
+        response.headers["X-App"] = APP
     return response
 
 

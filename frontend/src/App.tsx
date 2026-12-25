@@ -1,38 +1,69 @@
 import { useEffect, useState } from 'react'
-import { type ProjectResponse } from './api/types.ts'
+import { type Project } from './api/types.ts'
 import { ProjectPage } from './ProjectPage.tsx'
-import { arrive, push } from './kept.ts'
+import { arrive, type Known, push } from './kept.ts'
+import { SITE } from './layout.tsx'
 import { projectNumber } from './project.ts'
+import { OpenProject } from './result/context.ts'
 import { SearchPage } from './search/SearchPage.tsx'
 import { type Cause } from './telemetry.ts'
 
-// drawn: the answer the server drew the page from, on a project's page that
-// it drew (see main.tsx). A document opened on one project shows no other,
-// since a link to another loads its page, so it holds whenever a project is
-// shown, also on Back from a search.
-export function App({ drawn = null }: { drawn?: ProjectResponse | null }) {
-  const [path, setPath] = useState(window.location.pathname)
+// What the app shows: the search page or a project's, by its path, whether the
+// visitor is back on it from another page (see kept.ts), and which move led to
+// it, so that each shows a page of its own.
+type At = {
+  path: string
   // The cause of the search the search page opens on: typing on a project
   // page, or clicking a name there, switches to it with what was typed or
   // clicked. Any other way onto the search page is a load.
-  const [arrival, setArrival] = useState<Cause>('load')
+  arrival: Cause
+  resumed: boolean
+  // What a result opened, or the page's HTML, already holds of a project's page.
+  known: Known | null
+  move: number
+}
+
+// drawn: the answer the server drew the page from, on a project's page that
+// it drew (see main.tsx).
+export function App({ drawn = null }: { drawn?: Known | null }) {
+  const [at, setAt] = useState<At>(() => {
+    arrive()
+    return { path: window.location.pathname, arrival: 'load', resumed: false, known: drawn, move: 0 }
+  })
+  const number = projectNumber(at.path)
+  const go = (to: Partial<At>) => {
+    // Until the page has a title of its own, not the last one's.
+    document.title = SITE
+    setAt(({ move }) => ({ path: window.location.pathname, arrival: 'load', resumed: false, known: null, ...to, move: move + 1 }))
+  }
   useEffect(() => {
     const back = () => {
-      arrive()
-      setArrival('load')
-      setPath(window.location.pathname)
+      const resumed = arrive()
+      // From one search to another made on the same page, the search page goes
+      // by itself.
+      if (resumed || number || projectNumber(window.location.pathname)) go({ resumed })
     }
     window.addEventListener('popstate', back)
     return () => window.removeEventListener('popstate', back)
-  }, [])
-  const number = projectNumber(path)
-  if (!number) return <SearchPage arrival={arrival} />
+  }, [number])
   // Typing on a project page switches to the search page in place, so results
   // show as on the search page; Back returns to the project.
-  const search = (q: string, cause: Cause = 'type') => {
-    setArrival(cause)
+  const search = (q: string, arrival: Cause = 'type') => {
     push(`/?${new URLSearchParams({ q })}`)
-    setPath('/')
+    go({ arrival })
   }
-  return <ProjectPage key={number} number={number} drawn={drawn} onSearch={search} />
+  // A result already holds all that its project's page shows of the project.
+  const open = (project: Project) => {
+    push(`/p/${project.share}`, true)
+    go({ known: { project, similar: null } })
+  }
+  return (
+    <OpenProject.Provider value={open}>
+      {number ? (
+        <ProjectPage key={at.move} number={number} known={at.known} resumed={at.resumed} onSearch={search} />
+      ) : (
+        <SearchPage key={at.move} arrival={at.arrival} resumed={at.resumed} />
+      )}
+    </OpenProject.Provider>
+  )
 }

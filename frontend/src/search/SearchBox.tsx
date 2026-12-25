@@ -2,6 +2,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { completion, fetchNames, loadNames, type NameIndex } from './names.ts'
 import { PROMPT_MS, REST, REST_MS, ROTATION } from './prompts.ts'
 
+// Firefox keeps a page that is left in memory, for Back. As it puts the page
+// away it says that the page is out of view and then that the box has lost the
+// focus, and it drops the messages sent meanwhile. React waits for one after a
+// change of state, so a change made then leaves a page that draws nothing more
+// once it is back. Hence the timer in useVisible, which runs when the page is
+// back, and the check in onBlur.
+
 // Whether the page's tab is in view, and how many times it has come back into
 // view.
 function useVisible() {
@@ -12,8 +19,9 @@ function useVisible() {
       setVisible(!document.hidden)
       if (!document.hidden) setReturns((n) => n + 1)
     }
-    document.addEventListener('visibilitychange', update)
-    return () => document.removeEventListener('visibilitychange', update)
+    const later = () => setTimeout(update)
+    document.addEventListener('visibilitychange', later)
+    return () => document.removeEventListener('visibilitychange', later)
   }, [])
   return { visible, returns }
 }
@@ -144,7 +152,9 @@ export function SearchBox({
           }}
           onSelect={(e) => caret(e.currentTarget)}
           onFocus={focus}
-          onBlur={() => setFocused(false)}
+          onBlur={() => {
+            if (!document.hidden) setFocused(false)
+          }}
           onCompositionStart={() => setComposing(true)}
           onCompositionEnd={() => setComposing(false)}
           onKeyDown={(e) => {

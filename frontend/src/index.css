@@ -1310,6 +1310,11 @@ a.name:focus-visible {
   }
 }
 
+/* Focused as its page opens in place, for a screen reader to read. */
+.result h2:focus {
+  outline: 0;
+}
+
 h2.section {
   font-size: var(--text-body);
   color: var(--muted);
