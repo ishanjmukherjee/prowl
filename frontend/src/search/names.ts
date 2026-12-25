@@ -4,21 +4,45 @@
 // for never), and whether that word typed whole starts a completion.
 type Name = { text: string; key: string; alone: number | null; whole: boolean }
 export type NameIndex = { list: Name[]; keys: Set<string>; words: Set<string> }
+let download: Promise<Response> | null = null
 let names: Promise<NameIndex | null> | null = null
 
-// Fetches the names once, when a search box is first focused; a failure is
-// tried again at the next focus.
+// Starts downloading the names, once, when a search box is first focused.
+export function fetchNames() {
+  if (!download) {
+    download = fetch('/api/names')
+    // loadNames reports a failure.
+    download.catch(() => {})
+  }
+  return download
+}
+
+// How many names are prepared between chances for the page to respond.
+const SLICE = 2000
+
+// Prepares the names, once, for completion(); a failure is tried again the
+// next time.
 export function loadNames() {
   names ??= (async () => {
     try {
-      const resp = await fetch('/api/names')
+      const resp = await fetchNames()
       if (!resp.ok) throw new Error(`/api/names returned ${resp.status}`)
       const data: { names: [string, number | null, boolean][] } = await resp.json()
-      const list = data.names.map(([text, alone, whole]) => ({ text, key: nameWords(text).join(' '), alone, whole }))
-      return { list, keys: new Set(list.map((n) => n.key)), words: new Set(list.flatMap((n) => n.key.split(' '))) }
+      const index: NameIndex = { list: [], keys: new Set(), words: new Set() }
+      for (let i = 0; i < data.names.length; i += SLICE) {
+        await new Promise((done) => setTimeout(done))
+        for (const [text, alone, whole] of data.names.slice(i, i + SLICE)) {
+          const words = nameWords(text)
+          const key = words.join(' ')
+          index.list.push({ text, key, alone, whole })
+          index.keys.add(key)
+          for (const word of words) index.words.add(word)
+        }
+      }
+      return index
     } catch (e) {
       console.error(e)
-      names = null
+      download = names = null
       return null
     }
   })()

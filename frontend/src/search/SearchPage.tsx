@@ -100,6 +100,7 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
           value={q}
           onChange={(value, filled) => go(fresh(value), filled ? { cause: filled } : { cause: 'type', instant: false })}
           loading={loading}
+          waiting={nav.cause === 'load' && !view && !trouble}
           autoFocus
         />
       </div>
