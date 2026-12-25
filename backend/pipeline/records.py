@@ -107,7 +107,8 @@ def same_person(a: dict, b: dict) -> bool:
 
 
 def words(s: str) -> list[str]:
-    s = unicodedata.normalize("NFKD", fold(s)).encode("ascii", "ignore").decode()
+    if not s.isascii():
+        s = unicodedata.normalize("NFKD", fold(s)).encode("ascii", "ignore").decode()
     return re.findall(r"[a-z0-9]+", s.casefold())
 
 

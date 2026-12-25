@@ -184,6 +184,7 @@ MIN_USES = 2
 WORDS = DATA_DIR / "words.txt.gz"
 WORD = re.compile(r"\b\w\w+\b")  # as bm25s splits text
 FACET_N = 50  # the results a query's disciplines are counted over
+BLOCK = 256  # the index rows product widens to float32 at a time, 2 MB of them
 # The queries whose Scores are kept (see Index.scores): crawlers open every
 # filter of a query, so most searches repeat one made minutes before, and
 # each set of scores takes about 160 KB.
@@ -399,14 +400,24 @@ def shown_text(p: dict) -> list[str]:
 
 
 def product(matrix: torch.Tensor, x: np.ndarray | torch.Tensor) -> np.ndarray:
-    """matrix @ x, multiplied by torch rather than numpy, so that the product
+    """matrix @ x, for a float16 matrix and a float32 x, in float32. The
+    matrix is widened BLOCK rows at a time, into one buffer that stays in the
+    processor's cache, so that it never stands in memory at twice its size.
+
+    Multiplied by torch rather than numpy, so that the product
     and the query embedding share torch's threads. On a 4-core development
     container (Python 3.13), numpy's OpenBLAS threads kept spinning after a
     product and fought torch's for the cores, and the embedding that came
     next took three times as long. Railway's container (Python 3.12, also 4
     cores) showed no such slowdown, so there it changes nothing."""
     with torch.inference_mode():
-        return (matrix @ (torch.from_numpy(x) if isinstance(x, np.ndarray) else x)).numpy()
+        x = torch.from_numpy(x) if isinstance(x, np.ndarray) else x
+        out = torch.empty(len(matrix), *x.shape[1:])
+        wide = torch.empty(BLOCK, matrix.shape[1])
+        for i in range(0, len(matrix), BLOCK):
+            rows = matrix[i : i + BLOCK]
+            torch.matmul(wide[: len(rows)].copy_(rows), x, out=out[i : i + BLOCK])
+        return out.numpy()
 
 
 def rrf(scores: np.ndarray, floor: float) -> np.ndarray:
@@ -580,16 +591,20 @@ class Dense:
         expected = {row for p in corpus.projects for row in rows(p)}
         if strict and {(r["id"], r["kind"], r["text"]) for r in index_rows} != expected:
             raise SystemExit(f"{INDEX_DIR} does not match the cards; rerun pipeline.embed")
-        vecs = np.load(INDEX_DIR / "vectors.npy").astype(np.float32)
-        vecs /= np.linalg.norm(vecs, axis=1, keepdims=True)
         owner = {c["owner"]: i for i, p in enumerate(corpus.projects) for c in p["cards"]}
         self.row_project = np.array([owner[r["id"]] for r in index_rows])
         self.row_is_doc = np.array([r["kind"] in ("doc", "summary") for r in index_rows])
-        # As torch tensors, sharing the arrays' memory (see product). The
-        # document and summary rows on their own are what every project page
-        # compares its project against (see nearest).
-        self.vecs = torch.from_numpy(vecs)
-        self.doc_vecs = torch.from_numpy(vecs[self.row_is_doc])
+        # As the file holds them, float16, which rounds their lengths a little
+        # off 1: lengths puts that right in what is computed from them (see
+        # product, scores and nearest). The document and summary rows, which
+        # pipeline.embed writes first, are what every project page compares
+        # its project against (see nearest); doc_vecs shares vecs' memory.
+        docs = int(self.row_is_doc.sum())
+        if not self.row_is_doc[:docs].all():
+            raise SystemExit(f"{INDEX_DIR} does not hold its document rows first; rerun pipeline.embed")
+        self.vecs = torch.from_numpy(np.load(INDEX_DIR / "vectors.npy"))
+        self.lengths = np.concatenate([part.float().norm(dim=1).numpy() for part in self.vecs.split(BLOCK)])
+        self.doc_vecs = self.vecs[:docs]
         self.doc_project = self.row_project[self.row_is_doc]
         self.model = SentenceTransformer(QUERY_MODEL, revision=QUERY_MODEL_REVISION, trust_remote_code=True, truncate_dim=DIM, device="cpu")
 
@@ -599,7 +614,7 @@ class Dense:
     def scores(self, query: str) -> np.ndarray:
         """Per project, its dense score for the query; -inf for projects
         without vectors."""
-        sims = product(self.vecs, self.embed(query))
+        sims = product(self.vecs, self.embed(query)) / self.lengths
         doc = np.full(self.size, -np.inf)
         np.maximum.at(doc, self.row_project[self.row_is_doc], sims[self.row_is_doc])
         best_query = np.full(self.size, -np.inf)
@@ -609,7 +624,8 @@ class Dense:
     def nearest(self, i: int) -> np.ndarray:
         """Per project, how like project i it is: the best cosine between a
         document or summary row of each; -inf for projects without one."""
-        sims = product(self.doc_vecs, self.doc_vecs[torch.from_numpy(self.doc_project == i)].T).max(axis=1)
+        own = np.flatnonzero(self.doc_project == i)
+        sims = (product(self.doc_vecs, self.doc_vecs[own].float().T) / self.lengths[own]).max(axis=1) / self.lengths[: len(self.doc_vecs)]
         best = np.full(self.size, -np.inf)
         np.maximum.at(best, self.doc_project, sims)
         return best
