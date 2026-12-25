@@ -1,10 +1,11 @@
 """What the web server and every pipeline stage share, using only the standard
 library so that the server never loads a scraper's dependencies: where the
-data lives, how text is folded for matching and tidied for storing, and how a
-full name splits into first and last."""
+data lives, how text is folded for matching and tidied for storing, how a full
+name splits into first and last, and how linked ids fall into groups."""
 
 import re
 import unicodedata
+from collections.abc import Iterable
 from pathlib import Path
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
@@ -59,3 +60,21 @@ def split_name(name: str) -> dict:
     while cut > 1 and words[cut - 1].lower() in PARTICLES:
         cut -= 1
     return {"first": " ".join(words[:cut]), "last": " ".join(words[cut:])}
+
+
+def components[T: (str, int)](ids: Iterable[T], links: Iterable[tuple[T, T]]) -> list[list[T]]:
+    """The ids in connected groups under the links, each group in id order."""
+    parent = {i: i for i in ids}
+
+    def find(x: T) -> T:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for a, b in links:
+        parent[find(a)] = find(b)
+    groups: dict[T, list[T]] = {}
+    for i in sorted(ids):
+        groups.setdefault(find(i), []).append(i)
+    return list(groups.values())

@@ -52,7 +52,7 @@ import json
 import re
 import unicodedata
 
-from pipeline.common import DATA_DIR, PARTICLES, SUFFIXES, fold, split_name
+from pipeline.common import DATA_DIR, PARTICLES, SUFFIXES, components, fold, split_name
 
 RECORDS_DIR = DATA_DIR / "records"
 SOURCES = ("surg", "ay_urg", "expo", "symposium", "theses", "nurj", "leopold")
@@ -207,14 +207,7 @@ def poster_groups(listings: list[dict]) -> list[list[dict]]:
     and advisor. A poster presented by several students may be listed once
     per presenter. Listings without titles (the 2003 Symposium's) are the
     same only by their abstracts."""
-    parent = {e["id"]: e["id"] for e in listings}
-
-    def find(x: str) -> str:
-        while parent[x] != x:
-            parent[x] = parent[parent[x]]
-            x = parent[x]
-        return x
-
+    links = []
     by_year: dict[int, list[dict]] = {}
     for e in listings:
         by_year.setdefault(e["year"], []).append(e)
@@ -225,12 +218,10 @@ def poster_groups(listings: list[dict]) -> list[list[dict]]:
                 b = entries[j]
                 same_listing = a["advisor"] and a["title"] and words(a["title"]) == words(b["title"] or "") and words(a["advisor"]) == words(b["advisor"] or "")
                 if same_listing or similar(grams[i], grams[j]):
-                    parent[find(a["id"])] = find(b["id"])
+                    links.append((a["id"], b["id"]))
 
-    groups: dict[str, list[dict]] = {}
-    for e in sorted(listings, key=lambda e: e["id"]):
-        groups.setdefault(find(e["id"]), []).append(e)
-    return list(groups.values())
+    by_id = {e["id"]: e for e in listings}
+    return [[by_id[i] for i in ids] for ids in components(by_id, links)]
 
 
 LISTING_EXTRAS = ("format", "subjects", "department", "forager_id", "abstract_source", "project")

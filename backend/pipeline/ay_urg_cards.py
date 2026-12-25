@@ -23,8 +23,9 @@ import json
 from pathlib import Path
 
 from pipeline import records
+from pipeline.common import components
 from pipeline.judge_links import trim
-from pipeline.projects import GENERATED, components, load_projects, same_links
+from pipeline.projects import GENERATED, load_projects, same_links
 from pipeline.records import DATA_DIR
 
 CARDS = DATA_DIR / GENERATED / "ay_urg_cards.jsonl"
