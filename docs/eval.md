@@ -25,6 +25,7 @@ A pilot in December 2026 ran 13 searches written for it against the 7,557 projec
 - Such a searcher can only use a student who is still here, which no grade says: the brief tells judges that a project's age is not theirs to weigh. So recency is in the measure and not the judgments (`eval_rank`, "students"), and the measure works on every topic already judged.
 - Who is still here is a guess. Only the Leopold lists give a recent student's class; for the rest it is a record from the last two years and no honors thesis, which counts seniors who presented at Expo and have left. SURG's winners, who would be the best to hire, aren't published after 2024 (`docs/sources.md`).
 - On the 55 topics with answers, 38 had such a student, 144 in all. The ranking put 44% of them in its top 20, against 67% for the same results newest first and 66% for the last two years alone. The site already has both, so measure a recency bias in the ranking against them.
+- No topic may be an example in the judges' briefs, which would tell them how to grade it; check `prompts/eval_screen.md` and `prompts/eval_grade.md` when adding topics. Until December 2026 the briefs used t001 (sleep and memory), t017 (gentrification in Chicago) and t055 (economics outside the US), and named t056's condition. Those four were judged so, and their grades were kept, as the hints were small.
 
 ## Judges
 

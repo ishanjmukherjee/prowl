@@ -12,8 +12,8 @@ You are the only reader most of these projects will have. One you leave out is n
 
 - Each project is a number, a title, its sources and years, and a sentence or two: the start of its abstract or, for a project with no abstract, a short description inferred from its title. The description is a guess; read the title for yourself.
 - Keep a project if it could bear on what the searcher wants: squarely, partly, by one of several things they asked for, or under different words than theirs. A title that only might be on the topic is kept.
-- Don't keep a project for sharing a field alone. A searcher after sleep and memory doesn't need every neuroscience project; one after gentrification in Chicago doesn't need every Chicago project. The line the searcher draws between relevant and marginal is in what they want: keep what could fall on the relevant side, and what you can't place.
-- Where the searcher excludes something (not about the United States, not in animals), leave out the projects that plainly are the excluded thing and keep the ones that don't say.
+- Don't keep a project for sharing a field alone. A searcher after concussions doesn't need every neuroscience project; one after tornadoes doesn't need every climate project. The line the searcher draws between relevant and marginal is in what they want: keep what could fall on the relevant side, and what you can't place.
+- Where the searcher excludes something (not on children, nothing on professional sports), leave out the projects that plainly are the excluded thing and keep the ones that don't say.
 - Most batches hold no project to keep, or one or two. An empty answer is a common and correct one.
 
 ## Your answer
