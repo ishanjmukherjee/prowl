@@ -23,17 +23,24 @@ export function nextSeq() {
   return seq
 }
 
+const LOCAL = ['localhost', '127.0.0.1', '[::1]']
+
 // Whether this browser is one the site is built and tested on, whose searches
 // the log sets apart from visitors': opening /?internal=1 once marks it so
-// from then on, and /?internal=0 unmarks it.
+// from then on, and /?internal=0 unmarks it. A browser that says a program
+// drives it (navigator.webdriver, as Playwright, Puppeteer and Selenium leave
+// it) and a page served from this machine are always so, since a coding
+// agent's fresh browser has no mark. A visitor's browser is neither.
 export const internal = (() => {
+  if (navigator.webdriver || LOCAL.includes(window.location.hostname)) return true
+  const mark = new URLSearchParams(window.location.search).get('internal')
   try {
-    const mark = new URLSearchParams(window.location.search).get('internal')
     if (mark === '1') window.localStorage.setItem('internal', '1')
     if (mark === '0') window.localStorage.removeItem('internal')
     return window.localStorage.getItem('internal') === '1'
   } catch {
-    return false
+    // Storage is refused, so the mark lasts until the page is left.
+    return mark === '1'
   }
 })()
 

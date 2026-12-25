@@ -14,9 +14,11 @@ without it (development, scripts) nothing is logged. Each row is
   a visitor (see Ask in frontend/src/feedback/Ask.tsx): "ask" (it came
   into view) or "dismiss" (the visitor closed it). An answer to it is a row
   of the feedback table (see feedback) with the same visit.
-- internal: the visitor marked their browser as the site's own (opening
-  /?internal=1 once sets it, /?internal=0 clears it), so that building and
-  testing the site can be left out of what visitors do
+- internal: the browser is one the site is built and tested on, so that this
+  can be left out of what visitors do: it was marked as the site's own
+  (opening /?internal=1 once sets it, /?internal=0 clears it), says a program
+  drives it, or has the page from its own machine (see internal in
+  frontend/src/telemetry.ts)
 - data: the rest, as JSON:
   - every kind: device ("mobile", "desktop" or "bot", read from the
     User-Agent, which is not kept) and sha, the commit the server runs
@@ -165,15 +167,26 @@ VISIT_INSERT = (
 VISIT = re.compile(r"[A-Za-z0-9_-]{8,40}")
 ID = re.compile(r"[a-z_]+-\d{4}-\d+")
 LINK = re.compile(r"[a-z_]{1,20}")
-BOT = re.compile(r"bot|crawl|spider|slurp|preview|facebookexternalhit|curl|wget|python|httpx|headless", re.IGNORECASE)
+# The second line is agents: those that fetch or browse for someone
+# (Claude-User, ChatGPT-User, Claude-Agent), and the browser panes of the
+# editors that coding agents work in, which add the editor's name.
+BOT = re.compile(
+    r"bot|crawl|spider|slurp|preview|facebookexternalhit|curl|wget|python|httpx|headless"
+    r"|claude|-(user|agent)\b|\b(code|codex|cursor|windsurf|antigravity)/",
+    re.IGNORECASE,
+)
+# How every browser's User-Agent begins (Opera Mini's the second way), and
+# next to no HTTP library's: "node", "axios/1.7", "Go-http-client/2.0".
+BROWSER = ("Mozilla/", "Opera/")
 MOBILE = re.compile(r"Mobi|Android|iPhone|iPad")
 
 
 def device(user_agent: str | None) -> str:
-    """What a User-Agent says made a request: "bot" for none at all or one
-    with any of BOT's words, which crawlers, link previews and scripts name
-    themselves with; else "mobile" or "desktop"."""
-    if not user_agent or BOT.search(user_agent):
+    """What a User-Agent says made a request: "bot" for none at all, one that
+    is not a browser's, or one with any of BOT's words, which crawlers, link
+    previews, scripts and agents name themselves with; else "mobile" or
+    "desktop"."""
+    if not user_agent or not user_agent.startswith(BROWSER) or BOT.search(user_agent):
         return "bot"
     return "mobile" if MOBILE.search(user_agent) else "desktop"
 
