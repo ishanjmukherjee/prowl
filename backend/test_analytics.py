@@ -58,6 +58,13 @@ def test_a_search_never_on_screen_is_not_one():
     assert [s["q"] for s in analytics.settled(events)] == ["coral", "reefs"]
 
 
+def test_the_search_of_a_page_left_as_it_loaded_is_not_one():
+    # The page's HTML asked for "reef", and the visitor went back to "coral" before the app ran.
+    events = [search("v1", 0, "reef", 1, cause="load"), search("v1", 1, "coral", 2, cause="load"), did("v1", 9, "click", on="search", seq=2, rank=1, project="a")]
+    assert [s["q"] for s in analytics.settled(events)] == ["coral"]
+    assert count(events)["searches"] == count(events[1:])["searches"]
+
+
 def test_a_search_sent_again_is_one():
     # The answer to 2 was lost on the way, so the page sent it again as 3.
     events = [search("v1", 0, "coral", 1), search("v1", 5, "reef", 2, shown=1), search("v1", 21, "reef", 3, shown=1), did("v1", 30, "click", project="p", on="search", seq=3, rank=1, link="page")]
