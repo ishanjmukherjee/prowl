@@ -4,7 +4,8 @@ data/eval/topics.jsonl holds the topics, one searcher each:
 
 - id, and intent: what the searcher is after, which decides how eval_rank
   scores the topic ("advisor", "prior work", "curiosity", "method",
-  "constraint" or "hiring"). The topics of APART's intents are scored beside
+  "constraint", "teaching", an instructor after examples to show a class,
+  "story", a journalist after one to tell, or "hiring"). The topics of APART's intents are scored beside
   the rest and left out of the means and sweeps over them.
 - need: what they want, in a few sentences that also say what is only
   marginal. Judges read this and nothing else of the topic.
