@@ -11,14 +11,13 @@ queries, each in the forms people type:
 - typo: "first last" with one seeded edit to a surname of 5+ letters
 - surname: "last" alone
 
-A query's relevant records are those naming someone who is likely the same
-person (as in pipeline.records.same_person: a shared surname part and first
-names one of which is a prefix of the other), or, for a surname query, anyone
-with that surname, those a list names by surname alone included; a result is
-relevant when it holds one. A surname that is only particles ("Le", "Du")
-counts whole.
-Students and advisors are matched among students and among advisors
-respectively.
+A result is relevant to a query when it names someone in the same role,
+student or advisor, who is likely the same person (as in
+pipeline.records.same_person: a shared surname part and first names one of
+which is a prefix of the other). A surname alone says neither who is meant nor
+in which role, so for one a result is relevant when it names anyone with that
+surname, those a list names by surname alone included. A surname that is only
+particles ("Le", "Du") counts whole.
 
 build writes the test set to data/eval/names.jsonl; run searches each query
 and prints, per kind and form, hit@1, hit@5 (a relevant project in the top 1
@@ -111,11 +110,14 @@ def typo(word: str, rng: random.Random) -> str:
 def build() -> None:
     found = people()
     has_abstract = {p["id"] for p in load_projects() if p["entries"]}
-    surname_people = defaultdict(set)  # surname part -> distinct full names, students and advisors alike
+    # Of each surname part, students and advisors alike: the distinct full
+    # names, and the projects that name them.
+    surname_people, surname_projects = defaultdict(set), defaultdict(set)
     for mentions in found.values():
-        for x, _ in mentions:
+        for x, pid in mentions:
             for part in surname(x["last"]):
                 surname_people[part].add((fold(x["first"]), fold(x["last"])))
+                surname_projects[part].add(pid)
 
     rows = []
     for kind, n, seed in (("student", N_STUDENTS, SEED), ("advisor", N_ADVISORS, SEED + 1)):
@@ -145,7 +147,7 @@ def build() -> None:
             rows.append(row(f"{first} {last}", "full", x, rel))
             if kind == "student":
                 rows.append(row(f"{last} {first}", "last_first", x, rel))
-            surname_rel = sorted({pid for y, pid in mentions if surname(y["last"]) & surname(x["last"])})
+            surname_rel = sorted(set().union(*(surname_projects[part] for part in surname(x["last"]))))
             rows.append(row(last, "surname", x, surname_rel))
         if kind == "student":
             nick = [(k, x) for k, x in distinct if k[0].split()[0] in NICKNAMES]
