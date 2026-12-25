@@ -41,13 +41,20 @@ screen to say why, so the rules favor precision:
   people) uses that word: there it names people, so "luey" pins and "rice" or
   "stone" do not. If the word is someone's exact
   surname, only exact matches pin, not names it is also a typo of.
+- An advisor's surname that is hardly a word at all pins that surname's
+  advisors whatever else is typed ("allada sleep"): one that is not in the
+  list of English words, which holds well-known names too ("smith", "darwin"),
+  and that fewer than MIN_USES projects' own text uses, which leaves out what
+  the list lacks but projects are about ("raman spectroscopy"). One use is let
+  pass, as a card may name another project's advisor. Not students' surnames:
+  those are more often a famous name than anyone's search ("chagas disease").
 - A word beside it says that an advisor's surname, spelled exactly, is meant
   as one: a title before it ("professor rice") or "lab" after it ("bass lab",
   "allada's lab circadian"). It pins that surname's advisors, not students of
   that name, and does so though projects use the word: wherever an advisor's
   surname stands so in the projects' own titles and abstracts, it is
-  someone's name. "group" counts only after a surname no project uses as a
-  word, as there are Christian groups and an advisor named Christian. The
+  someone's name. "group" counts only after a surname fewer than MIN_USES
+  projects use as a word, as there are Christian groups and an advisor named Christian. The
   words that say so don't count as words added to the name, so "professor
   allada" lists the newest first, as a name alone does, and a title is passed
   over before any name.
@@ -70,19 +77,22 @@ import functools
 import re
 import unicodedata
 from collections import Counter, defaultdict
+from collections.abc import Iterable
 from functools import cached_property
 from itertools import pairwise
 
 import jellyfish
 from nicknames import NickNamer
 
-from pipeline.common import PARTICLES, SUFFIXES
+from pipeline.common import PARTICLES, SUFFIXES, english_words
 from pipeline.common import fold as fold_text
 from pipeline.records import MIN_PREFIX
 
 NICKNAMES_SOURCE = "nicknames (github.com/carltonnorthern/nicknames, Apache-2.0)"
 HONORIFICS = {"dr", "prof", "professor"}
 LABS = {"lab", "laboratory"}  # after a surname, whose lab it is (see pins)
+MIN_USES = 2  # projects that use a surname as a word before it is taken for one (see pins)
+MIN_RARE = 4  # letters: the list of English words has none shorter
 MIN_FUZZY = 4  # shorter words match only exactly: Li and Lu are different surnames
 # How well a query word matches a name part, by the closest relation found.
 EXACT = 1.0
@@ -144,7 +154,7 @@ class People:
         # as a word. prose keeps each project's own text but its cards'
         # queries, which are written in lower case, for completions, with
         # the words of its people's names.
-        self.text_words: set[str] = set()
+        self.uses: Counter[str] = Counter()  # each, by how many projects use it
         self.prose: list[tuple[set[str], list[str]]] = []
         found: dict[tuple, dict] = {}
         for p in projects:
@@ -170,8 +180,8 @@ class People:
                 queries += card["queries"]
             texts = list(filter(None, texts))
             self.prose.append((own_names, texts))
-            for text in texts + queries:
-                self.text_words.update(w for w in query_words(text) if w not in own_names)
+            self.uses.update({w for text in texts + queries for w in query_words(text)} - own_names)
+        self.text_words = set(self.uses)
         self.people = list(found.values())
 
         # name word -> (person, which part) for every typable form of every part
@@ -191,6 +201,7 @@ class People:
             for i, kind in named
             if kind == "last" and self.people[i]["role"] == "advisor" and (w not in PARTICLES | SUFFIXES or self.only_particles(i))
         }
+        self.rare = {w for w in self.advisors - english_words() if len(w) >= MIN_RARE and self.uses[w] < MIN_USES}
         self.by_sound: dict[str, set[str]] = defaultdict(set)
         for w in self.words:
             if len(w) >= MIN_FUZZY:
@@ -304,7 +315,7 @@ class People:
             if rest and (w in LABS or w == "group"):
                 # "allada's lab", which query_words reads as "alladas lab"
                 owner = rest[-1] if rest[-1] in self.advisors else rest[-1].removesuffix("s")
-                if owner in self.advisors and (w in LABS or owner not in self.text_words):
+                if owner in self.advisors and (w in LABS or self.uses[owner] < MIN_USES):
                     rest[-1] = owner
                     surnames.add(owner)
                     continue
@@ -321,12 +332,16 @@ class People:
         words, surnames = self.introduced(query_words(query))
         matches = self.match(" ".join(words), verbatim)
         pinned = [m for m in matches if len(m["words"]) >= 2]
-        if not pinned and surnames:
-            pinned = [m for m in matches if m["person"]["role"] == "advisor" and any(m["words"].get(w, ("", 0))[1] == EXACT for w in surnames)]
+
+        def advisors(surnames: Iterable[str]) -> list[dict]:
+            return [m for m in matches if m["person"]["role"] == "advisor" and any(m["words"].get(w, ("", 0))[1] == EXACT for w in surnames)]
+
+        if not pinned:
+            pinned = advisors(surnames)
         if not pinned and len(words) == 1 and words[0] not in self.text_words:
             exact = [m for m in matches if m["words"][words[0]][1] == EXACT]
             pinned = exact or matches
-        return pinned, words
+        return pinned or advisors(self.rare.intersection(words)), words
 
     def pins(self, query: str, verbatim: bool = False) -> tuple[dict[str, float], bool]:
         """The projects to put first for a query, each with the best score of

@@ -3,6 +3,8 @@ library so that the server never loads a scraper's dependencies: where the
 data lives, how text is folded for matching and tidied for storing, how a full
 name splits into first and last, and how linked ids fall into groups."""
 
+import functools
+import gzip
 import re
 import unicodedata
 from collections.abc import Iterable
@@ -10,6 +12,15 @@ from pathlib import Path
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 RAW_DIR = DATA_DIR / "raw"
+WORDS = DATA_DIR / "words.txt.gz"
+
+
+@functools.cache
+def english_words() -> frozenset[str]:
+    """The English words of four letters or more, well-known names among them,
+    in lower case (see pipeline.fetch_words)."""
+    with gzip.open(WORDS, "rt", encoding="utf-8") as fh:
+        return frozenset(line.strip() for line in fh if not line.startswith("#"))
 
 
 # Typographic ligatures (U+FB00-FB06: ff, fi, fl, ffi, ffl, long st, st) as

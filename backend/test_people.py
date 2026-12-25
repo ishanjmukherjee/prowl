@@ -57,11 +57,14 @@ def advisor(first: str, last: str, title: str | None = None) -> dict:
 
 @pytest.fixture(scope="module")
 def advised() -> people.People:
-    # Rice, Bass and Christian are also words of the first project's title.
+    # Rice, Bass, Christian and Raman are also words of the projects' titles.
     return people.People([
         advisor("Ravi", "Allada", "Rice farming, bass fishing and a Christian group"),
         advisor("Condoleezza", "Rice"),
-        advisor("Joseph", "Bass"),
+        advisor("Joseph", "Bass", "Clocks of the Allada lab"),
+        advisor("Thomas", "Meade", "Raman spectroscopy"),
+        advisor("Indira", "Raman", "Raman imaging"),
+        advisor("Ann", "Ragin", "Raman scattering in Christian art"),
         advisor("Anna", "Christian"),
         advisor("Anna", "van Horn"),
         person("Marta", "Allada"),
@@ -88,6 +91,14 @@ def advised() -> people.People:
         ("fishing lab", set()),
         ("alada lab", set()),
         ("lab", set()),
+        # An advisor's surname that is no word needs nothing beside it, though a project names them.
+        ("allada", {"Ravi Allada"}),
+        ("allada professor", {"Ravi Allada"}),
+        ("sleep in the allada flies", {"Ravi Allada"}),
+        ("meade mri", set()),  # in the list of English words, as a well-known name
+        ("meade lab", {"Thomas Meade"}),
+        ("raman scattering", set()),  # not in it, but projects use it
+        ("professor raman", {"Indira Raman"}),
         ("professor", set()),
     ],
 )
