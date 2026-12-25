@@ -125,7 +125,6 @@ Usage: uv run python -m search QUERY [--source surg|expo|theses|nurj|leopold ...
 import argparse
 import bisect
 import functools
-import gzip
 import hashlib
 import itertools
 import json
@@ -144,7 +143,7 @@ import corpus
 from corpus import Corpus
 from people import People, letters
 from pipeline import acronyms, disciplines
-from pipeline.common import DATA_DIR, fold
+from pipeline.common import english_words, fold
 from pipeline.projects import (
     DIM,
     INDEX_DIR,
@@ -175,12 +174,11 @@ BM25_K1 = 0.5
 # (see Spelling.meant): one it begins, if it has MIN_BEGUN letters, or else one
 # a typo away, if it has MIN_TYPO. Only words that MIN_USES projects use
 # stand in for it, so that a typo in one project's text is not what another
-# typo is corrected to. A word in WORDS, English words whatever the projects
+# typo is corrected to. A word in english_words, whatever the projects
 # say (pipeline.fetch_words writes it), is left as typed.
 MIN_BEGUN = 4
 MIN_TYPO = 6
 MIN_USES = 2
-WORDS = DATA_DIR / "words.txt.gz"
 WORD = re.compile(r"\b\w\w+\b")  # as bm25s splits text
 FACET_N = 50  # the results a query's disciplines are counted over
 BLOCK = 256  # the index rows product widens to float32 at a time, 2 MB of them
@@ -544,9 +542,7 @@ class Spelling:
     def of(cls, texts: list[str], vocab: set[str]) -> "Spelling":
         """Spelling for these texts, one a project, as BM25 indexed them."""
         uses = Counter(w for text in texts for w in set(WORD.findall(text.lower())))
-        with gzip.open(WORDS, "rt", encoding="utf-8") as fh:
-            real = frozenset(line.strip() for line in fh if not line.startswith("#"))
-        return cls({w: n for w, n in uses.items() if n >= MIN_USES and w.isalpha()}, real, vocab)
+        return cls({w: n for w, n in uses.items() if n >= MIN_USES and w.isalpha()}, english_words(), vocab)
 
     def meant(self, word: str) -> str | None:
         """The word BM25 reads for a query word that no project uses, or None

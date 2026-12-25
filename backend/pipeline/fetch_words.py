@@ -42,12 +42,11 @@ from pathlib import Path
 
 import msgpack
 
-from pipeline.common import DATA_DIR
+from pipeline.common import WORDS
 from pipeline.download import Manifest
 
 SCOWL = "https://downloads.sourceforge.net/wordlist/scowl-2020.12.07.tar.gz"
 WORDFREQ = "https://raw.githubusercontent.com/rspeer/wordfreq/ec48c0a1237f271b343fa4e38fb896c8da587804/wordfreq/data/large_en.msgpack.gz"
-WORDS = DATA_DIR / "words.txt.gz"
 SCOWL_LISTS = re.compile(r"/final/(?:english|american)-(?:words|upper|proper-names)\.(\d+)$")
 SCOWL_SIZE = 70
 MIN_ZIPF = 3.1

@@ -59,6 +59,10 @@ The dense side scores every project for every query, so search used to return ev
 ## Names
 
 - When a query names a person, their projects come first, and the name that matched is marked on each, so a visitor sees why a project they didn't search for by topic came first, and which of several people with that name it is.
+- An advisor's surname with another word pinned no one until December 2026: "professor allada" gave 4 results for an advisor of 26 projects. Two rules now pin it (`backend/people.py`), and each covers what the other can't.
+  - A surname that is no word pins whatever is typed with it ("allada sleep"). Not a word means not in the list of English words and used in at most one other project's text. The list alone let "raman spectroscopy" pin an advisor named Raman, and the projects' text alone kept Allada out, as one card names the Allada lab. SCOWL's lower-case words in place of the whole list let famous names pin ("jane austen", "marshall plan").
+  - A title before a surname or "lab" after it pins it though it is a word or a well-known name, as "smith", "chen" and "meade" are; about a third of advisors' surnames are in the list or shorter than its words. In December 2026 no project's title or abstract put an ordinary word that is also an advisor's surname in either place.
+  - Of the 1,211 cards' queries the two newly pin, 1,195 pin the project's own advisor, 9 name another Northwestern lab or advisor, and 7 a name that is only the topic ("Moller scattering"). A famous name an advisor shares pins after a title: "dr king civil rights" puts the one project of an advisor named King first.
 - Every name on a result searches for that person, except a name of one word, an advisor some list names by surname alone. Following one isn't logged as a click on the result.
 - Thesis advisors that their lists name by surname alone are given first names in `data/overrides.jsonl` only where they are the only advisor of that surname in the data. Dacey, Kamal, Hu and Chen aren't, and stay as printed.
 

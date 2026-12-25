@@ -49,3 +49,64 @@ def test_a_name_is_pinned_whatever_was_asked_before(found):
     found.pins("joyce pu")
     assert found.pins("chris luey") == first
     assert set(first[0]) == {"Christopher Luey"}
+
+
+def advisor(first: str, last: str, title: str | None = None) -> dict:
+    return {"id": f"{first} {last}", "title": title, "records": [{"people": [{"first": first, "last": last, "role": "advisor"}], "year": 2020}], "entries": [], "cards": []}
+
+
+@pytest.fixture(scope="module")
+def advised() -> people.People:
+    # Rice, Bass, Christian and Raman are also words of the projects' titles.
+    return people.People([
+        advisor("Ravi", "Allada", "Rice farming, bass fishing and a Christian group"),
+        advisor("Condoleezza", "Rice"),
+        advisor("Joseph", "Bass", "Clocks of the Allada lab"),
+        advisor("Thomas", "Meade", "Raman spectroscopy"),
+        advisor("Indira", "Raman", "Raman imaging"),
+        advisor("Ann", "Ragin", "Raman scattering in Christian art"),
+        advisor("Anna", "Christian"),
+        advisor("Anna", "van Horn"),
+        person("Marta", "Allada"),
+    ])
+
+
+@pytest.mark.parametrize(
+    ("query", "names"),
+    [
+        ("professor allada", {"Ravi Allada"}),
+        ("Dr. Allada", {"Ravi Allada"}),
+        ("allada lab", {"Ravi Allada"}),
+        ("Allada’s lab", {"Ravi Allada"}),
+        ("allada group", {"Ravi Allada"}),
+        ("prof van horn", {"Anna van Horn"}),
+        # A surname that is also a word names someone only when introduced.
+        ("rice", set()),
+        ("professor rice", {"Condoleezza Rice"}),
+        ("bass lab", {"Joseph Bass"}),
+        ("christian group", set()),
+        ("christian lab", {"Anna Christian"}),
+        # The word must be beside the surname, and the surname an exact one.
+        ("rice farming lab", set()),
+        ("fishing lab", set()),
+        ("alada lab", set()),
+        ("lab", set()),
+        # An advisor's surname that is no word needs nothing beside it, though a project names them.
+        ("allada", {"Ravi Allada"}),
+        ("allada professor", {"Ravi Allada"}),
+        ("sleep in the allada flies", {"Ravi Allada"}),
+        ("meade mri", set()),  # in the list of English words, as a well-known name
+        ("meade lab", {"Thomas Meade"}),
+        ("raman scattering", set()),  # not in it, but projects use it
+        ("professor raman", {"Indira Raman"}),
+        ("professor", set()),
+    ],
+)
+def test_a_title_or_a_lab_says_a_surname_is_meant(advised, query, names):
+    assert set(advised.pins(query)[0]) == names
+
+
+def test_what_introduces_a_name_is_not_searched_for(advised):
+    assert advised.pins("professor allada")[1] is False
+    assert advised.pins("ravi allada lab")[1] is False
+    assert advised.pins("allada lab circadian") == ({"Ravi Allada": people.EXACT}, True)
