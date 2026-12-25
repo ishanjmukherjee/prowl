@@ -3,7 +3,9 @@ import { completion, fetchNames, loadNames, type NameIndex } from './names.ts'
 import { PROMPT_MS, REST, REST_MS, ROTATION } from './prompts.ts'
 
 // Whether the page's tab is in view, and how many times it has come back into
-// view.
+// view. Both are set from a timer, which a page the browser puts away in memory
+// runs once it is back: Firefox says the page is out of view as it puts it
+// away, and loses the message React would then wait for to draw anything more.
 function useVisible() {
   const [visible, setVisible] = useState(!document.hidden)
   const [returns, setReturns] = useState(0)
@@ -12,8 +14,9 @@ function useVisible() {
       setVisible(!document.hidden)
       if (!document.hidden) setReturns((n) => n + 1)
     }
-    document.addEventListener('visibilitychange', update)
-    return () => document.removeEventListener('visibilitychange', update)
+    const later = () => setTimeout(update)
+    document.addEventListener('visibilitychange', later)
+    return () => document.removeEventListener('visibilitychange', later)
   }, [])
   return { visible, returns }
 }
