@@ -16,12 +16,11 @@ without it (development, scripts) nothing is logged. Each row is
   of the feedback table (see feedback) with the same visit.
 - internal: the browser is one the site is built and tested on, so that this
   can be left out of what visitors do: it was marked as the site's own
-  (opening /?internal=1 once sets it, /?internal=0 clears it), says a program
-  drives it, or has the page from its own machine (see internal in
-  frontend/src/telemetry.ts)
+  (opening /?internal=1 once sets it, /?internal=0 clears it), or has the
+  page from its own machine (see internal in frontend/src/telemetry.ts)
 - data: the rest, as JSON:
-  - every kind: device ("mobile", "desktop" or "bot", read from the
-    User-Agent, which is not kept) and sha, the commit the server runs
+  - every kind: device ("mobile", "desktop", "agent" or "bot", see
+    device) and sha, the commit the server runs
   - search: q as sent, source (the source filters chosen, empty for none;
     before 2026-11-25 the one chosen, or None), from, to, discipline (the ids of the
     disciplines chosen, empty for none), n, offset, total, results (the ids
@@ -49,16 +48,18 @@ without it (development, scripts) nothing is logged. Each row is
     result's rank in its whole ranking, from 1), "project" (the project a
     page is for) or "similar" (listed under it, with its rank there). A
     click adds link, "page" for the title, which opens the project's page,
-    or else the source a link leaves the site for, and record, the record or
+    or else the source a link leaves the site for ("nurj-pdf" and the like
+    for a file Prowl hosts), and record, the record or
     listing the link is for. An expand adds record, the abstract's.
   - ask, dismiss: seq (the number of the search whose results were on
     screen) and cause, why the question was put: "back" (the visitor came
     back from a link they followed out of a result) or "wait" (a search's
     results had been on screen for a while)
 
-A search whose User-Agent is a bot's (see device) is not logged: crawlers
-that run the page's scripts load it hundreds of thousands of times a day,
-each load a search and a visit of its own. Whatever else a bot does is
+A search a bot made (see device) is not logged, nor is the one a page opened
+on in an agent's headless browser: crawlers that run the page's scripts load
+it hundreds of thousands of times a day, each load a search and a visit of
+its own. Whatever else a bot does is
 logged, as device "bot".
 
 Results update as a visitor types, so most searches are of a query half
@@ -68,6 +69,12 @@ may have seen; which were the query a visitor settled on is for the analysis to 
 keystroke aborts still reaches the server, so shown says which results were
 really on screen: a search is seen if a later event of its visit names its
 seq as shown, or as its own seq.
+
+The page sends a search or a project's page again when no answer comes, so
+one whose answer was lost on the way is logged each time it reached the
+server. A search sent again has the next seq, with the same q, cause and
+shown: of its rows only the one whose answer came is seen. One that never
+reached the server leaves no row, only a gap in the seqs.
 
 Every event keeps the address its request came from (ip, the visitor's, not
 Cloudflare's), and the visits table keeps, once a visit, what its requests
@@ -156,9 +163,11 @@ ALTER TABLE visits ADD COLUMN IF NOT EXISTS platform text;
 ALTER TABLE visits ADD COLUMN IF NOT EXISTS platform_version text;
 ALTER TABLE visits ADD COLUMN IF NOT EXISTS model text;
 ALTER TABLE visits ADD COLUMN IF NOT EXISTS brands text;
+ALTER TABLE visits ADD COLUMN IF NOT EXISTS driven boolean;
 """
+EVENT_INSERT = "INSERT INTO events (at, visit, kind, internal, data, ip) VALUES (%s, %s, %s, %s, %s, %s)"
 # A visit's first row stands; the browser's fields fill in where it lacked them.
-FILL = ("timezone", "language", "screen", "view", "referrer", "platform", "platform_version", "model", "brands")
+FILL = ("timezone", "language", "screen", "view", "referrer", "platform", "platform_version", "model", "brands", "driven")
 VISIT_INSERT = (
     f"INSERT INTO visits (visit, first, {', '.join(visitors.FIELDS)}) VALUES ({', '.join(['%s'] * (len(visitors.FIELDS) + 2))}) "
     f"ON CONFLICT (visit) DO UPDATE SET {', '.join(f'{c} = COALESCE(visits.{c}, EXCLUDED.{c})' for c in FILL)}"
@@ -166,28 +175,31 @@ VISIT_INSERT = (
 
 VISIT = re.compile(r"[A-Za-z0-9_-]{8,40}")
 ID = re.compile(r"[a-z_]+-\d{4}-\d+")
-LINK = re.compile(r"[a-z_]{1,20}")
-# The second line is agents: those that fetch or browse for someone
-# (Claude-User, ChatGPT-User, Claude-Agent), and the browser panes of the
-# editors that coding agents work in, which add the editor's name.
-BOT = re.compile(
-    r"bot|crawl|spider|slurp|preview|facebookexternalhit|curl|wget|python|httpx|headless"
-    r"|claude|-(user|agent)\b|\b(code|codex|cursor|windsurf|antigravity)/",
-    re.IGNORECASE,
-)
-# How every browser's User-Agent begins (Opera Mini's the second way), and
-# next to no HTTP library's: "node", "axios/1.7", "Go-http-client/2.0".
-BROWSER = ("Mozilla/", "Opera/")
+LINK = re.compile(r"[a-z_-]{1,20}")
+# Agents that fetch or browse for someone (ChatGPT-User, Claude-User,
+# Claude-Agent), and the browser panes of the apps coding agents work in,
+# which add the app's name.
+AGENT = re.compile(r"-(user|agent)\b|\b(claude|code|codex|cursor|windsurf|antigravity)/", re.IGNORECASE)
+BOT = re.compile(r"bot|crawl|spider|slurp|preview|facebookexternalhit|curl|wget|python|httpx|headless", re.IGNORECASE)
+HEADLESS = re.compile("headless", re.IGNORECASE)
 MOBILE = re.compile(r"Mobi|Android|iPhone|iPad")
 
 
-def device(user_agent: str | None) -> str:
-    """What a User-Agent says made a request: "bot" for none at all, one that
-    is not a browser's, or one with any of BOT's words, which crawlers, link
-    previews, scripts and agents name themselves with; else "mobile" or
-    "desktop"."""
-    if not user_agent or not user_agent.startswith(BROWSER) or BOT.search(user_agent):
+def device(user_agent: str | None, driven: bool | None = None) -> str:
+    """What made a request: "agent" for a User-Agent with any of AGENT's names
+    (looked for first, as ChatGPT-User's links to a page called bot), and for
+    a browser that says a program drives it (driven, see visitors), headless
+    or not; "bot" for a User-Agent that is missing or has any of BOT's words,
+    which crawlers, link previews and scripts name themselves with; else
+    "mobile" or "desktop"."""
+    if user_agent and AGENT.search(user_agent):
+        return "agent"
+    if driven and user_agent:
+        user_agent = HEADLESS.sub("", user_agent)
+    if not user_agent or BOT.search(user_agent):
         return "bot"
+    if driven:
+        return "agent"
     return "mobile" if MOBILE.search(user_agent) else "desktop"
 
 
@@ -255,10 +267,12 @@ class QueryLog:
 
     def put(self, visit: str | None, kind: str, internal: bool, user_agent: str | None, data: dict, who: dict | None = None) -> None:
         """Queue an event, with what visitors.request says of its visitor
-        (who); dropped when logging is off, when it is a bot's search, or
-        when the queue is full."""
-        by = device(user_agent)
-        if not self.thread or (kind == "search" and by == "bot"):
+        (who); dropped when logging is off, when it is a search not logged
+        (see the module's docstring), or when the queue is full."""
+        by = device(user_agent, who and who["driven"])
+        if not self.thread:
+            return
+        if kind == "search" and (by == "bot" or (HEADLESS.search(user_agent or "") and data.get("cause") in (None, "load"))):
             return
         at = datetime.now(UTC)
         row = (at, visit, kind, internal, json.dumps(data | {"device": by, "sha": self.sha}), who and who["ip"])
@@ -297,13 +311,12 @@ class QueryLog:
             self.thread.join(timeout=5)
 
     def write(self) -> None:
-        """The writer thread: makes the tables, then inserts events and
+        """The writer thread: makes the tables, then stores events and
         their visits' rows in batches. While the database cannot be reached
         it keeps its batch and tries again, the queue holding what arrives
         meanwhile; a row the database refuses is dropped."""
         import psycopg
 
-        insert = "INSERT INTO events (at, visit, kind, internal, data, ip) VALUES (%s, %s, %s, %s, %s, %s)"
         conn, batch, failures = None, [], 0
         while True:
             try:
@@ -312,8 +325,10 @@ class QueryLog:
                     conn.execute(SCHEMA)
                 if not batch:
                     batch = self.take()
+                elif self.landed(conn, batch):
+                    batch, failures = [], 0
+                    continue
                 items = [item for item in batch if item is not None]
-                self.insert(conn, insert, [row for row, _ in items if row is not None], "an event")
                 # One row a visit a batch: its first, filled in from the rest.
                 firsts: dict[str, list] = {}
                 for _, v in items:
@@ -326,8 +341,8 @@ class QueryLog:
                         for c in FILL:
                             i = 2 + visitors.FIELDS.index(c)
                             got[i] = got[i] if got[i] is not None else v[i]
-                self.insert(conn, VISIT_INSERT, [tuple(v) for v in firsts.values()], "a visit")
-                for v in firsts.values():
+                stored = self.store(conn, [row for row, _ in items if row is not None], [tuple(v) for v in firsts.values()])
+                for v in stored:
                     if v[2 + visitors.FIELDS.index("timezone")] is not None:
                         self.whole[v[0]] = None
                         if len(self.whole) > REMEMBERED:
@@ -347,26 +362,63 @@ class QueryLog:
                     return
                 time.sleep(min(60, 5 * failures))
 
+    def store(self, conn, events: list[tuple], visits: list[tuple]) -> list[tuple]:
+        """Write a batch's events and its visits' rows in one transaction, and
+        return the visits' rows the database took. A connection lost partway
+        leaves none of the batch stored, or, lost while the commit is under
+        way, all of it (see landed). A deadlock, likeliest while a deploy's
+        two containers both write, leaves none of it and the connection good:
+        the batch is written again at once, as the server may be stopping."""
+        import psycopg
+
+        if not events and not visits:
+            return []
+        for tries_left in (2, 1, 0):
+            try:
+                with conn.transaction(), conn.cursor() as cur:
+                    if events:
+                        cur.executemany(EVENT_INSERT, events)
+                    if visits:
+                        cur.executemany(VISIT_INSERT, visits)
+                return visits
+            except psycopg.errors.DeadlockDetected:
+                if not tries_left:
+                    raise
+            except psycopg.OperationalError:
+                raise
+            except psycopg.DatabaseError:  # a row was refused: again, without it
+                with conn.transaction():
+                    self.insert(conn, EVENT_INSERT, events, "an event")
+                    return self.insert(conn, VISIT_INSERT, visits, "a visit")
+
     @staticmethod
-    def insert(conn, sql: str, rows: list[tuple], what: str) -> None:
-        """Write rows in one transaction, or one by one if one is refused."""
+    def landed(conn, batch: list) -> bool:
+        """Whether a batch about to be sent again was stored after all, the
+        connection lost before the database could say so. Any one of its
+        events tells, known by its time, which is to the microsecond."""
+        times = [row[0] for row, _ in batch if row is not None]
+        return conn.execute("SELECT EXISTS (SELECT FROM events WHERE at = ANY(%s))", (times,)).fetchone()[0]
+
+    def insert(self, conn, sql: str, rows: list[tuple], what: str) -> list[tuple]:
+        """Write rows as part of an open transaction, leaving out those the
+        database refuses, and return the rest. Rows are tried together, each
+        try behind a savepoint, and in halves where one of them is refused."""
         import psycopg
 
         if not rows:
-            return
+            return []
         try:
             with conn.transaction(), conn.cursor() as cur:
                 cur.executemany(sql, rows)
+            return rows
         except psycopg.OperationalError:
             raise
-        except psycopg.DatabaseError:
-            for row in rows:
-                try:
-                    conn.execute(sql, row)
-                except psycopg.OperationalError:
-                    raise
-                except psycopg.DatabaseError as e:
-                    print(f"querylog: dropped {what} ({type(e).__name__})", file=sys.stderr, flush=True)
+        except psycopg.DatabaseError as e:
+            if len(rows) == 1:
+                print(f"querylog: dropped {what} ({type(e).__name__})", file=sys.stderr, flush=True)
+                return []
+        half = len(rows) // 2
+        return self.insert(conn, sql, rows[:half], what) + self.insert(conn, sql, rows[half:], what)
 
     def take(self) -> list:
         """The next events to write, waiting up to a minute for the first;

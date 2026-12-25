@@ -61,7 +61,6 @@ The dense side scores every project for every query, so search used to return ev
 - When a query names a person, their projects come first, and the name that matched is marked on each, so a visitor sees why a project they didn't search for by topic came first, and which of several people with that name it is.
 - Every name on a result searches for that person, except a name of one word, an advisor some list names by surname alone. Following one isn't logged as a click on the result.
 - Thesis advisors that their lists name by surname alone are given first names in `data/overrides.jsonl` only where they are the only advisor of that surname in the data. Dacey, Kamal, Hu and Chen aren't, and stay as printed.
-- `data/eval/names.jsonl` predates name search over theses and NURJ papers, so many of its queries that no longer find their answer first find the same person's thesis or paper above it.
 
 ## Disciplines
 

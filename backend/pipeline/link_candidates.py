@@ -36,7 +36,8 @@ import json
 from pathlib import Path
 
 from pipeline import records
-from pipeline.projects import LINKS, components, same_links
+from pipeline.common import components
+from pipeline.projects import LINKS, same_links
 
 POSTER_SOURCES = ("expo", "symposium")
 PAIRINGS = {

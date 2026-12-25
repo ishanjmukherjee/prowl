@@ -1,4 +1,4 @@
-"""Checks that coding agents' visits are told from visitors'.
+"""Checks that agents are told from visitors, and the site's own from others'.
 
 Usage: uv run --with pytest pytest test_agents.py
 
@@ -14,34 +14,50 @@ from pathlib import Path
 import pytest
 
 import querylog
+import visitors
 
 ROOT = Path(__file__).resolve().parents[1]
 CHROME = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
 
 
+HEADLESS = CHROME.replace("Chrome/", "HeadlessChrome/")
+
+
 @pytest.mark.parametrize(
-    "agent",
+    "agent, driven, device",
     [
-        None,
-        "",
-        "node",
-        "axios/1.7.9",
-        "undici",
-        "Go-http-client/2.0",
-        "Bun/1.3.0",
-        "curl/8.5.0",
-        "python-requests/2.32.3",
-        "Claude-User (claude-code/2.1.0; +https://support.anthropic.com/)",
-        "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-User/1.0; +Claude-User@anthropic.com)",
-        "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; Perplexity-User/1.0; +https://perplexity.ai/perplexity-user)",
-        CHROME.replace("Chrome/", "HeadlessChrome/"),
-        CHROME.replace(" Safari", " Safari (compatible; Claude-Agent/1.0)"),
-        CHROME.replace("Chrome/", "Cursor/2.1.0 Chrome/").replace(" Safari", " Electron/37.0.0 Safari"),
-        CHROME.replace("Chrome/", "Code/1.107.0 Chrome/").replace(" Safari", " Electron/37.0.0 Safari"),
+        ("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com/bot", None, "agent"),
+        ("Claude-User (claude-code/2.1.0; +https://support.anthropic.com/)", None, "agent"),
+        ("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; Perplexity-User/1.0; +https://perplexity.ai/perplexity-user)", None, "agent"),
+        (CHROME + " (compatible; Claude-Agent/1.0)", None, "agent"),
+        (CHROME.replace("Chrome/", "Cursor/2.1.0 Chrome/").replace(" Safari", " Electron/37.0.0 Safari"), None, "agent"),
+        (CHROME, True, "agent"),
+        (HEADLESS, True, "agent"),
+        (HEADLESS, None, "bot"),
+        ("Mozilla/5.0 (compatible; ClaudeBot/1.0; +claudebot@anthropic.com)", None, "bot"),
+        ("Mozilla/5.0 (compatible; Googlebot/2.1)", True, "bot"),
+        ("curl/8.5.0", None, "bot"),
+        (None, True, "bot"),
     ],
 )
-def test_scripts_and_agents_are_bots(agent):
-    assert querylog.device(agent) == "bot"
+def test_agents_are_told_from_bots(agent, driven, device):
+    assert querylog.device(agent, driven) == device
+
+
+def test_agents_searches_are_logged():
+    log = querylog.QueryLog.__new__(querylog.QueryLog)
+    log.thread, log.sha, log.queue, log.whole = object(), None, querylog.queue.Queue(10), querylog.OrderedDict()
+
+    def logged(agent, cause, sent="auto=1"):
+        log.put("abcdefgh12345678", "search", False, agent, {"q": "coral", "cause": cause}, visitors.request({"x-client": sent}, None, None))
+        if log.queue.empty():
+            return None
+        (_, _, _, internal, data, _), _ = log.queue.get_nowait()
+        return internal, json.loads(data)["device"]
+
+    assert logged(CHROME, "load") == logged(CHROME, "type") == logged(HEADLESS, "type") == (False, "agent")
+    assert logged("Claude-User (claude-code/2.1.0)", None, "") == (False, "agent")
+    assert logged(HEADLESS, "load") is None  # what a crawler does, by the hundred thousand
 
 
 @pytest.mark.parametrize(

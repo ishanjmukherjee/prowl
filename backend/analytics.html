@@ -313,6 +313,7 @@
           <button type="button" data-range="all">All</button>
         </div>
         <label><input type="checkbox" id="internal" /> Include the site's own testing</label>
+        <label><input type="checkbox" id="agents" /> Include agents' visits<span id="agents-count"></span></label>
       </div>
       <ul class="tiles" id="tiles"></ul>
       <section>
@@ -361,7 +362,11 @@
     <script>
       const EVERY_MS = 10000
       const FOUND = { yes: 'found it', partly: 'found it partly', no: 'did not find it', browsing: 'just browsing', unsaid: 'wrote without choosing' }
-      const SOURCES = { surg: 'SURG', expo: 'Expo', theses: 'Theses', nurj: 'NURJ', leopold: 'Leopold', symposium: 'Symposium' }
+      // The sources searches are filtered by, and what clicks leave for (see sourceLink in the frontend).
+      const SOURCES = {
+        surg: 'SURG', ay_urg: 'AY URG', expo: 'Expo', theses: 'Theses', nurj: 'NURJ', leopold: 'Leopold', symposium: 'Symposium', abstract: 'Abstract source',
+        'expo-pdf': 'Expo PDF', 'thesis-pdf': 'Thesis PDF', 'nurj-pdf': 'NURJ PDF', 'leopold-offered': 'Leopold project descriptions',
+      }
       const CAUSES = { back: 'Shown after coming back from a link', wait: 'Shown after 20 seconds of results' }
       const $ = (id) => document.getElementById(id)
 
@@ -561,6 +566,7 @@
           $('plot').setAttribute('aria-label', got.over.map((o) => `${stamp(o.at, got.hourly)}: ${o.visits}`).join(', '))
           const ends = got.over.length ? [stamp(got.over[0].at, got.hourly), `most in one: ${most}`, stamp(got.over[got.over.length - 1].at, got.hourly)] : []
           $('axis').replaceChildren(...ends.map((text) => el('span', null, text)))
+          $('agents-count').textContent = ` (${got.agents.toLocaleString()})`
           const devices = Object.entries(got.devices).sort((a, b) => b[1] - a[1])
           $('devices').textContent = devices.map(([name, n]) => `${name === 'mobile' ? 'Phone' : name[0].toUpperCase() + name.slice(1)} ${percent(n / got.visits)}`).join(' · ') + (devices.length ? '. Days are Chicago\'s.' : 'Days are Chicago\'s.')
 
@@ -628,7 +634,7 @@
         if (document.hidden) return
         const mine = ++asking
         try {
-          const answer = await fetch(`/analytics/summary?range=${range}&page=${page}${$('internal').checked ? '&internal=1' : ''}`, { cache: 'no-store' })
+          const answer = await fetch(`/analytics/summary?range=${range}&page=${page}${$('internal').checked ? '&internal=1' : ''}${$('agents').checked ? '&agents=1' : ''}`, { cache: 'no-store' })
           if (!answer.ok) throw new Error(String(answer.status))
           const body = await answer.json()
           if (mine !== asking) return
@@ -651,10 +657,11 @@
         draw()
         load()
       })
-      $('internal').addEventListener('change', () => {
-        page = 1
-        load()
-      })
+      for (const id of ['internal', 'agents'])
+        $(id).addEventListener('change', () => {
+          page = 1
+          load()
+        })
 
       // Turning a page shows the new one from its top once it arrives.
       async function turn(by) {

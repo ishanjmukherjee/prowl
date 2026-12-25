@@ -58,6 +58,12 @@ def test_a_search_never_on_screen_is_not_one():
     assert [s["q"] for s in analytics.settled(events)] == ["coral", "reefs"]
 
 
+def test_a_search_sent_again_is_one():
+    # The answer to 2 was lost on the way, so the page sent it again as 3.
+    events = [search("v1", 0, "coral", 1), search("v1", 5, "reef", 2, shown=1), search("v1", 21, "reef", 3, shown=1), did("v1", 30, "click", project="p", on="search", seq=3, rank=1, link="page")]
+    assert [(s["q"], s["clicks"]) for s in analytics.settled(events)] == [("coral", []), ("reef", [1])]
+
+
 def test_a_click_settles_a_search_however_soon_the_next():
     events = [search("v1", 0, "coral", 1), did("v1", 0.5, "click", project="p", on="search", seq=1, rank=3, link="page"), search("v1", 1, "reef", 2, shown=1)]
     first, second = analytics.settled(events)
@@ -157,6 +163,18 @@ def test_a_crawler_cloudflare_knows_is_left_out():
     events = typed("v1", 0, "coral") + typed("v2", 100, "reef") + typed("v3", 200, "kelp")
     got = analytics.summarize(events, [], None, at(3600), False, named, who={"v1": crawler, "v2": person})
     assert got["visits"] == 2 and sorted(t["q"] for v in got["recent"] for t in v["story"]) == ["kelp", "reef"]
+
+
+def test_agents_visits_are_apart_unless_asked_for():
+    events = typed("person", 0, "coral") + typed("theirs", 100, "reef", device="agent") + [e | {"internal": True} for e in typed("ours", 200, "kelp", device="agent")]
+    # Cloudflare flags some agents as it does crawlers.
+    who = {"theirs": {"bot": True, "driven": True}}
+
+    def got(**more):
+        return analytics.summarize(events, [], None, at(3600), False, named, who=who, **more)
+
+    assert (got()["visits"], got()["agents"], got()["devices"]) == (1, 1, {"desktop": 1})
+    assert (got(agents=True)["visits"], got(agents=True)["devices"]) == (2, {"desktop": 1, "agent": 1})
 
 
 def test_a_search_nobody_clicked_on_needs_enough_visits():

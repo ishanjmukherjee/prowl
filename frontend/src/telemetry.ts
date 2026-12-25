@@ -17,7 +17,7 @@ export function visit() {
   return id
 }
 
-export function nextSeq() {
+function nextSeq() {
   const seq = Number(recall('seq') ?? 0) + 1
   keep('seq', String(seq))
   return seq
@@ -27,12 +27,10 @@ const LOCAL = ['localhost', '127.0.0.1', '[::1]']
 
 // Whether this browser is one the site is built and tested on, whose searches
 // the log sets apart from visitors': opening /?internal=1 once marks it so
-// from then on, and /?internal=0 unmarks it. A browser that says a program
-// drives it (navigator.webdriver, as Playwright, Puppeteer and Selenium leave
-// it) and a page served from this machine are always so, since a coding
-// agent's fresh browser has no mark. A visitor's browser is neither.
+// from then on, and /?internal=0 unmarks it. A page served from this machine
+// is always so.
 export const internal = (() => {
-  if (navigator.webdriver || LOCAL.includes(window.location.hostname)) return true
+  if (LOCAL.includes(window.location.hostname)) return true
   const mark = new URLSearchParams(window.location.search).get('internal')
   try {
     if (mark === '1') window.localStorage.setItem('internal', '1')
@@ -46,7 +44,8 @@ export const internal = (() => {
 
 // What the browser says of where it is and what it shows, for the log's
 // visits table (see backend/visitors.py): its time zone, first language,
-// screen and window, and the site that linked here, if another.
+// screen and window, the site that linked here, if another, and whether a
+// program drives it, as an agent's browser says (navigator.webdriver).
 export const clientInfo = (() => {
   const info = new URLSearchParams()
   try {
@@ -64,6 +63,7 @@ export const clientInfo = (() => {
   } catch {
     // Left out.
   }
+  if (navigator.webdriver) info.set('auto', '1')
   return info.toString()
 })()
 
@@ -95,6 +95,15 @@ export type Cause =
 
 // The number of the search whose results are on screen, if any are.
 export const onScreen: { seq: number | null } = { seq: null }
+
+// The headers that tell the log of a search, which gets its next number each
+// time it is sent, so that one whose answer was lost on the way is in the log
+// as a search never on screen, like one the next keystroke replaced.
+export function searchHeaders(cause: Cause) {
+  const headers: Record<string, string> = { 'X-Seq': String(nextSeq()), 'X-Cause': cause }
+  if (onScreen.seq !== null) headers['X-Shown'] = String(onScreen.seq)
+  return headers
+}
 
 // Where a result is on the page: among a search's results (with the search's
 // number and the result's rank in the whole ranking, from 1), the project its

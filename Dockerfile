@@ -14,15 +14,22 @@ COPY --from=ghcr.io/astral-sh/uv:0.12.21 /uv /bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy HF_HOME=/app/hf PATH=/app/backend/.venv/bin:$PATH
 WORKDIR /app/backend
 COPY backend/pyproject.toml backend/uv.lock ./
-RUN uv sync --frozen --no-group pipeline
-COPY backend/ ./
-COPY data/ /app/data/
-# Railway checks out LFS files as pointers; fetch them for the commit being built.
-ARG RAILWAY_GIT_COMMIT_SHA
-RUN python fetch_lfs.py data/index/vectors.npy
-# Bake the pinned query model into the image so startup never touches the Hub.
-RUN python -c "from huggingface_hub import snapshot_download; from pipeline.projects import QUERY_MODEL, QUERY_MODEL_REVISION; snapshot_download(QUERY_MODEL, revision=QUERY_MODEL_REVISION)"
+RUN uv sync --frozen --no-group pipeline --no-cache
+# The query model and the index's vectors, about 1 GB, come before the code and
+# the rest of the data, in layers that rest only on the files that say which to
+# download, so that a commit that changes neither downloads neither again. An
+# ARG or COPY above them that differs by commit would undo that.
+# The model is baked in so that startup never touches the Hub.
+COPY backend/pipeline/query_model.py pipeline/
+RUN python -c "from huggingface_hub import snapshot_download; from pipeline.query_model import QUERY_MODEL, QUERY_MODEL_REVISION; snapshot_download(QUERY_MODEL, revision=QUERY_MODEL_REVISION)"
 ENV HF_HUB_OFFLINE=1
+# Railway checks out LFS files as pointers; fetch what this one stands for.
+COPY backend/fetch_lfs.py ./
+COPY data/index/vectors.npy /app/lfs/
+RUN python fetch_lfs.py /app/lfs/vectors.npy
+COPY data/ /app/data/
+RUN ln -sf /app/lfs/vectors.npy /app/data/index/vectors.npy
+COPY backend/ ./
 # torch otherwise starts a thread per host core, far more than the service's CPU limit.
 ENV OMP_NUM_THREADS=4
 COPY --from=frontend /app/frontend/dist /app/frontend/dist

@@ -1,4 +1,4 @@
-"""Polite downloading into data/raw/, shared by the fetch_* scripts.
+"""Polite downloading into data/raw/, shared by the scripts that download.
 
 Every source a fetch script downloads lives under data/raw/<source>/, which
 Git LFS stores, so the rest of the pipeline reads only those files and never
@@ -34,6 +34,7 @@ from pathlib import Path
 import httpx
 
 RAW = Path(__file__).resolve().parents[2] / "data" / "raw"
+# Some servers drop connections that send httpx's default User-Agent.
 HEADERS = {"User-Agent": "grantsearch/0.1 (student research search tool)"}
 WAYBACK = "https://web.archive.org"
 # Seconds between requests to one host.
@@ -95,6 +96,18 @@ def get(url: str, tries: int = 7, **kwargs) -> httpx.Response | None:
 def wayback(timestamp: str, url: str) -> str:
     """A capture's address in its original form, without the Wayback banner."""
     return f"{WAYBACK}/web/{timestamp}id_/{url}"
+
+
+def saved(path: Path, url: str, refresh: bool = False) -> Path:
+    """path, with url downloaded to it unless it is saved already."""
+    if path.exists() and not refresh:
+        return path
+    resp = get(url)
+    if resp is None or resp.status_code != 200:
+        raise RuntimeError(f"{url} failed: {resp and resp.status_code}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(resp.content)
+    return path
 
 
 def cdx(path: Path, url: str, refresh: bool = False, **params) -> list[dict]:

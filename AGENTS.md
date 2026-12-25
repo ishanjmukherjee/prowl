@@ -25,7 +25,9 @@ What isn't public stays in private repositories, also in Git LFS:
 
 ## Deployment
 
-Railway deploys the `Dockerfile` as the `web` service on every push to `main`. Its health check path, `/api/health`, is set in the Railway service settings, not in the repository; it keeps traffic on the old container until the new one has loaded the index, where without it each deploy served 502s for 10 to 25 seconds.
+Railway deploys the `Dockerfile` as the `web` service on a push to `main`, unless the push changes only root Markdown files, `docs/`, `prompts/`, `data/raw/`, `data/eval/`, evals or tests. That list is the service's watch paths, set in Railway: if the server comes to read any of these, take it off the list. The health check path, `/api/health`, is set in the Railway service settings, not in the repository; it keeps traffic on the old container until the new one has loaded the index, where without it each deploy served 502s for 10 to 25 seconds.
+
+After a push to `main`, run `python3 backend/deployed.py` to wait until the site serves it. It ends within seconds of that, or within half a minute of the deploy failing.
 
 Cloudflare proxies prowl.nu. Railway bills by the byte served, and Cloudflare serves `/assets/` from its cache for nothing. It caches `robots.txt` too, so a change to it reaches crawlers only once its cached copy expires, unless it is purged.
 
@@ -46,15 +48,17 @@ Searches, project pages loaded, and clicks, opened abstracts and shares go to th
   - The app sees Cloudflare's address, so a Transform Rule on the prowl.nu zone ("Prowl visitor details", under Rules, Transform Rules, Request Header Transform) sets `X-Edge-City`, `X-Edge-Asn`, `X-Edge-Bot` (Cloudflare's `cf.client.bot`) and the like on every request, with `X-Edge-Key`, a secret equal to the web service's `EDGE_KEY` variable; the app believes `CF-Connecting-IP` and the `X-Edge-*` headers only beside it. The key is also kept on the exe.dev VM in `~/.prowl_edge_key`; to change it, change both the rule and the variable, and to add a header, add it to the rule.
   - Network names come from DB-IP's free table (`data/asn_names.tsv.gz`, written by `backend/pipeline/fetch_dbip.py`; run it now and then for new networks). Its license asks for the credit "IP Geolocation by DB-IP", which the analytics page gives.
 - On 2026-12-18 every visit whose only event was one search made as the page opened was deleted, 2.6 million rows, nearly all of them one crawler's. A visitor who only opened a search's link was deleted with them, so such visits can't be counted before that date.
+- The search or project a page opens on is asked for as its HTML arrives (`frontend/src/early.ts`), so it is logged even for a visitor who leaves before anything is drawn. Before late December 2026 it was logged only once the app ran.
 - Results update as a visitor types, so most logged searches are half typed: the last before a pause, a click or the visit's end is the one they meant.
-- A search whose User-Agent names a bot, script or agent, isn't a browser's, or is empty, isn't logged (`device` in `backend/querylog.py`). A crawler that calls itself a browser is logged like a visitor.
-- Coding agents' visits must not be counted as visitors'. A browser that says a program drives it, and a page on localhost, are marked `internal` without being asked; scripts are known by their User-Agent, so never give one a browser's.
+- A search whose User-Agent names a bot or script, or is empty, isn't logged (`BOT` in `backend/querylog.py`). A crawler that calls itself a browser is logged like a visitor.
+- Other people's agents are wanted in the log. Those that give a name, or whose browser says a program drives it (`navigator.webdriver`), are logged as device `agent`, and the analytics page counts them apart from visitors.
+- Our own agents' visits must be neither, so mark them `internal`. A page on localhost is marked without being asked, and a script calling the API should keep its library's own User-Agent, never a browser's. An unmarked Playwright browser is taken for someone else's agent.
   - Some agents' browsers look like a person's: Playwright's MCP server hides `navigator.webdriver`, and Claude in Chrome drives a person's own Chrome. **In any browser, open prowl.nu for the first time with `?internal=1`** (`https://prowl.nu/p/12?internal=1`); it marks that browser from then on, and `/?internal=0` undoes it. A person who builds or tests the site does the same once in each browser.
   - `.claude/hooks/require_internal.py` holds Claude Code to that, by refusing to open prowl.nu without the mark. Claude Code loads it only in a session started in this repository. Other tools have only this file to go by.
 - Nothing is logged or stored without `DATABASE_URL`, so in development every feedback Send fails unless it is set. The database has no public address.
 - From a checkout linked to the Railway project, once `railway ssh keys add` has registered the machine: `railway ssh --service web python -m querylog export --days 7`, `python -m querylog visits --days 7` for the visits table, `python -m feedback export [--days N]` and `python -m feedback delete ID` the same way, and `railway connect Postgres` for `psql`.
 - `prowl.nu/feedback` shows the responses as they come in and `prowl.nu/analytics` counts how the site is used. Both ask for the web service's `FEEDBACK_KEY` as the password, and don't exist where it is unset.
-- `backend/test_feedback.py` and `test_analytics.py` skip their database checks without `TEST_DATABASE_URL`, a throwaway Postgres that `test_feedback.py` says how to start.
+- `backend/test_feedback.py`, `test_analytics.py`, `test_querylog.py` and `test_visitors.py` skip their database checks without `TEST_DATABASE_URL`, a throwaway Postgres that `test_feedback.py` says how to start.
 
 ## Agents and provenance
 

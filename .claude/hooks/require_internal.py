@@ -1,9 +1,9 @@
 """Claude Code hook: refuse to open prowl.nu in a browser without internal=1.
 
-The site marks a browser that says a program drives it (see internal in
-frontend/src/telemetry.ts), but some agents' browsers look like a person's:
-Playwright's MCP server hides the sign, and Claude in Chrome drives a
-person's own Chrome. Opening a page with internal=1 marks those. This
+The site can't tell this repository's agents from anyone else's, whose visits
+it wants logged, nor always from people: Playwright's MCP server hides that a
+program drives its browser, and Claude in Chrome drives a person's own.
+Opening a page with internal=1 marks a browser as the site's own. This
 refuses a browser tool's call, or a browser command line's in Bash, that
 names a page of prowl.nu without it, and says which address to open instead.
 

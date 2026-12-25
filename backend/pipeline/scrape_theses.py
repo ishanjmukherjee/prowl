@@ -59,13 +59,11 @@ Usage: uv run python -m pipeline.scrape_theses [--refresh]
 import argparse
 import re
 
-import httpx
 from bs4 import BeautifulSoup
 
-from pipeline import parse_cs_theses, parse_mmss_theses, records
+from pipeline import download, parse_cs_theses, parse_mmss_theses, records
 from pipeline.common import RAW_DIR
 from pipeline.parse_expo import split_people, text
-from pipeline.scrape_surg import HEADERS
 
 SOURCES = {
     "polisci": ("Political Science", "https://polisci.northwestern.edu/undergraduate/honors/honors-theses.html"),
@@ -85,13 +83,7 @@ NO_ABSTRACT = re.compile(r"\[Update coming soon\]|For IRB reasons, the abstract 
 
 
 def fetch(key: str, refresh: bool) -> str:
-    path = RAW_DIR / "theses" / f"{key}.html"
-    if refresh or not path.exists():
-        resp = httpx.get(SOURCES[key][1], headers=HEADERS, follow_redirects=True, timeout=60)
-        resp.raise_for_status()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(resp.content)
-    return path.read_text(encoding="utf-8")
+    return download.saved(RAW_DIR / "theses" / f"{key}.html", SOURCES[key][1], refresh).read_text(encoding="utf-8")
 
 
 def block_text(el) -> str:

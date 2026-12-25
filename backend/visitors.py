@@ -44,7 +44,9 @@ What a request says of its visitor:
   string: tz, the browser's time zone, which is the visitor's own, unlike the
   address's; lang, its first language; screen, the screen's size in CSS
   pixels and its pixel ratio ("390x844@3"); view, the window's size; ref,
-  the host of the page that linked to the site, if another site's.
+  the host of the page that linked to the site, if another site's; auto, 1
+  where the browser says a program drives it (navigator.webdriver, which
+  Playwright, Puppeteer and Selenium set), kept as driven, true or null.
 
 What is worked out when the table is read, so that a better parser or list
 mends past visits too:
@@ -93,7 +95,7 @@ NORTHWESTERN_ASNS = {103, 5099, 7326}
 FIELDS = (
     "ip", "edge", "user_agent", "city", "region", "region_code", "country", "continent", "postal", "latitude", "longitude",
     "cf_timezone", "asn", "timezone", "language", "screen", "view", "referrer", "bot", "platform", "platform_version",
-    "model", "brands",
+    "model", "brands", "driven",
 )  # fmt: skip
 # The Client Hints the app asks browsers for, beyond those they send unasked.
 ACCEPT_CH = "Sec-CH-UA-Platform-Version, Sec-CH-UA-Model, Sec-CH-UA-Full-Version-List"
@@ -161,7 +163,7 @@ def hint(value: str | None, longest: int = LONGEST) -> str | None:
 def client(value) -> dict:
     """The browser's own fields from an X-Client header or a report's client,
     each kept only if it looks as it should."""
-    out = dict.fromkeys(CLIENT)
+    out = dict.fromkeys(CLIENT) | {"driven": None}
     if not isinstance(value, str) or len(value) > 1000:
         return out
     sent = urllib.parse.parse_qs(value, max_num_fields=20)
@@ -171,6 +173,8 @@ def client(value) -> dict:
             got = got.lower()
         if got and len(got) <= LONGEST and pattern.fullmatch(got):
             out[field] = got
+    if sent.get("auto") == ["1"]:
+        out["driven"] = True
     return out
 
 
@@ -256,7 +260,7 @@ def hinted(platform: str | None, platform_version: str | None) -> str | None:
     15.2", "Windows 11", "Android 14"; None where they do not say more than
     the User-Agent. Windows reports 13 and up for Windows 11 and 1 to 10 for
     10, as Microsoft documents."""
-    parts = [int(p) if p.isdigit() else None for p in (platform_version or "").split(".")]
+    parts = [int(p) if p.isdecimal() else None for p in (platform_version or "").split(".")]
     if not platform or not parts or parts[0] is None:
         return None
     if platform == "Windows":

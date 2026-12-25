@@ -55,10 +55,8 @@ from bs4 import BeautifulSoup
 from pipeline import download
 from pipeline.common import DATA_DIR, RAW_DIR
 from pipeline.scrape_nurj import text_of
-from pipeline.scrape_surg import HEADERS
 
 ISSUU_DIR = RAW_DIR / "issuu"
-WAYBACK = "https://web.archive.org"
 # Slug on issuu.com/nurj/docs/ -> (the edition, as the NURJ site labels it,
 # the capture its pages are read from). The article indexes refer to blocks of
 # that capture, and captures split text into blocks differently, so it is fixed.
@@ -114,36 +112,15 @@ def cdx(slug: str, name: str, pattern: str, refresh: bool) -> list[dict]:
     return [r for r in rows if r["timestamp"] < CUTOFF]
 
 
-def fetch_capture(client: httpx.Client, slug: str, ts: str, original: str, refresh: bool) -> str:
-    path = ISSUU_DIR / slug / f"{ts}.html"
-    if path.exists() and not refresh:
-        return path.read_text()
-    resp = get(client, f"{WAYBACK}/web/{ts}id_/{original}")
-    resp.raise_for_status()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(resp.text)
-    return resp.text
-
-
-def fetch_file(client: httpx.Client, ts: str, original: str, path, refresh: bool) -> bytes:
-    if path.exists() and not refresh:
-        return path.read_bytes()
-    resp = get(client, f"{WAYBACK}/web/{ts}id_/{original}")
-    resp.raise_for_status()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(resp.content)
-    return resp.content
-
-
 def fetch_kept(client: httpx.Client, c: dict, path, refresh: bool, missing: dict, jpeg_only: bool = False) -> bool:
-    """Cache capture c at path, as fetch_file does, but record a refusal in
+    """Cache capture c at path, as download.saved does, but record a refusal in
     missing (original -> status) instead of failing, and skip what missing
     holds already. Whether the file is cached."""
     if path.exists() and not refresh:
         return True
     if c["original"] in missing and not refresh:
         return False
-    resp = get(client, f"{WAYBACK}/web/{c['timestamp']}id_/{c['original']}")
+    resp = get(client, download.wayback(c["timestamp"], c["original"]))
     if resp.status_code != 200 or (jpeg_only and not resp.content.startswith(b"\xff\xd8")):
         missing[c["original"]] = resp.status_code if resp.status_code != 200 else "not a JPEG"
         return False
@@ -228,7 +205,7 @@ def volume(client: httpx.Client, slug: str, label: str, capture: str, refresh: b
     captures = [c for c in cdx(slug, "captures", f"issuu.com/nurj/docs/{slug}", refresh) if c["mimetype"] == "text/html"]
     parsed = []
     for c in captures:
-        html = fetch_capture(client, slug, c["timestamp"], c["original"], refresh)
+        html = download.saved(ISSUU_DIR / slug / f"{c['timestamp']}.html", download.wayback(c["timestamp"], c["original"]), refresh).read_text()
         text = pages(html)
         ids = DOCUMENT_ID.findall(html)
         count = re.search(r'"pageCount":(\d+)', html)
@@ -275,11 +252,11 @@ def volume(client: httpx.Client, slug: str, label: str, capture: str, refresh: b
     for c in layers:
         if c["original"].endswith("/text_info.bin"):
             text_info = ISSUU_DIR / slug / "layers" / "text_info.bin"
-            fetch_file(client, c["timestamp"], c["original"], text_info, refresh)
+            download.saved(text_info, download.wayback(c["timestamp"], c["original"]), refresh)
     scans = []
     if not best["pages_with_text"]:
         for c in sorted((c for c in layers if re.search(r"/page_\d+\.bin$", c["original"])), key=page_no):
-            layer = fetch_file(client, c["timestamp"], c["original"], ISSUU_DIR / slug / "layers" / f"page_{page_no(c)}.bin", refresh)
+            layer = download.saved(ISSUU_DIR / slug / "layers" / f"page_{page_no(c)}.bin", download.wayback(c["timestamp"], c["original"]), refresh).read_bytes()
             scan = jpeg(gzip.decompress(layer) if layer[:2] == b"\x1f\x8b" else layer)
             if scan is None:
                 raise ValueError(f"{c['original']}: no JPEG in the page layer")
@@ -296,7 +273,7 @@ def volume(client: httpx.Client, slug: str, label: str, capture: str, refresh: b
         "document_id": doc,
         "page_count": count,
         "capture": best["timestamp"],
-        "capture_url": f"{WAYBACK}/web/{best['timestamp']}/{url}",
+        "capture_url": f"{download.WAYBACK}/web/{best['timestamp']}/{url}",
         "captures": [{k: v for k, v in p.items() if k != "pages"} for p in parsed],
         "page_images": [c["original"] for c in images],
         "layers": [c["original"] for c in layers],
@@ -312,7 +289,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--refresh", action="store_true", help="refetch cached captures and layers")
     args = parser.parse_args()
-    with httpx.Client(headers=HEADERS, follow_redirects=True, timeout=120) as client:
+    with httpx.Client(headers=download.HEADERS, follow_redirects=True, timeout=120) as client:
         volumes = [volume(client, slug, label, capture, args.refresh) for slug, (label, capture) in VOLUMES.items()]
     path = DATA_DIR / "issuu_pages.json"
     partial = path.with_suffix(".json.partial")

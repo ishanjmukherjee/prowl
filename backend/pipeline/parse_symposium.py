@@ -36,16 +36,14 @@ import subprocess
 from collections import Counter
 from pathlib import Path
 
-import httpx
 import pymupdf
 
+from pipeline import download
 from pipeline.common import RAW_DIR
 from pipeline.parse_expo import split_people, text
 from pipeline.records import first_match, words
-from pipeline.scrape_surg import HEADERS
 
 SYMPOSIUM_DIR = RAW_DIR / "symposium"
-WAYBACK = "https://web.archive.org/web"
 PROVOST = "http://www.northwestern.edu/provost/students"
 OUR = "http://undergradresearch.northwestern.edu/sites/default/files"
 # Saved file: (capture timestamp, original URL). Each was captured more than
@@ -94,17 +92,11 @@ ENSEMBLE = re.compile(r"\s*Performing Ensemble:\s*")
 
 def source(name: str) -> str:
     """A saved file's capture, served as the original bytes (Wayback's id_ form)."""
-    ts, url = ARCHIVED[name]
-    return f"{WAYBACK}/{ts}id_/{url}"
+    return download.wayback(*ARCHIVED[name])
 
 
 def fetch(name: str, refresh: bool = False) -> Path:
-    path = SYMPOSIUM_DIR / name
-    if refresh or not path.exists():
-        resp = httpx.get(source(name), headers=HEADERS, follow_redirects=True, timeout=180)
-        resp.raise_for_status()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(resp.content)
+    path = download.saved(SYMPOSIUM_DIR / name, source(name), refresh)
     if path.suffix == ".doc" and (refresh or not path.with_suffix(".html").exists()):
         # macOS's textutil; the conversion is committed, so parsing needs no Word reader.
         subprocess.run(["textutil", "-convert", "html", "-output", str(path.with_suffix(".html")), str(path)], check=True)

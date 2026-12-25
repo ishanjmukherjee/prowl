@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ProjectPage } from './ProjectPage.tsx'
+import { projectNumber } from './project.ts'
 import { SearchPage } from './search/SearchPage.tsx'
 import { type Cause } from './telemetry.ts'
 
@@ -17,8 +18,8 @@ export function App() {
     window.addEventListener('popstate', back)
     return () => window.removeEventListener('popstate', back)
   }, [])
-  const page = path.match(/^\/p\/(\d+)\/?$/)
-  if (!page) return <SearchPage arrival={arrival} />
+  const number = projectNumber(path)
+  if (!number) return <SearchPage arrival={arrival} />
   // Typing on a project page switches to the search page in place, so results
   // show as on the search page; Back returns to the project.
   const search = (q: string, cause: Cause = 'type') => {
@@ -26,5 +27,5 @@ export function App() {
     window.history.pushState(null, '', `/?${new URLSearchParams({ q })}`)
     setPath('/')
   }
-  return <ProjectPage key={page[1]} number={page[1]} onSearch={search} />
+  return <ProjectPage key={number} number={number} onSearch={search} />
 }

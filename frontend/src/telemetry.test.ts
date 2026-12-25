@@ -31,11 +31,11 @@ test('a visitor is not internal', async () => {
   expect(visitHeaders()).not.toHaveProperty('X-Internal')
 })
 
-test('a browser a program drives is internal with no step taken', async () => {
-  const { internal, visitHeaders } = await load('https://prowl.nu/?q=coral', { webdriver: true })
-  expect(internal).toBe(true)
-  expect(visitHeaders()).toHaveProperty('X-Internal', '1')
-  expect((await load('https://prowl.nu/?internal=0', { webdriver: true })).internal).toBe(true)
+test('a browser a program drives says so, and is not taken for our own', async () => {
+  const { internal, clientInfo } = await load('https://prowl.nu/?q=coral', { webdriver: true })
+  expect(internal).toBe(false)
+  expect(new URLSearchParams(clientInfo).get('auto')).toBe('1')
+  expect(new URLSearchParams((await load('https://prowl.nu/')).clientInfo).has('auto')).toBe(false)
 })
 
 test('a page served from this machine is internal', async () => {
