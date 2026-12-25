@@ -196,3 +196,24 @@ test('Forward to a search made on a project’s page shows it at once', async ()
     ['load', '2', '1'],
   ])
 })
+
+test('a filter is searched at once, and of several changed in a row only the first and the last', async () => {
+  await open('/?q=sleep')
+  await searched(1)
+  const chips = [...document.querySelectorAll<HTMLElement>('.sources .chip')]
+  chips[0].click()
+  await turn()
+  await turn()
+  expect(sent).toHaveLength(2)
+  for (const chip of chips.slice(1, 4)) {
+    chip.click()
+    await turn()
+  }
+  await searched(3)
+  await new Promise((r) => setTimeout(r, 250))
+  expect(asked().map(([url, cause]) => [url!.replace('&n=30&offset=0', ''), cause])).toEqual([
+    ['?q=sleep', 'load'],
+    ['?q=sleep&source=surg', 'filter'],
+    [expect.stringMatching(/^\?q=sleep(&source=\w+){4}$/), 'filter'],
+  ])
+})
