@@ -37,4 +37,9 @@ COPY --from=frontend /app/frontend/dist /app/frontend/dist
 # the preview's line is set in the site's font.
 COPY frontend/src/wordmark.json /app/frontend/src/wordmark.json
 COPY --from=frontend /app/frontend/node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2 /app/frontend/node_modules/@fontsource-variable/instrument-sans/files/
+# Embedding a query takes blocks of 4 MB for working memory. Left to itself,
+# malloc comes to cut them from each thread's heap and never gives the space
+# back. These give a block of 1 MB or more its own mapping, returned to the
+# system when it is freed, and let a heap keep 2 MB free at its end.
+ENV MALLOC_MMAP_THRESHOLD_=1048576 MALLOC_TRIM_THRESHOLD_=2097152
 CMD uvicorn app:app --host 0.0.0.0 --port ${PORT:-8000}
