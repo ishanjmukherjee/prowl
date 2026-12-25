@@ -1,6 +1,6 @@
 import { useContext, useLayoutEffect, useRef, useState } from 'react'
 import { type Place, report } from '../telemetry.ts'
-import { Quotes } from './context.ts'
+import { Quotes, useOpened } from './context.ts'
 import { Links } from './Links.tsx'
 import { Marked, People } from './Marked.tsx'
 import { type Section } from './sections.ts'
@@ -27,7 +27,7 @@ export function Abstract({
   place: Place
   open: boolean
 }) {
-  const [open, setOpen] = useState(initiallyOpen)
+  const [open, setOpen] = useOpened(section.key, initiallyOpen)
   // Whether the abstract runs past the clamp, so that it has more to show.
   const [overflows, setOverflows] = useState(false)
   const text = useRef<HTMLParagraphElement>(null)
@@ -52,7 +52,7 @@ export function Abstract({
   useLayoutEffect(() => {
     const mark = text.current?.querySelector('mark')
     if (mark && mark.getBoundingClientRect().bottom > text.current!.getBoundingClientRect().bottom) setOpen(true)
-  }, [quotes])
+  }, [quotes, setOpen])
   return (
     <section
       className="abstract"

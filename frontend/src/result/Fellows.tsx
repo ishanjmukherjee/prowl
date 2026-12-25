@@ -1,8 +1,8 @@
-import { useContext, useState } from 'react'
+import { useContext } from 'react'
 import { type Fellowship } from '../api/types.ts'
 import { academicYear } from '../project.ts'
 import { list, nearTitle } from '../text.ts'
-import { Quotes } from './context.ts'
+import { Quotes, useOpened } from './context.ts'
 import { Marked, People } from './Marked.tsx'
 
 // The rows a result shows of a project's fellowships before "Show earlier years".
@@ -27,7 +27,7 @@ export function Fellows({
   open: boolean
 }) {
   const quotes = useContext(Quotes)
-  const [all, setAll] = useState(open)
+  const [all, setAll] = useOpened(`fellows ${fellowships[0].id}`, open)
   const rows: { key: string; when: string; fellows: string[]; as: string | null; on: string | null }[] = []
   const named = (r: Fellowship) => r.title ?? r.description ?? null
   // A year some of whose entries name the project otherwise says what each
