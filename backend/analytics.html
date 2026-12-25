@@ -360,6 +360,7 @@
     <div id="tip" hidden></div>
     <script>
       const EVERY_MS = 10000
+      const PATIENCE_MS = 60000 // how long a request may go unanswered before the next poll is sent all the same
       const FOUND = { yes: 'found it', partly: 'found it partly', no: 'did not find it', browsing: 'just browsing', unsaid: 'wrote without choosing' }
       // The sources searches are filtered by, and what clicks leave for (see sourceLink in the frontend).
       const SOURCES = {
@@ -376,6 +377,7 @@
       let failed = false
       let drawn = ''
       let asking = 0 // the latest request, so an older one's answer is dropped
+      let sent = 0 // when the request now waited for was sent, 0 when none is
 
       function el(tag, className, text) {
         const node = document.createElement(tag)
@@ -631,6 +633,7 @@
       async function load() {
         if (document.hidden) return
         const mine = ++asking
+        sent = Date.now()
         try {
           const answer = await fetch(`/analytics/summary?range=${range}&page=${page}${$('internal').checked ? '&internal=1' : ''}`, { cache: 'no-store' })
           if (!answer.ok) throw new Error(String(answer.status))
@@ -644,7 +647,14 @@
           if (mine !== asking) return
           failed = true
         }
+        sent = 0
         draw()
+      }
+
+      // Counting a long log can take longer than EVERY_MS: a poll sent
+      // meanwhile would slow the answer waited for, and drop it when it came.
+      function poll() {
+        if (Date.now() - sent > PATIENCE_MS) load()
       }
 
       $('ranges').addEventListener('click', (e) => {
@@ -680,8 +690,8 @@
       })
       $('plot').addEventListener('mouseleave', () => (tip.hidden = true))
 
-      document.addEventListener('visibilitychange', load)
-      setInterval(load, EVERY_MS)
+      document.addEventListener('visibilitychange', poll)
+      setInterval(poll, EVERY_MS)
       setInterval(times, 1000)
       load()
     </script>
