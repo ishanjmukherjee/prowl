@@ -10,13 +10,15 @@ queries, each in the forms people type:
   whose first name has one in NICKNAMES
 - typo: "first last" with one seeded edit to a surname of 5+ letters
 - surname: "last" alone
+- professor, lab: "professor last" and "last lab", for advisors
 
 A result is relevant to a query when it names someone in the same role,
 student or advisor, who is likely the same person (as in
 pipeline.records.same_person: a shared surname part and first names one of
 which is a prefix of the other). A surname alone says neither who is meant nor
 in which role, so for one a result is relevant when it names anyone with that
-surname, those a list names by surname alone included. A surname that is only
+surname, those a list names by surname alone included, or with "professor" or "lab"
+beside it, any advisor with it. A surname that is only
 particles ("Le", "Du") counts whole.
 
 build writes the test set to data/eval/names.jsonl; run searches each query
@@ -149,6 +151,9 @@ def build() -> None:
                 rows.append(row(f"{last} {first}", "last_first", x, rel))
             surname_rel = sorted(set().union(*(surname_projects[part] for part in surname(x["last"]))))
             rows.append(row(last, "surname", x, surname_rel))
+            if kind == "advisor":
+                advised = sorted({pid for y, pid in mentions if surname(y["last"]) & surname(x["last"])})
+                rows += [row(f"professor {last}", "professor", x, advised), row(f"{last} lab", "lab", x, advised)]
         if kind == "student":
             nick = [(k, x) for k, x in distinct if k[0].split()[0] in NICKNAMES]
             for (first, last), x in rng.sample(nick, min(N_NICKNAMES, len(nick))):

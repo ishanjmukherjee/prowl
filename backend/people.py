@@ -41,6 +41,16 @@ screen to say why, so the rules favor precision:
   people) uses that word: there it names people, so "luey" pins and "rice" or
   "stone" do not. If the word is someone's exact
   surname, only exact matches pin, not names it is also a typo of.
+- A word beside it says that an advisor's surname, spelled exactly, is meant
+  as one: a title before it ("professor rice") or "lab" after it ("bass lab",
+  "allada's lab circadian"). It pins that surname's advisors, not students of
+  that name, and does so though projects use the word: wherever an advisor's
+  surname stands so in the projects' own titles and abstracts, it is
+  someone's name. "group" counts only after a surname no project uses as a
+  word, as there are Christian groups and an advisor named Christian. The
+  words that say so don't count as words added to the name, so "professor
+  allada" lists the newest first, as a name alone does, and a title is passed
+  over before any name.
 
 completions lists the names the search box finishes as gray text, which the
 frontend matches against what is typed (completion in
@@ -72,6 +82,7 @@ from pipeline.records import MIN_PREFIX
 
 NICKNAMES_SOURCE = "nicknames (github.com/carltonnorthern/nicknames, Apache-2.0)"
 HONORIFICS = {"dr", "prof", "professor"}
+LABS = {"lab", "laboratory"}  # after a surname, whose lab it is (see pins)
 MIN_FUZZY = 4  # shorter words match only exactly: Li and Lu are different surnames
 # How well a query word matches a name part, by the closest relation found.
 EXACT = 1.0
@@ -172,6 +183,14 @@ class People:
                     for word in part.split():
                         for f in forms(word):
                             self.words[f].add((i, kind))
+        # The surname words of advisors, particles and suffixes only where
+        # they are the whole surname.
+        self.advisors = {
+            w
+            for w, named in self.words.items()
+            for i, kind in named
+            if kind == "last" and self.people[i]["role"] == "advisor" and (w not in PARTICLES | SUFFIXES or self.only_particles(i))
+        }
         self.by_sound: dict[str, set[str]] = defaultdict(set)
         for w in self.words:
             if len(w) >= MIN_FUZZY:
@@ -271,12 +290,39 @@ class People:
                 out.append({"person": self.people[i], "score": sum(m[0] for m in matched.values()), "words": {q: (m[2], m[0]) for q, m in matched.items()}})
         return sorted(out, key=lambda m: -m["score"])
 
+    def introduced(self, words: list[str]) -> tuple[list[str], set[str]]:
+        """A query's words without those that only say that a name is one (a
+        title, or the "lab" of someone's lab), and the advisors' surnames
+        among them that they say it of."""
+        rest: list[str] = []
+        surnames = set()
+        titled = False  # whether a title came before, with at most particles since
+        for w in words:
+            if w in HONORIFICS:
+                titled = True
+                continue
+            if rest and (w in LABS or w == "group"):
+                # "allada's lab", which query_words reads as "alladas lab"
+                owner = rest[-1] if rest[-1] in self.advisors else rest[-1].removesuffix("s")
+                if owner in self.advisors and (w in LABS or owner not in self.text_words):
+                    rest[-1] = owner
+                    surnames.add(owner)
+                    continue
+            rest.append(w)
+            if titled and w in self.advisors:
+                surnames.add(w)
+            titled = titled and w in PARTICLES
+        return rest, surnames
+
     def pinned(self, query: str, verbatim: bool = False) -> tuple[list[dict], list[str]]:
         """The matches of the people a query names confidently enough to
-        pin, by the module docstring's rules; and the query's words."""
-        words = query_words(query)
-        matches = self.match(query, verbatim)
+        pin, by the module docstring's rules; and the query's words, less
+        those that only introduce a name."""
+        words, surnames = self.introduced(query_words(query))
+        matches = self.match(" ".join(words), verbatim)
         pinned = [m for m in matches if len(m["words"]) >= 2]
+        if not pinned and surnames:
+            pinned = [m for m in matches if m["person"]["role"] == "advisor" and any(m["words"].get(w, ("", 0))[1] == EXACT for w in surnames)]
         if not pinned and len(words) == 1 and words[0] not in self.text_words:
             exact = [m for m in matches if m["words"][words[0]][1] == EXACT]
             pinned = exact or matches

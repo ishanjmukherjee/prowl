@@ -59,6 +59,7 @@ The dense side scores every project for every query, so search used to return ev
 ## Names
 
 - When a query names a person, their projects come first, and the name that matched is marked on each, so a visitor sees why a project they didn't search for by topic came first, and which of several people with that name it is.
+- A title before an advisor's surname, or "lab" after it, pins that advisor, though a surname with another word otherwise pins no one (`backend/people.py`). In December 2026 no project's title or abstract put an ordinary word that is also an advisor's surname in either place, and of 989 of the cards' queries it newly pins, 981 pin the project's own advisor and 8 name a lab the project's record doesn't. The known cost is a famous name an advisor shares: "dr king civil rights" puts the one project of an advisor named King first.
 - Every name on a result searches for that person, except a name of one word, an advisor some list names by surname alone. Following one isn't logged as a click on the result.
 - Thesis advisors that their lists name by surname alone are given first names in `data/overrides.jsonl` only where they are the only advisor of that surname in the data. Dacey, Kamal, Hu and Chen aren't, and stay as printed.
 
