@@ -34,7 +34,8 @@ COPY backend/ ./
 ENV OMP_NUM_THREADS=4
 RUN python -m prerender
 
-# The app draws every project's page once, for the server to send.
+# The app draws every project's page and the search page's frame once, for the
+# server to send.
 FROM frontend AS drawn
 COPY --from=server /app/frontend/projects.jsonl ./
 RUN npm run draw

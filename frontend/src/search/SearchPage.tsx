@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { Ask } from '../feedback/Ask.tsx'
 import { useAsk } from '../feedback/asking.ts'
 import { Footer, Header, SITE } from '../layout.tsx'
@@ -8,6 +8,7 @@ import { Result } from '../result/Result.tsx'
 import { type Cause } from '../telemetry.ts'
 import { TroubleNotice } from '../TroubleNotice.tsx'
 import { Disciplines } from './Disciplines.tsx'
+import { leftOnFrame } from './frame.ts'
 import { Pager } from './Pager.tsx'
 import { MAX_QUERY, type Query, readUrl, searchUrl } from './query.ts'
 import { SearchBox } from './SearchBox.tsx'
@@ -43,6 +44,20 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
     const back = () => setNav({ query: readUrl(), cause: 'back', instant: true })
     window.addEventListener('popstate', back)
     return () => window.removeEventListener('popstate', back)
+  }, [])
+
+  // What the visitor did on the page's frame before the app had come.
+  const catchUp = useEffectEvent(() => {
+    const { q: left, ...filters } = leftOnFrame(q)
+    if (left !== undefined) go({ ...fresh(left), ...filters }, { cause: 'type', instant: false })
+    else if (Object.keys(filters).length) refine(filters)
+    window.pressed?.click()
+    window.framed = window.pressed = null
+  })
+  useEffect(() => {
+    // It is the page that holds this, and only once the app has taken it over.
+    // oxlint-disable-next-line react/set-state-in-effect
+    if (window.framed) catchUp()
   }, [])
 
   // Arriving from a project page, which titles the tab after the project.
@@ -113,6 +128,8 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
                 key={value}
                 className={on ? 'chip on' : 'chip'}
                 aria-pressed={on}
+                // The page's frame may have it switched on before the app comes (see catchUp).
+                suppressHydrationWarning
                 onClick={() => refine({ sources: switched(value) })}
               >
                 {label}
@@ -175,7 +192,8 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
           />
         )}
       </main>
-      <Footer />
+      {/* Not before there is something over it, which would push it away. */}
+      {(view || trouble) && <Footer />}
     </div>
   )
 }

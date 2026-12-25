@@ -3,6 +3,8 @@ import { type Source, SOURCES, YEARS } from '../project.ts'
 
 export const MAX_QUERY = 2000 // the longest q the backend accepts; a longer query is cut to it
 export const PAGE = 30
+// The parameters of the page's URL that filter a search.
+export const FILTERS = ['source', 'from', 'to', 'discipline', 'area']
 
 // A search: its query, filters and page of results, and whether it asks for
 // the weaker matches too, the projects the query ranks that are unlikely to be

@@ -28,8 +28,6 @@ def test_a_browser_may_keep_an_asset_for_good(client):
 
 
 def test_an_asset_that_is_not_there_is_not_kept(client):
-    # While a deploy is under way, a page the new server sent may ask the old
-    # one for a file it lacks.
     missing = client.get("/assets/index-old.js")
     assert missing.status_code == 404
-    assert "cache-control" not in missing.headers
+    assert missing.headers["cache-control"] == "no-store"
