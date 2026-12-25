@@ -54,8 +54,8 @@
   analytics.PAGE of visits are replayed, newest first.
 - GET /p/NUMBER serves the frontend's page with the project's title, a
   description, its canonical address and the site's card in its head, for
-  link previews and search engines, and the project written out in its body for readers that
-  run no scripts (see prerender).
+  link previews and search engines, and in its body the project written out for readers that
+  run no scripts, and as the app draws it for those that do (see prerender).
 - GET /browse lists the years Prowl has projects from, and GET /browse/YEAR
   every project with a record from that year, as plain pages without the
   app, so that a crawler reaches every project by links from the home page
@@ -127,6 +127,7 @@ import visitors
 from pipeline.disciplines import AREAS, IDS
 
 FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend" / "dist"
+DRAWN = prerender.FRONTEND / "drawn.db"
 FEEDBACK_PAGE = Path(__file__).with_name("feedback.html")
 ANALYTICS_PAGE = Path(__file__).with_name("analytics.html")
 SITE = "Prowl"
@@ -484,6 +485,11 @@ if FRONTEND_DIR.exists():
     page = (FRONTEND_DIR / "index.html").read_text()
 
     llms = (FRONTEND_DIR / "llms.txt").read_text()
+    drawn = prerender.Drawn(DRAWN) if DRAWN.exists() else None
+    # A drawn page is read as soon as its styles come, so it asks for the font
+    # with them, not after, and is seldom seen in another first.
+    font = next(FRONTEND_DIR.glob("assets/instrument-sans-latin-wght-normal-*.woff2")).name
+    font_tag = f'<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/{font}" />'
     # A page's answer depends on Accept, so caches keep the two apart.
     VARY = {"Vary": "Accept"}
 
@@ -521,10 +527,10 @@ if FRONTEND_DIR.exists():
             f'<meta property="og:type" content="article" />' + app.state.preview_tags
         )
         body = prerender.project(r, similar)
-        return HTMLResponse(
-            page.replace(f"<title>{SITE}</title>", f"<title>{title}</title>{head}").replace('<div id="root">', f'<div id="root">{body}', 1),
-            headers=VARY,
-        )
+        html = page.replace(f"<title>{SITE}</title>", f"<title>{title}</title>{head}").replace('<div id="root">', f'<div id="root">{body}', 1)
+        if drawn:
+            html = html.replace("</title>", f"</title>{font_tag}", 1).replace("</body>", f"{drawn.script(r, similar)}</body>")
+        return HTMLResponse(html, headers=VARY)
 
     @app.get("/", response_class=HTMLResponse)
     def search_page(request: Request) -> Response:

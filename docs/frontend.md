@@ -12,7 +12,15 @@ The HTML itself sends the page's first request (`frontend/src/early.ts`), so tha
 
 - It is sent at a low priority. The answer is of no use before the app, and at the default one it can take turns with the app on a slow link: on a simulated one that shared itself so, a search page was drawn about 0.1 s later. The names to complete are sent for at a low priority too: at the default one they came before the results whenever the server took long to answer, by 0.7 s.
 - It is a script because the request carries the query log's headers, which `<link rel="preload">` can't.
-- The project page's answer isn't written into its HTML, which would save the request altogether: `/api/project` is what logs that the page was opened.
+- A project's page is asked for though its HTML holds the answer (below): `/api/project` is what logs that the page was opened.
+
+## A project's page before the app
+
+A project's page arrives drawn, so it can be read at the first paint, and the app takes it over as it stands (`Drawn` in `backend/prerender.py`, `frontend/src/draw.tsx`). It is drawn by the app's own components when the site is built, not by the server in Python: a second account of how a project looks would have to be kept like the first by hand. The search page isn't drawn, since its results are the query's.
+
+- The drawn page comes in a script, beside the plain HTML for readers that run none (`AGENTS.md`), so that they are sent nothing twice.
+- The page holds the answer it was drawn from, so it needs nothing more: when no answer comes to the request, it says nothing.
+- Without `frontend/drawn.db` the app draws the page itself once it has the answer, as in development. To see the drawn page there, run `uv run python -m prerender` in `backend/`, then `npm run build` and `npm run draw` in `frontend/`, and open the server's own port; run them again after changing how a project looks.
 
 ## When no answer comes
 

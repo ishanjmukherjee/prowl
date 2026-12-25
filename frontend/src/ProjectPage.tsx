@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { load, type Trouble } from './api/request.ts'
 import { type ProjectResponse } from './api/types.ts'
 import { Footer, Header, SITE } from './layout.tsx'
@@ -10,9 +10,20 @@ import { type Cause } from './telemetry.ts'
 import { TroubleNotice } from './TroubleNotice.tsx'
 
 // A shared project's page: the project with its abstracts open, then the
-// projects most like it. Searching from here goes to the search page.
-export function ProjectPage({ number, onSearch }: { number: string; onSearch: (q: string, cause?: Cause) => void }) {
-  const [data, setData] = useState<ProjectResponse | null>(null)
+// projects most like it. Searching from here goes to the search page. Where
+// the server drew the page already, drawn is what it drew it from. The project
+// is asked for all the same, since that is what logs that the page was opened,
+// but nothing on the page waits for the answer or says that none came.
+export function ProjectPage({
+  number,
+  drawn,
+  onSearch,
+}: {
+  number: string
+  drawn: ProjectResponse | null
+  onSearch: (q: string, cause?: Cause) => void
+}) {
+  const [data, setData] = useState(drawn)
   const [missing, setMissing] = useState(false)
   const [trouble, setTrouble] = useState<Trouble | null>(null)
   // How many times the visitor has asked for the page again.
@@ -43,6 +54,15 @@ export function ProjectPage({ number, onSearch }: { number: string; onSearch: (q
     })()
     return () => controller.abort()
   }, [number, asked])
+  // What the visitor did on a drawn page before the app had come: what they
+  // typed is searched, or the button they pressed is pressed again.
+  const catchUp = useEffectEvent(() => {
+    const typed = document.querySelector<HTMLInputElement>('.searchbox input')!.value
+    if (typed) onSearch(typed)
+    else window.pressed?.click()
+    window.onclick = window.pressed = null
+  })
+  useEffect(() => catchUp(), [])
 
   return (
     <div className="page">
@@ -52,13 +72,13 @@ export function ProjectPage({ number, onSearch }: { number: string; onSearch: (q
       </div>
       <main>
         <TroubleNotice
-          trouble={trouble}
+          trouble={data ? null : trouble}
           onAgain={() => {
             setTrouble('retrying')
             setAsked(asked + 1)
           }}
         />
-        {missing && <p className="notice error">No project has this link.</p>}
+        {missing && !data && <p className="notice error">No project has this link.</p>}
         {!data && !missing && !trouble && <p className="notice">Loading…</p>}
         {data && (
           <NameSearch.Provider value={(name) => onSearch(name, 'name')}>

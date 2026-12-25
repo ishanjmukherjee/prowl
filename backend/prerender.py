@@ -8,7 +8,8 @@ of its records with its people, abstract and links, and the projects most
 like it. It says only what the result on the site says, from search.public,
 so it never shows a card's guesses as data. The app replaces it when it
 runs, and a browser running scripts hides it till then (.no-script in
-index.html), so a visitor never sees it.
+index.html), so a visitor never sees it. What a visitor sees till then is
+the page as the app draws it, which a script puts in its place (Drawn).
 
 A reader that asks for Markdown (Accept: text/markdown) is sent the same
 page as Markdown instead, made from the HTML so that the two say the same.
@@ -25,6 +26,8 @@ number its own page goes by, so that a project reached by several numbers
 
 import json
 import re
+import sqlite3
+import threading
 from html import escape
 from pathlib import Path
 from html.parser import HTMLParser
@@ -33,6 +36,8 @@ import preview
 from pipeline.disciplines import DISCIPLINES
 
 ORIGIN = "https://prowl.nu"
+FRONTEND = Path(__file__).resolve().parents[1] / "frontend"
+PROJECTS = FRONTEND / "projects.jsonl"
 AUTHOR, AUTHOR_URL = "Ishan Mukherjee", "https://ishanjmukherjee.github.io/"
 
 
@@ -184,6 +189,47 @@ def project(r: dict, similar: list[dict]) -> str:
     )
 
 
+class Drawn:
+    """A project's page as the app draws it, so that a visitor can read it
+    before the app has come. The app's own components draw it, once for each
+    project when the site is built (frontend/scripts/draw.ts): the page's
+    frame, and each project's card as its own page shows it and as others'
+    show it among the projects like it."""
+
+    def __init__(self, path: Path) -> None:
+        # The server answers on several threads, which can't use one
+        # connection at once.
+        self.lock = threading.Lock()
+        self.db = sqlite3.connect(f"file:{path}?mode=ro", uri=True, check_same_thread=False)
+        self.before, self.between, self.after = (html for (html,) in self.db.execute("SELECT html FROM frame ORDER BY rowid"))
+
+    def card(self, r: dict, look: str) -> str | None:
+        found = self.db.execute(f"SELECT {look} FROM cards WHERE share = ?", (r["share"],)).fetchone()
+        return found and found[0]
+
+    def script(self, r: dict, similar: list[dict]) -> str:
+        """The script that puts the drawn page in #root, in place of what
+        project() wrote there for readers that run none, who are sent
+        nothing twice as they pass over a script. It leaves the app what the
+        page was drawn from, to take the page over as it stands, and notes
+        the last button pressed till then. Nothing where a project isn't
+        drawn, as when the index has changed since: the app then draws the
+        page."""
+        with self.lock:
+            own, others = self.card(r, "open"), [self.card(s, "closed") for s in similar]
+        if own is None or None in others:
+            return ""
+        html = self.before + own + (self.between if others else "") + "".join(others) + self.after
+        drawn, html = (
+            json.dumps(x, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+            for x in ({"project": r, "similar": similar}, html)
+        )
+        return (
+            f'<script>window.drawn={drawn};document.getElementById("root").innerHTML={html};'
+            'window.onclick=e=>{window.pressed=e.target.closest("#root button")}</script>'
+        )
+
+
 class Markdown(HTMLParser):
     """Writes the few elements project() uses as Markdown: headings,
     paragraphs, list items and links, the links made absolute."""
@@ -258,7 +304,7 @@ def home(projects: list[dict]) -> str:
 # every project by links alone, without the sitemap or the app.
 
 SEP = "\u2002·\u2002"  # between the links of a year's step
-WORDMARK = Path(__file__).resolve().parents[1] / "frontend" / "src" / "wordmark.json"
+WORDMARK = FRONTEND / "src" / "wordmark.json"
 # The parts of a year's page, in order, and the sources each holds. A project
 # goes under the first part one of its records from that year belongs to.
 PARTS = [
@@ -399,3 +445,19 @@ def sitemap(shares: list[int], browsing: list[str]) -> bytes:
     urls = [f"{ORIGIN}/", *(f"{ORIGIN}{b}" for b in browsing), *(url(s) for s in shares)]
     body = "".join(f"<url><loc>{u}</loc></url>" for u in urls)
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>\n'.encode()
+
+
+def main() -> None:
+    """Write every project, as search.public gives it, for the frontend's
+    npm run draw (see Drawn)."""
+    import corpus
+    import search
+
+    PROJECTS.parent.mkdir(exist_ok=True)  # the image has it only later
+    with PROJECTS.open("w") as f:
+        for p in corpus.load().projects:
+            f.write(json.dumps(search.public(p), ensure_ascii=False) + "\n")
+
+
+if __name__ == "__main__":
+    main()

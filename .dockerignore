@@ -5,6 +5,8 @@
 backend/.venv
 frontend/node_modules
 frontend/dist
+frontend/projects.jsonl
+frontend/drawn.db
 data/raw
 data/index_qwen4b
 data/*.log

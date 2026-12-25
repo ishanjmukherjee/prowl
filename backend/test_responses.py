@@ -6,6 +6,7 @@ Usage: uv run --with pytest pytest test_responses.py
 """
 
 import json
+import re
 
 import pytest
 from fastapi.testclient import TestClient
@@ -14,6 +15,7 @@ import app
 import querylog
 import responses
 import search
+from test_prerender import draw, parts
 
 
 @pytest.fixture(scope="module")
@@ -59,6 +61,20 @@ def test_a_project_answers_as_a_project_response(client, index):
     resp = client.get(f"/api/project/{share}")
     assert resp.status_code == 200
     responses.ProjectResponse.model_validate(resp.json())
+
+
+@pytest.mark.skipif(not app.FRONTEND_DIR.exists(), reason="the frontend is not built")
+def test_a_drawn_page_adds_what_the_api_answers_and_no_more(client, index, tmp_path, monkeypatch):
+    share = index.corpus.projects[0]["share"]
+    answer = client.get(f"/api/project/{share}").json()
+    monkeypatch.setattr(app.app.state, "preview_tags", "", raising=False)
+    monkeypatch.setattr(app, "drawn", None)
+    plain = client.get(f"/p/{share}").text
+    monkeypatch.setattr(app, "drawn", draw(tmp_path / "drawn.db", [answer["project"], *answer["similar"]]))
+    page = client.get(f"/p/{share}").text
+    script = re.search(r"<script>window\.drawn=.*?</script>", page)[0]
+    assert parts(script)[0] == answer
+    assert page.replace(script, "").replace(app.font_tag, "") == plain
 
 
 def test_the_schema_is_current():

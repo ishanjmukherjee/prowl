@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
+    "draw": "node scripts/draw.ts",
     "types": "node scripts/api-types.ts"
   },
   "dependencies": {

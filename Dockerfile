@@ -7,7 +7,7 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-FROM python:3.12-slim
+FROM python:3.12-slim AS server
 # Pillow kerns the link preview's line only through Raqm, which needs FriBidi (see preview.py).
 RUN apt-get update && apt-get install -y --no-install-recommends libfribidi0 && rm -rf /var/lib/apt/lists/*
 COPY --from=ghcr.io/astral-sh/uv:0.12.21 /uv /bin/uv
@@ -32,6 +32,15 @@ RUN ln -sf /app/lfs/vectors.npy /app/data/index/vectors.npy
 COPY backend/ ./
 # torch otherwise starts a thread per host core, far more than the service's CPU limit.
 ENV OMP_NUM_THREADS=4
+RUN python -m prerender
+
+# The app draws every project's page once, for the server to send.
+FROM frontend AS drawn
+COPY --from=server /app/frontend/projects.jsonl ./
+RUN npm run draw
+
+FROM server
+COPY --from=drawn /app/frontend/drawn.db /app/frontend/drawn.db
 COPY --from=frontend /app/frontend/dist /app/frontend/dist
 # The browse pages and the link preview draw the wordmark the app draws, and
 # the preview's line is set in the site's font.
