@@ -13,9 +13,20 @@ What is counted, and the numbers that decide it:
   clicked, opened an abstract, shared, or was shown the feedback question.
   Nearly every visit that only opened a page is a crawler's, whatever its
   User-Agent says, and one that is a person's cannot be told from those. A
-  visit any of whose events is a bot's is left out, as is one Cloudflare
-  knows for a crawler (see visitors), and so is the site's own testing
-  unless it is asked for.
+  link to a page past the last of a search's results opens the last page
+  instead, which the log has as a page turned (see corrected): the site did
+  that, not the visitor, so it alone does not count a visit either.
+- Bots' visits are set aside, and the page says how many, and why. One is a
+  bot's when its User-Agent says so (as querylog.BOT reads it now, whatever
+  it said when the visit was logged), when Cloudflare knows it for a crawler
+  (see visitors), or when it looks automated: at least SIGNALS of a browser
+  like a crawler's, a hosting company's network (both visitors.signals) and
+  a visitor who did nothing but be shown the feedback question, which needs
+  only a page left open. One alone is not enough, as people use VPNs. Visits
+  without a row of the visits table can't be weighed, and are counted.
+  Nothing is stored of this or deleted, so changing a rule changes how past
+  visits are counted too.
+- The site's own testing is left out unless it is asked for.
 - Results update as a visitor types, so most searches are of a query half
   typed. A visit's searches that were on screen (see querylog) are taken in
   order, those in a row with the same query, lowercased and its spaces
@@ -63,6 +74,7 @@ from pipeline.disciplines import DISCIPLINES
 PAUSE = 2.0  # seconds; the gaps between a visit's typed searches thin out by 1.5
 LIST = 20  # the rows of each list
 UNCLICKED = 3
+SIGNALS = 2  # of the three signs of a bot, how many set a visit aside
 PAGE = 50  # the visits replayed on one page
 STORY = 40  # the most that is told of one of them
 RANGES = {"day": 1, "week": 7, "month": 30, "all": None}  # days back
@@ -135,6 +147,45 @@ def seen(events: list[dict]) -> list[dict]:
     searches = [e for e in events if e["kind"] == "search"]
     on_screen = {e["data"].get("shown") for e in searches} | {e["data"].get("seq") for e in events if e["kind"] != "search"}
     return [e for i, e in enumerate(searches) if e["data"].get("seq") is None or e["data"]["seq"] in on_screen or i == len(searches) - 1]
+
+
+def corrected(events: list[dict]) -> list[dict]:
+    """The page turns in one visit's events, in order, that the site made
+    itself: the search before asked for a page past the last of its results,
+    and the frontend went to the last (useSearch in
+    frontend/src/search/useSearch.ts)."""
+    out, last = [], None
+    for e in events:
+        if e["kind"] != "search":
+            continue
+        if e["data"].get("cause") == "page" and last:
+            offset, total = last["data"].get("offset"), last["data"].get("total")
+            if offset and total and offset >= total:
+                out.append(e)
+        last = e
+    return out
+
+
+def acts(events: list[dict]) -> list[dict]:
+    """The events of one visit, in order, that say it did something, as
+    ACTED finds them, without the page turns the site made itself."""
+    moved = {id(e) for e in corrected(events)}
+    return [
+        e
+        for e in events
+        if e["kind"] in querylog.KINDS + querylog.ASKS or (e["kind"] == "search" and e["data"].get("cause") not in (None, "load") and id(e) not in moved)
+    ]
+
+
+def automated(events: list[dict], row: dict | None, answered: bool) -> list[str]:
+    """The signs that one visit is a bot's, from its events in order, its row
+    of the visits table and whether it gave feedback: "browser", "network"
+    (see visitors.signals) and "idle", did nothing itself. Empty when they
+    are fewer than SIGNALS."""
+    signs = visitors.signals(row)
+    if not answered and all(e["kind"] == "ask" for e in acts(events)):
+        signs.append("idle")
+    return signs if len(signs) >= SIGNALS else []
 
 
 def filters(e: dict) -> tuple:
@@ -218,14 +269,25 @@ def summarize(
         answers[r["visit"]].append(r)
 
     visits = []
+    aside = Counter()  # visits left out, by why
+    signs = Counter()  # those that look automated, by each sign of it
     for id, mine in by_visit.items():
-        if any(e["data"].get("device") == "bot" for e in mine) or (who.get(id) or {}).get("bot") or (not internal and any(e["internal"] for e in mine)):
+        own = any(e["internal"] for e in mine)
+        if (own and not internal) or (since is not None and mine[-1]["at"] < since):
             continue
-        if since is not None and mine[-1]["at"] < since:
+        row = who.get(id) or {}
+        device = querylog.device(row["user_agent"]) if row.get("user_agent") else mine[0]["data"].get("device")
+        if device == "bot" or row.get("bot") or (not row.get("user_agent") and any(e["data"].get("device") == "bot" for e in mine)):
+            aside["declared"] += 1
             continue
-        visits.append(
-            {"id": id, "events": mine, "searches": settled(mine), "at": mine[0]["at"], "device": mine[0]["data"].get("device"), "who": visitors.describe(who.get(id))}
-        )
+        if not own and (found := automated(mine, row, bool(answers[id]))):
+            aside["automated"] += 1
+            signs.update(found)
+            continue
+        if corrected(mine) and not acts(mine) and not answers[id]:
+            aside["opened"] += 1
+            continue
+        visits.append({"id": id, "events": mine, "searches": settled(mine), "at": mine[0]["at"], "device": device, "who": visitors.describe(who.get(id))})
 
     searches = [s for v in visits for s in v["searches"]]
     took = [e["data"]["ms"] for v in visits for e in v["events"] if e["kind"] == "search" and isinstance(e["data"].get("ms"), (int, float))]
@@ -325,6 +387,7 @@ def summarize(
     recent = replayed[(page - 1) * PAGE : page * PAGE]
     return {
         "visits": len(visits),
+        "aside": {why: aside[why] for why in ("automated", "declared", "opened")} | {"signs": {sign: signs[sign] for sign in ("browser", "network", "idle")}},
         "searches": len(searches),
         "clicked": share(sum(bool(s["clicks"]) for s in searches), len(searches)),
         "nothing": share(sum(s["total"] == 0 for s in searches), len(searches)),

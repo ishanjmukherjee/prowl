@@ -318,6 +318,7 @@
       <section>
         <h2 id="over-title">Visits per day</h2>
         <p class="hint" id="devices"></p>
+        <p class="hint" id="aside"></p>
         <div class="plot" id="plot"></div>
         <div class="axis" id="axis"></div>
       </section>
@@ -352,7 +353,9 @@
       </section>
       <p class="hint">
         Only visits that did something are counted: typed a search, changed a filter, clicked, or saw the feedback question. A search is not logged at all when its browser's User-Agent is
-        empty or contains bot, crawl, spider, slurp, preview, facebookexternalhit, curl, wget, python, httpx or headless. Places are where Cloudflare places a visitor's address, which
+        empty or contains bot, crawl, spider, slurp, preview, facebookexternalhit, curl, wget, python, httpx, headless, scrapy, lighthouse, googleother, or the -User agent of ChatGPT, Claude, Perplexity or MistralAI (a Cubot phone is not a bot). A visit is set aside as
+        automated when at least two of these hold: its window is like a crawler's, its network is a hosting company's, and the visitor did nothing but be shown the feedback question.
+        None of it is deleted from the log. Places are where Cloudflare places a visitor's address, which
         for a phone on a cellular network is often its carrier's hub; times are the visitor's own, from their browser. Network names:
         <a href="https://db-ip.com" target="_blank" rel="noreferrer">IP Geolocation by DB-IP</a>.
       </p>
@@ -563,6 +566,19 @@
           $('axis').replaceChildren(...ends.map((text) => el('span', null, text)))
           const devices = Object.entries(got.devices).sort((a, b) => b[1] - a[1])
           $('devices').textContent = devices.map(([name, n]) => `${name === 'mobile' ? 'Phone' : name[0].toUpperCase() + name.slice(1)} ${percent(n / got.visits)}`).join(' · ') + (devices.length ? '. Days are Chicago\'s.' : 'Days are Chicago\'s.')
+
+          const aside = got.aside
+          const signs = [
+            [aside.signs.browser, "a crawler's browser window"],
+            [aside.signs.network, "a hosting company's network"],
+            [aside.signs.idle, 'a visitor who did nothing'],
+          ].filter(([n]) => n)
+          const reasons = [
+            aside.automated && `${aside.automated.toLocaleString()} looked automated (signs: ${signs.map(([n, sign]) => `${sign} in ${n.toLocaleString()}`).join(', ')})`,
+            aside.declared && `${aside.declared.toLocaleString()} said they were bots, or are crawlers Cloudflare knows`,
+            aside.opened && `${aside.opened.toLocaleString()} only opened a link past the last page of results`,
+          ].filter(Boolean)
+          $('aside').textContent = reasons.length ? `Set aside and not counted: ${reasons.join('; ')}.` : 'No visits were set aside as bots.'
 
           const clicked = (q) => `${q.clicked} of ${q.searches}`
           table($('queries'), ['Search', 'Visits', 'Clicked'], got.queries.map((q) => [q.q, q.visits, clicked(q)]), 'No searches in this period.')
