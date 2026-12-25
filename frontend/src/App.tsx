@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { type ProjectResponse } from './api/types.ts'
 import { ProjectPage } from './ProjectPage.tsx'
+import { arrive, push } from './kept.ts'
 import { projectNumber } from './project.ts'
 import { SearchPage } from './search/SearchPage.tsx'
 import { type Cause } from './telemetry.ts'
@@ -17,6 +18,7 @@ export function App({ drawn = null }: { drawn?: ProjectResponse | null }) {
   const [arrival, setArrival] = useState<Cause>('load')
   useEffect(() => {
     const back = () => {
+      arrive()
       setArrival('load')
       setPath(window.location.pathname)
     }
@@ -29,7 +31,7 @@ export function App({ drawn = null }: { drawn?: ProjectResponse | null }) {
   // show as on the search page; Back returns to the project.
   const search = (q: string, cause: Cause = 'type') => {
     setArrival(cause)
-    window.history.pushState(null, '', `/?${new URLSearchParams({ q })}`)
+    push(`/?${new URLSearchParams({ q })}`)
     setPath('/')
   }
   return <ProjectPage key={number} number={number} drawn={drawn} onSearch={search} />

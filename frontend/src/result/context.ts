@@ -1,8 +1,23 @@
-import { createContext } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import { type Source } from '../project.ts'
 
 // The quoted phrases to highlight in results, if any.
 export const Quotes = createContext<RegExp | null>(null)
+
+// Which of a search's abstracts and lists of fellows are open, by the key each
+// has there, to be open again when the visitor returns to it. Each that is
+// open adds itself. Null on a project's page.
+export const Opened = createContext<Set<string> | null>(null)
+
+export function useOpened(key: string, initially: boolean) {
+  const opened = useContext(Opened)
+  const state = useState(initially || opened?.has(key) === true)
+  const [open] = state
+  useEffect(() => {
+    if (open) opened?.add(key)
+  }, [open, opened, key])
+  return state
+}
 
 // The search page's filters, for the disciplines and tags on its results.
 // For disciplines: those chosen, the link to the search with one chosen or
