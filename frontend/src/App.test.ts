@@ -399,6 +399,20 @@ test('the row of disciplines is as far along on Back as it was', async () => {
   expect(document.querySelector('.rail')!.scrollLeft).toBe(120)
 })
 
+test('in Safari a title loads its project’s page', async () => {
+  vi.stubGlobal('GestureEvent', class {})
+  await open('/?q=insomnia')
+  await searched(1)
+  let taken: boolean | undefined
+  const see = (e: Event) => {
+    taken = e.defaultPrevented
+    e.preventDefault()
+  }
+  document.addEventListener('click', see, { once: true })
+  links()[0].click()
+  expect([taken, window.location.pathname]).toEqual([false, '/'])
+})
+
 test('once the server has another app, the next project opened loads its page', async () => {
   await open('/?q=snoring')
   await searched(1)

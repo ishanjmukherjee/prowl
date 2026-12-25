@@ -8,6 +8,10 @@ import { OpenProject } from './result/context.ts'
 import { SearchPage } from './search/SearchPage.tsx'
 import { type Cause } from './telemetry.ts'
 
+// What only Safari's window has, and that of every browser on an iPhone. Opening
+// a project in place hasn't been tried in them, so there a title loads its page.
+const UNTRIED = 'GestureEvent'
+
 // What the app shows: the search page or a project's, by its path, whether the
 // visitor is back on it from another page (see kept.ts), and which move led to
 // it, so that each shows a page of its own.
@@ -58,7 +62,7 @@ export function App({ drawn = null }: { drawn?: Known | null }) {
     go({ known: { project, similar: null } })
   }
   return (
-    <OpenProject.Provider value={open}>
+    <OpenProject.Provider value={UNTRIED in window ? null : open}>
       {number ? (
         <ProjectPage key={at.move} number={number} known={at.known} resumed={at.resumed} onSearch={search} />
       ) : (
