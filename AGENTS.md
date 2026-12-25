@@ -25,7 +25,7 @@ What isn't public stays in private repositories, also in Git LFS:
 
 ## Deployment
 
-Railway deploys the `Dockerfile` as the `web` service on every push to `main`. Its health check path, `/api/health`, is set in the Railway service settings, not in the repository; it keeps traffic on the old container until the new one has loaded the index, where without it each deploy served 502s for 10 to 25 seconds.
+Railway deploys the `Dockerfile` as the `web` service on a push to `main`, unless the push changes only root Markdown files, `docs/`, `prompts/`, `data/raw/`, `data/eval/`, evals or tests. That list is the service's watch paths, set in Railway: if the server comes to read any of these, take it off the list. The health check path, `/api/health`, is set in the Railway service settings, not in the repository; it keeps traffic on the old container until the new one has loaded the index, where without it each deploy served 502s for 10 to 25 seconds.
 
 After a push to `main`, run `python3 backend/deployed.py` to wait until the site serves it. It ends within seconds of that, or within half a minute of the deploy failing.
 
