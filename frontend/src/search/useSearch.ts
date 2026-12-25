@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { load, type Trouble } from '../api/request.ts'
 import type { SearchResponse } from '../api/types.ts'
 import { type Cause, onScreen, searchHeaders } from '../telemetry.ts'
@@ -6,7 +6,10 @@ import { apiUrl, PAGE, type Query, searchUrl } from './query.ts'
 import { type Request, shown } from './shown.ts'
 
 // A move to a search: the query, why it was made, for the query log, and
-// whether it is searched at once or after a pause in typing.
+// whether it is searched at once or after a pause in typing. A changed filter
+// is searched at once unless it follows another within that pause: an arrow
+// key held on a year changes it many times a second, and only the first year
+// and the last are searched.
 export type Nav = { query: Query; cause: Cause; instant: boolean }
 
 const DEBOUNCE_MS = 200
@@ -20,11 +23,19 @@ export function useSearch(nav: Nav, onPastLast: (last: number) => void) {
   const [loading, setLoading] = useState(false)
   const [trouble, setTrouble] = useState<Trouble | null>(null)
   const pastLast = useEffectEvent(onPastLast)
+  // When a filter was last changed.
+  const filtered = useRef(-Infinity)
 
   useEffect(() => {
     const { query, cause, instant } = nav
     const url = searchUrl(query, query.page)
     window.history.replaceState(null, '', url)
+    let wait = !instant
+    if (cause === 'filter') {
+      const now = performance.now()
+      wait = now - filtered.current < DEBOUNCE_MS
+      filtered.current = now
+    }
     const controller = new AbortController()
     const timer = setTimeout(
       async () => {
@@ -50,7 +61,7 @@ export function useSearch(nav: Nav, onPastLast: (last: number) => void) {
         }
         setLoading(false)
       },
-      instant ? 0 : DEBOUNCE_MS,
+      wait ? DEBOUNCE_MS : 0,
     )
     return () => {
       clearTimeout(timer)

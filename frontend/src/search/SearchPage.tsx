@@ -35,7 +35,7 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
     setNav({ query: next, cause, instant })
   }
   // A changed filter starts again from the first page.
-  const refine = (edit: Partial<Query>) => go({ ...edit, page: 1 }, { cause: 'filter', instant: false })
+  const refine = (edit: Partial<Query>) => go({ ...edit, page: 1 }, { cause: 'filter' })
 
   const { view, loading, trouble } = useSearch(nav, (last) => go({ page: last }, { cause: 'page' }))
 
