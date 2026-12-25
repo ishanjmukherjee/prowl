@@ -256,7 +256,7 @@ def hinted(platform: str | None, platform_version: str | None) -> str | None:
     15.2", "Windows 11", "Android 14"; None where they do not say more than
     the User-Agent. Windows reports 13 and up for Windows 11 and 1 to 10 for
     10, as Microsoft documents."""
-    parts = [int(p) if p.isdigit() else None for p in (platform_version or "").split(".")]
+    parts = [int(p) if p.isdecimal() else None for p in (platform_version or "").split(".")]
     if not platform or not parts or parts[0] is None:
         return None
     if platform == "Windows":
