@@ -48,6 +48,14 @@ A result's title opens its project's page without loading one (`open` in `fronte
 - A tab would stay on the app it was opened with for as long as it is open, since no page is loaded after a deploy. So the server names its app with each answer (`X-App`), and once that isn't the tab's, a title is left to be the link it is, which loads the page and the new app with it. The page never loads itself again, which could go on without end while a deploy has two servers answering.
 - Loaded pages had a fault that these don't: Firefox gives a page it kept in memory the tab's `sessionStorage` as it was when the page was left, so searches made after Back took numbers already used in the visit.
 
+## The next page
+
+The next page of results is asked for as the visitor nears the end of the one before, and shown when they press for it (`frontend/src/search/ahead.ts`).
+
+- Scrolling down to within a screen of the pager is the sign. A page that is only loaded asks for nothing more: crawlers that run the page's scripts are most of the traffic, and some have a window as tall as the page, so the pager's being in view says nothing. A pointer on a link isn't a sign of its own, since no one can point at the pager before scrolling to it.
+- Only the next page is asked for, not the others the pager links.
+- The search is still sent on the press, as on Back, so that the query log tells what visitors asked for. A next page that is pressed for is therefore sent twice, and one that isn't is sent once for nothing.
+
 ## A word read as another
 
 When the search matches a word other than the one typed (`docs/search.md`), the page says so as Google does, which visitors already know: "62 results for sleep and *memory*", the whole query with the word matched slanted and heavier, and under it "Search instead for sleep and memroy". After that link is taken it is "62 results. Did you mean sleep and *memory*?".

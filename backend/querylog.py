@@ -68,6 +68,12 @@ keystroke aborts still reaches the server, so shown says which results were
 really on screen: a search is seen if a later event of its visit names its
 seq as shown, or as its own seq.
 
+The page asks for the next page of results as a visitor nears the end of the
+one before, with the cause "ahead". That isn't logged, as they have not asked
+for it: once they do, the search is sent and logged as any other. The results
+may be on screen before its answer comes, so shown and seq can name a search
+that never reached the server.
+
 The page sends a search or a project's page again when no answer comes, so
 one whose answer was lost on the way is logged each time it reached the
 server. A search sent again has the next seq, with the same q, cause and

@@ -17,8 +17,11 @@ export function visit() {
   return id
 }
 
+// The number of the search sent last.
+export const lastSeq = () => Number(recall('seq') ?? 0)
+
 function nextSeq() {
-  const seq = Number(recall('seq') ?? 0) + 1
+  const seq = lastSeq() + 1
   keep('seq', String(seq))
   return seq
 }
