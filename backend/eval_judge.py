@@ -490,9 +490,9 @@ def confirms(judge: str, topic: str, project: str, given: dict) -> bool:
 
 
 def grade(args) -> int:
-    from search import Index
+    import eval_index
 
-    index = Index.load()
+    index = eval_index.load()
     texts = shown(index.corpus.projects)
     corpus = sync(texts)
     keys = {r["id"]: r["key"] for r in corpus}

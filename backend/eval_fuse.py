@@ -5,7 +5,7 @@ Each setting gives a value to every constant of search named with --vary
 as it answers, not one the index is built with), in every combination of
 the values listed, beside the values search has now. A setting costs
 seconds, because what no setting changes is kept: each query's embedding,
-in data/eval/work across runs, and the people it pins.
+across runs (see eval_index), and the people it pins.
 
 For each setting it prints:
 
@@ -50,15 +50,13 @@ import itertools
 import random
 from statistics import mean
 
-import numpy as np
-
+import eval_index
 import eval_judge
 import eval_names
 import eval_rank
 import eval_topics
 import search
 
-CACHE = eval_judge.WORK / "fuse" / "embeddings.npz"
 ALPHA = 0.05
 FOLDS = 5
 HALF = 2
@@ -67,34 +65,15 @@ TARGETS = {"topics": ("nDCG@10", "R@20"), "typo": ("typo nDCG@10",)}
 
 
 def prepared():
-    """An index that keeps what no setting changes, and what saves it: each
-    query's embedding, its dense scores under the weights they were made
-    with, and its pins."""
-    index = search.Index.load()
-    model = f"{search.QUERY_MODEL} {search.QUERY_MODEL_REVISION}"
-    saved = {}
-    if CACHE.exists():
-        with np.load(CACHE) as z:
-            if str(z["model"]) == model:
-                saved = dict(zip(z["queries"].tolist(), z["vectors"]))
-    embed, dense = index.dense.embed, index.dense.scores
-
-    def remembered(query: str) -> np.ndarray:
-        if query not in saved:
-            saved[query] = embed(query)
-        return saved[query]
-
+    """An index that keeps what no setting changes: each query's embedding,
+    its dense scores under the weights they were made with, and its pins."""
+    index = eval_index.load()
+    dense = index.dense.scores
     scores = functools.cache(lambda query, *weights: dense(query))
-    index.dense.embed = remembered
     index.dense.scores = lambda query: scores(query, search.W_DOC, search.W_QUERY)
     index.people.pins = functools.cache(index.people.pins)
     index.scores.cache_clear()  # none kept from the dense side replaced above
-
-    def save() -> None:
-        CACHE.parent.mkdir(parents=True, exist_ok=True)
-        np.savez(CACHE, model=model, queries=np.array(list(saved)), vectors=np.array(list(saved.values())))
-
-    return index, save
+    return index
 
 
 def measured(index, names: list[dict], known: list[dict], judged: dict[str, set[str]]) -> dict:
@@ -143,7 +122,7 @@ def main() -> None:
     settings = list(itertools.product(*values))
     target = TARGETS[args.target]
 
-    index, save = prepared()
+    index = prepared()
     names, known = eval_names.load(), eval_topics.known()
     grades = eval_judge.grades(eval_judge.load(eval_judge.CORPUS))
     judged = {t: {id for id, x in g.items() if eval_judge.relevant(x)} for t, g in grades.items()}
@@ -157,7 +136,6 @@ def main() -> None:
         results[setting] = measured(index, names, known, judged)
     for c, v in zip(constants, now):
         setattr(search, c, v)
-    save()
 
     base = results[now]
     kept = {s: all(v >= floors(base)[k] - 1e-9 for k, v in floors(m).items()) for s, m in results.items()}

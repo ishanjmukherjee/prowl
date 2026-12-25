@@ -140,9 +140,10 @@ def sample(out: Path) -> None:
     """DIR/candidates.jsonl, each sampled project with its query, and
     DIR/batches.jsonl, the prompts to judge them in, for the queries not yet
     judged."""
-    from search import Index, Mode
+    import eval_index
+    from search import Mode
 
-    index = Index.load()
+    index = eval_index.load()
     rng = random.Random(0)
     out.mkdir(parents=True, exist_ok=True)
     judged = {json.loads(line)["query"] for line in JUDGED.open()} if JUDGED.exists() else set()
@@ -235,10 +236,11 @@ def logistic(X: np.ndarray, y: np.ndarray, w: np.ndarray, ridge: float = 1e-3) -
 
 
 def fit(per_query: bool, hold: str | None, grade: int) -> None:
+    import eval_index
     import search
-    from search import Index, Mode
+    from search import Mode
 
-    index = Index.load()
+    index = eval_index.load()
     rows = [json.loads(line) for line in JUDGED.open()]
     # A label is for a project's head record; follow it to the project that
     # holds that record now.
@@ -346,11 +348,11 @@ def fit(per_query: bool, hold: str | None, grade: int) -> None:
 
 
 def topics() -> None:
+    import eval_index
     import eval_judge
     import search
-    from search import Index
 
-    index = Index.load()
+    index = eval_index.load()
     judged = eval_judge.grades()
     queries = []
     for topic in eval_judge.topics():

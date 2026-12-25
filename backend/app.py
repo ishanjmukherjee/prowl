@@ -139,6 +139,7 @@ EDGE_KEY = os.environ.get("EDGE_KEY")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.index = index = search.Index.load()
+    index.search("undergraduate research")  # loads the query model, and spares the first visitor what a first search costs
     projects = index.corpus.projects
     app.state.known = {r["id"] for p in projects for r in p["records"]} | {e["id"] for p in projects for e in p["entries"]}
     # A project by the id of any of its records and listings, as events name it.

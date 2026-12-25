@@ -631,7 +631,13 @@ class Dense:
         self.lengths = np.concatenate([part.float().norm(dim=1).numpy() for part in self.vecs.split(BLOCK)])
         self.doc_vecs = self.vecs[:docs]
         self.doc_project = self.row_project[self.row_is_doc]
-        self.model = SentenceTransformer(QUERY_MODEL, revision=QUERY_MODEL_REVISION, trust_remote_code=True, truncate_dim=DIM, device="cpu")
+
+    @functools.cached_property
+    def model(self) -> SentenceTransformer:
+        """The query model, loaded when a query is first embedded: the server
+        embeds one before it takes requests (app.lifespan), and an eval whose
+        queries' embeddings are kept (eval_index) never needs it."""
+        return SentenceTransformer(QUERY_MODEL, revision=QUERY_MODEL_REVISION, trust_remote_code=True, truncate_dim=DIM, device="cpu")
 
     def embed(self, query: str) -> np.ndarray:
         return self.model.encode_query(query, normalize_embeddings=True)
@@ -686,7 +692,7 @@ class Index:
     @classmethod
     def load(cls, strict: bool = True) -> "Index":
         """The index the server runs: the corpus, read from the data
-        directory, and the dense side, with the query model. strict: refuse
+        directory, and the dense side. strict: refuse
         to start when what the pipeline wrote is out of step (see corpus.load
         and Dense)."""
         c = corpus.load(strict)
