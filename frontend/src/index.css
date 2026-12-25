@@ -76,7 +76,14 @@
 
 body {
   margin: 0;
-  background: var(--bg);
+}
+
+button {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
 }
 
 /* Keyboard focus, in the accent rather than the browser's blue. A mouse
@@ -164,8 +171,6 @@ h1 a {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
   gap: 4px 16px;
-  list-style: none;
-  margin: 0;
   padding: 0;
 }
 
@@ -195,7 +200,6 @@ h1 a {
 
 .browse h3.section {
   font-size: var(--text-body);
-  color: var(--text);
   margin: 36px 0 4px;
 }
 
@@ -230,7 +234,6 @@ h1 a {
 .searchbox {
   --search-text: var(--text-title);
   --search-pad: 14px;
-  position: relative;
   display: flex;
   align-items: center;
   background: var(--surface);
@@ -284,11 +287,6 @@ h1 a {
   min-width: 0;
 }
 
-.searchbox input::placeholder {
-  color: var(--muted);
-  opacity: 1;
-}
-
 /* Replaced by .clear, whose click target is larger. */
 .searchbox input::-webkit-search-cancel-button {
   display: none;
@@ -301,10 +299,7 @@ h1 a {
   width: 40px;
   height: 40px;
   margin-right: -8px;
-  border: 0;
   border-radius: 8px;
-  background: transparent;
-  cursor: pointer;
 }
 
 .clear svg {
@@ -501,7 +496,6 @@ h1 a {
 .years select {
   appearance: none;
   font: inherit;
-  font-size: var(--text-meta);
   color: var(--text);
   background: var(--track);
   border: 1px solid transparent;
@@ -549,7 +543,6 @@ h1 a {
 .rail {
   --ring: 4px;
   flex: 1;
-  min-width: 0;
   position: relative;
   display: flex;
   flex-wrap: wrap;
@@ -576,15 +569,12 @@ h1 a {
   align-items: center;
   gap: 6px;
   height: var(--chip);
-  border: 0;
   border-radius: 8px;
   padding: 0 10px;
   background: var(--track);
   color: var(--muted);
-  font: inherit;
   font-size: var(--text-meta);
   white-space: nowrap;
-  cursor: pointer;
 }
 
 .chip.on {
@@ -714,12 +704,7 @@ h1 a {
 
 .reset {
   flex: none;
-  border: 0;
-  padding: 0;
-  background: none;
   color: var(--accent);
-  font: inherit;
-  cursor: pointer;
 }
 
 /* An area's name beside its chips, level with the first line of them.
@@ -748,14 +733,11 @@ h1 a {
   gap: 8px;
   height: var(--chip);
   margin-left: calc(-1 * var(--pad));
-  border: 0;
   border-radius: 8px;
   padding: 0 var(--pad);
   background: none;
   color: var(--text);
-  font: inherit;
   white-space: nowrap;
-  cursor: pointer;
 }
 
 .whole svg {
@@ -836,13 +818,9 @@ h1 a {
 
 .sort button {
   height: calc(var(--chip) - 4px);
-  border: 0;
   border-radius: 6px;
   padding: 0 10px;
-  background: none;
   color: var(--muted);
-  font: inherit;
-  cursor: pointer;
 }
 
 .sort button[aria-pressed='true'] {
@@ -853,7 +831,6 @@ h1 a {
 }
 
 .sort button:focus-visible {
-  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
@@ -1042,7 +1019,6 @@ a.tag.on {
 
 /* A faculty project's Leopold Fellows, a row a year: the year, then who. */
 .fellows ul {
-  list-style: none;
   margin: 8px 0 0;
   padding: 0;
   color: var(--soft);
@@ -1067,17 +1043,9 @@ a.tag.on {
 }
 
 .fellows button {
-  font: inherit;
   font-size: var(--text-meta);
   color: var(--accent);
-  background: none;
-  border: 0;
   padding: 4px 0;
-  cursor: pointer;
-}
-
-.fellows + .abstract {
-  margin-top: 4px;
 }
 
 /* Sets a section's own byline apart from the card's when no heading does. */
@@ -1085,14 +1053,8 @@ a.tag.on {
   margin-top: 12px;
 }
 
-/* Separates a poster's differing abstracts, which have no heading between them. */
-.abstract + .abstract {
-  margin-top: 12px;
-}
-
 .abstract .text {
   color: var(--soft);
-  font-size: var(--text-body);
   margin: 8px 0 0;
   white-space: pre-line;
 }
@@ -1147,15 +1109,10 @@ mark::selection {
   position: absolute;
   right: 0;
   bottom: 0;
-  font: inherit;
-  font-size: var(--text-body);
-  line-height: 1.5;
   color: var(--accent);
   background: linear-gradient(to right, transparent, var(--bg) 1.5em);
-  border: 0;
   padding: 0 0 0 1.75em;
   white-space: nowrap;
-  cursor: pointer;
   /* Selecting the abstract, by dragging or by clicking three times,
      leaves the button's words out. */
   user-select: none;
@@ -1218,8 +1175,7 @@ a.name:focus-visible {
   margin-top: 8px;
 }
 
-.abstract:has(> .links) + .abstract,
-.links + .abstract {
+.abstract:has(> .links) + .abstract {
   margin-top: 20px;
 }
 
@@ -1254,10 +1210,7 @@ a.name:focus-visible {
   width: auto;
   height: 8.4px;
   overflow: visible;
-  fill: none;
-  stroke: currentColor;
   stroke-width: 1.25px;
-  stroke-linejoin: round;
 }
 
 .links svg.pdf path {
@@ -1299,10 +1252,7 @@ a.name:focus-visible {
   place-items: center;
   width: 32px;
   height: 32px;
-  border: 0;
   border-radius: 8px;
-  background: transparent;
-  cursor: pointer;
 }
 
 .share svg {
@@ -1381,7 +1331,6 @@ h2.section {
 
 .pager .numbers {
   display: flex;
-  justify-content: center;
   gap: 4px;
 }
 
@@ -1398,7 +1347,6 @@ h2.section {
   padding: 6px 8px;
   border-radius: 8px;
   text-align: center;
-  font-size: var(--text-body);
   color: var(--accent);
   text-decoration: none;
 }
@@ -1445,15 +1393,12 @@ h2.section {
   align-items: center;
   gap: 6px;
   height: var(--height);
-  border: 0;
   border-radius: 8px;
   padding: 0 12px;
   background: var(--note);
   color: var(--note-ink);
-  font: inherit;
   font-size: var(--text-meta);
   font-weight: 600;
-  cursor: pointer;
 }
 
 .feedback-open svg {
@@ -1535,10 +1480,7 @@ h2.section {
   place-items: center;
   width: 36px;
   height: 36px;
-  border: 0;
   border-radius: 8px;
-  background: none;
-  cursor: pointer;
 }
 
 :is(.feedback, .ask) .close svg {
@@ -1610,7 +1552,6 @@ h2.section {
   border-radius: 8px;
   padding: 0 14px;
   background: var(--track);
-  color: var(--text);
   font-size: var(--text-meta);
   white-space: nowrap;
 }
@@ -1674,14 +1615,11 @@ h2.section {
 :is(.feedback, .ask) .send {
   flex: none;
   height: 40px;
-  border: 0;
   border-radius: 8px;
   padding: 0 18px;
   background: var(--accent);
   color: var(--bg);
-  font: inherit;
   font-weight: 600;
-  cursor: pointer;
 }
 
 :is(.feedback, .ask) .send[aria-disabled='true'] {
@@ -1745,12 +1683,7 @@ h2.section {
 
 /* A link in a notice's sentence that acts on the page. */
 .notice button {
-  border: 0;
-  padding: 0;
-  background: none;
   color: var(--accent);
-  font: inherit;
-  cursor: pointer;
 }
 
 /* The way back to the query as typed, on a line of its own under what was
@@ -1761,7 +1694,6 @@ h2.section {
 
 /* The word a search matched in place of the one typed. */
 .notice button em {
-  font-style: italic;
   font-weight: 600;
 }
 
