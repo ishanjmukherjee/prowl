@@ -142,7 +142,7 @@ import torch
 
 import corpus
 from corpus import Corpus
-from people import People
+from people import People, letters
 from pipeline import acronyms, disciplines
 from pipeline.common import DATA_DIR, fold
 from pipeline.projects import (
@@ -534,11 +534,14 @@ class Spelling:
         self.uses = uses
         self.real = real
         self.vocab = vocab
-        # In order, to find the words a word begins, and by length, to find
-        # those a typo away.
+        # In order, to find the words a word begins, and by length, each with
+        # its letters, to find those a typo away.
         self.words = sorted(uses)
-        self.sized = {n: [w for w in self.words if len(w) == n] for n in {len(w) for w in self.words}}
-        self.meant = functools.lru_cache(maxsize=4096)(self.meant)
+        sized = {n: [w for w in self.words if len(w) == n] for n in {len(w) for w in self.words}}
+        self.sized = {n: (words, np.array([letters(w) for w in words], dtype=np.uint64)) for n, words in sized.items()}
+        # A search reads each word of its query three times, and the next
+        # search is often the same query filtered or a letter longer.
+        self.reading = functools.lru_cache(maxsize=4096)(self.reading)
 
     @classmethod
     def of(cls, texts: list[str], vocab: set[str]) -> "Spelling":
@@ -565,10 +568,28 @@ class Spelling:
                 return max(self.words[first:last], key=self.uses.get)
         if len(word) < MIN_TYPO:
             return None
-        limit = 1 if len(word) < 8 else 2
-        sizes = range(len(word) - limit, len(word) + limit + 1)
-        near = [(d, -self.uses[w], w) for n in sizes for w in self.sized.get(n, ()) if (d := jellyfish.damerau_levenshtein_distance(word, w)) <= limit]
+        near = [(d, -self.uses[w], w) for d, w in self.near(word, 1 if len(word) < 8 else 2)]
         return min(near)[2] if near else None
+
+    def near(self, word: str, limit: int) -> list[tuple[int, str]]:
+        """The words at most limit edits (Damerau-Levenshtein) from this one,
+        and at most limit letters longer or shorter, each after its distance.
+
+        The distance is measured only to words whose ASCII letters differ
+        from this one's by at most two for each edit, which leaves out no
+        word within the limit. jellyfish edits a word by the character as
+        read, which can be several code points but never holds two ASCII
+        letters. So an insertion or a deletion changes which ASCII letters
+        the word has by at most one, a substitution by at most two, the one
+        it takes out and the one it puts in, and a swap by none."""
+        own = np.uint64(letters(word))
+        found = []
+        for n in range(len(word) - limit, len(word) + limit + 1):
+            if n in self.sized:
+                words, has = self.sized[n]
+                close = (words[i] for i in np.flatnonzero(np.bitwise_count(has ^ own) <= 2 * limit))
+                found += [(d, w) for w in close if (d := jellyfish.damerau_levenshtein_distance(word, w)) <= limit]
+        return found
 
     def reading(self, word: str) -> str:
         """A query word as BM25 reads it: the word itself, unless no project

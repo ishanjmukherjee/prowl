@@ -5,8 +5,10 @@ and what each mode returns (search.Mode).
 Usage: uv run --with pytest pytest test_search.py
 """
 
+import random
 import zlib
 
+import jellyfish
 import numpy as np
 import pytest
 
@@ -107,6 +109,65 @@ def test_a_misspelled_word_is_the_nearest_then_the_commonest():
     assert spelling.meant("imigration") == "migration"  # each one letter away
     assert spelling.meant("memry") is None  # too short to guess at
     assert spelling.meant("h2o2xyz") is None
+
+
+def misspelled(word: str, edits: int, rng: random.Random) -> str:
+    """The word with this many letters put in, left out, replaced or swapped with the next."""
+    for _ in range(edits):
+        i, c = rng.randrange(len(word)), rng.choice("aeinorstxzéß")
+        word = rng.choice((word[:i] + c + word[i:], word[:i] + word[i + 1 :], word[:i] + c + word[i + 1 :], word[:i] + word[i + 1 : i + 2] + word[i] + word[i + 2 :]))
+    return word
+
+
+def scanned(uses: dict[str, int], word: str) -> str | None:
+    """The word meant for one that begins none of these, found by measuring
+    its distance to every one."""
+    limit = 1 if len(word) < 8 else 2
+    near = [(d, -n, w) for w, n in uses.items() if abs(len(w) - len(word)) <= limit and (d := jellyfish.damerau_levenshtein_distance(word, w)) <= limit]
+    return min(near)[2] if near else None
+
+
+def test_a_misspelled_word_is_read_as_a_scan_of_every_word_reads_it(index):
+    uses, spelling, rng = index.spelling.uses, index.spelling, random.Random(0)
+    typed = [misspelled(w, 1 + k % 2, rng) for k, w in enumerate(rng.sample([w for w in spelling.words if 6 <= len(w) <= 15], 400))]
+    typed = [w for w in typed if len(w) >= search.MIN_TYPO and w not in spelling.real and not any(x.startswith(w) for x in spelling.words)]
+    read = [spelling.meant(w) for w in typed]
+    assert read == [scanned(uses, w) for w in typed]
+    assert len(typed) > 300 and sum(w is not None for w in read) > 200  # else the test shows nothing
+
+
+def test_a_typo_is_found_among_letters_of_any_script():
+    # The last two words have a syllable of three code points, which jellyfish
+    # counts as one letter, for one of "immunotherapy"'s.
+    uses = {"immunotherapy": 12, "naïveté": 3, "précédent": 5, "студенты": 4}
+    spelling = reader(uses)
+    for word in ("immunothreapy", "naiveté", "precedent", "студетны", "日本語研究文学史", "\u1100\u119e\u11abmmunotherapy", "xmmun\u1100\u119e\u11abtherapy"):
+        assert spelling.meant(word) == scanned(uses, word)
+    assert spelling.meant("xmmun\u1100\u119e\u11abtherapy") == "immunotherapy"
+
+
+def test_a_spelling_with_few_words_or_none_guesses_only_among_them():
+    assert reader({}).meant("memroy") is None
+    assert reader({"memory": 5}).meant("memroy") == "memory"
+    assert reader({"memory": 5}).meant("unreadable") is None
+
+
+def test_the_distance_is_measured_only_to_words_with_near_letters(monkeypatch):
+    distance, measured = jellyfish.damerau_levenshtein_distance, []
+    monkeypatch.setattr(search.jellyfish, "damerau_levenshtein_distance", lambda a, b: measured.append(b) or distance(a, b))
+    assert reader({"memory": 50, "zygote": 9, "charts": 7}).meant("memroy") == "memory"
+    assert measured == ["memory"]
+
+
+def test_only_a_word_not_yet_read_is_looked_up(monkeypatch):
+    spelling = reader({"memory": 50, "sleep": 30}, vocab="memory sleep")
+    looked_up = []
+    monkeypatch.setattr(spelling, "meant", lambda word: looked_up.append(word) or "memory")
+    for query in ("sleep and memroy", "memroy sleep"):
+        spelling.tokens(query)
+        assert spelling.corrected(query) == query.replace("memroy", "memory")
+        assert spelling.readings(query) == [("memroy", "memory")]
+    assert looked_up == ["memroy"]
 
 
 def test_an_english_word_is_left_as_typed():

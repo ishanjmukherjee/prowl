@@ -127,7 +127,7 @@ def main() -> None:
         for c, v in zip(constants, setting):
             setattr(search, c, v)
         # Both keep what the constants just changed (see Index.scores).
-        index.spelling.meant.cache_clear()
+        index.spelling.reading.cache_clear()
         index.scores.cache_clear()
         eval_index.prepare(index, queries)  # a constant can change how a query is read
         results[setting] = measured(index, names, known, judged)
