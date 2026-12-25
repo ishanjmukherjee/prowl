@@ -5,8 +5,13 @@ Usage: uv run --with pytest pytest test_eval.py
 
 import json
 
+import numpy as np
+import torch
+
+import eval_index
 import eval_judge
 import eval_rank
+import search
 
 
 def test_a_marginal_grade_counts_for_nothing():
@@ -117,3 +122,50 @@ def test_separation_is_the_chance_an_answerable_query_scores_higher():
     assert eval_rank.separation([0.8, 0.7], [0.5, 0.4]) == 1.0
     assert eval_rank.separation([0.5], [0.5]) == 0.5
     assert eval_rank.separation([], [0.5]) is None
+
+
+def test_a_query_is_embedded_once_across_runs(tmp_path, monkeypatch):
+    monkeypatch.setattr(eval_index, "CACHE", tmp_path / "work" / "embeddings.npz")
+    asked = []
+
+    def embed(query: str) -> np.ndarray:
+        asked.append(query)
+        return np.full(3, len(query), dtype=np.float32)
+
+    # Two runs at once, each with a query of its own, keep each other's.
+    first, second = eval_index.Kept(embed), eval_index.Kept(embed)
+    assert first("sleep").tolist() == first("sleep").tolist() == [5, 5, 5]
+    second("memory")
+    first.save()
+    second.save()
+    assert asked == ["sleep", "memory"]
+    third = eval_index.Kept(embed)
+    assert (third("sleep").tolist(), third("memory").tolist()) == ([5, 5, 5], [6, 6, 6])
+    assert asked == ["sleep", "memory"]
+    # Those made with another model, code or library are not read, and the
+    # next run writes the store anew.
+    monkeypatch.setattr(eval_index, "MODEL", "another")
+    fourth = eval_index.Kept(embed)
+    assert fourth.vectors == {}
+    fourth("sleep")
+    fourth.save()
+    assert list(eval_index.Kept(embed).vectors) == ["sleep"]
+
+
+def test_scores_made_together_are_the_dense_sides_own(monkeypatch):
+    rows = np.array([0, 0, 0, 1, 1, 2, 4, 4])  # project 3 has none
+    rng = np.random.default_rng(0)
+    dense = search.Dense.__new__(search.Dense)
+    dense.size, dense.row_project = 5, rows
+    dense.row_is_doc = np.array([True, True, False, True, False, True, False, False])
+    dense.vecs = torch.from_numpy(rng.standard_normal((len(rows), 16)).astype(np.float16))
+    dense.lengths = np.linalg.norm(dense.vecs.numpy().astype(np.float32), axis=1)
+    dense.embed = lambda text: np.random.default_rng(len(text)).standard_normal(16).astype(np.float32)
+    together = eval_index.Together(dense)
+    together.prepare(["a", "bb", "ccc"])
+    for text in ("a", "bb", "ccc", "one that was not prepared"):
+        np.testing.assert_allclose(together(text), dense.scores(text), rtol=1e-5)
+    before = together("a")
+    monkeypatch.setattr(search, "W_QUERY", 2.0)
+    assert not np.array_equal(together("a"), before)
+    np.testing.assert_allclose(together("a"), dense.scores("a"), rtol=1e-5)

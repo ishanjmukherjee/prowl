@@ -88,8 +88,6 @@ INDEX_DIR = DATA_DIR / "index"
 # The index is embedded with INDEX_MODEL; user queries with QUERY_MODEL, which
 # shares its embedding space and is small enough to run on the server's CPU.
 INDEX_MODEL = "voyage-4-large"
-QUERY_MODEL = "voyageai/voyage-4-nano"
-QUERY_MODEL_REVISION = "433ece5e27a1611e9360dd7134ecaaf79fb3681d"  # pinned: the model ships its own code
 DIM = 2048
 GENERATED = "generated"
 LINKS = DATA_DIR / "links.jsonl"

@@ -139,21 +139,19 @@ import jellyfish
 import numpy as np
 import Stemmer
 import torch
-from sentence_transformers import SentenceTransformer
 
 import corpus
 from corpus import Corpus
-from people import People
+from people import People, letters
 from pipeline import acronyms, disciplines
 from pipeline.common import DATA_DIR, fold
 from pipeline.projects import (
     DIM,
     INDEX_DIR,
-    QUERY_MODEL,
-    QUERY_MODEL_REVISION,
     rows,
     stage,
 )
+from pipeline.query_model import QUERY_MODEL, QUERY_MODEL_REVISION
 from pipeline.records import same_person
 
 W_DOC = 1.0
@@ -192,6 +190,11 @@ BLOCK = 256  # the index rows product widens to float32 at a time, 2 MB of them
 SCORES_KEPT = 256
 QUOTE_MARKS = "\"\u201c\u201d"
 QUOTED = re.compile(f"[{QUOTE_MARKS}]([^{QUOTE_MARKS}]*)[{QUOTE_MARKS}]")
+# What a phrase's words must leave in any text they match, once in lower case
+# (see Phrase): their runs of ASCII letters and digits, stopping at i, k and s,
+# which re.IGNORECASE also matches to letters that lower() does not turn into
+# them, or not into them alone (\u0130, \u0131, \u017f).
+PLAIN = re.compile("[a-hjl-rt-z0-9]+")
 
 stemmer = Stemmer.Stemmer("english")
 
@@ -374,15 +377,35 @@ def public(p: dict) -> dict:
     }
 
 
-def phrases(query: str) -> list[re.Pattern]:
-    """A pattern for each quoted phrase of a query; see the module docstring."""
-    patterns = []
+@dataclass(frozen=True)
+class Phrase:
+    """A quoted phrase of a query. pattern finds it in a text. runs are the
+    parts of its words that any text it is in must hold once in lower case
+    (see PLAIN), which rule out nearly every text at a fraction of the
+    pattern's cost."""
+
+    pattern: re.Pattern
+    runs: tuple[str, ...]
+
+    def within(self, texts: list[str]) -> bool:
+        for text in texts:
+            lower = text.lower()
+            if all(run in lower for run in self.runs) and self.pattern.search(text):
+                return True
+        return False
+
+
+def phrases(query: str) -> list[Phrase]:
+    """Each quoted phrase of a query; see the module docstring."""
+    found = []
     for phrase in QUOTED.findall(query):
         if words := phrase.split():
             start = r"(?<!\w)" if re.match(r"\w", words[0]) else ""
             end = r"(?!\w)" if re.search(r"\w$", words[-1]) else ""
-            patterns.append(re.compile(start + r"\s+".join(map(re.escape, words)) + end, re.IGNORECASE))
-    return patterns
+            pattern = re.compile(start + r"\s+".join(map(re.escape, words)) + end, re.IGNORECASE)
+            runs = {run for word in words for run in PLAIN.findall(word.lower())}
+            found.append(Phrase(pattern, tuple(sorted(runs, key=len, reverse=True))))
+    return found
 
 
 def shown_text(p: dict) -> list[str]:
@@ -507,11 +530,14 @@ class Spelling:
         self.uses = uses
         self.real = real
         self.vocab = vocab
-        # In order, to find the words a word begins, and by length, to find
-        # those a typo away.
+        # In order, to find the words a word begins, and by length, each with
+        # its letters, to find those a typo away.
         self.words = sorted(uses)
-        self.sized = {n: [w for w in self.words if len(w) == n] for n in {len(w) for w in self.words}}
-        self.meant = functools.lru_cache(maxsize=4096)(self.meant)
+        sized = {n: [w for w in self.words if len(w) == n] for n in {len(w) for w in self.words}}
+        self.sized = {n: (words, np.array([letters(w) for w in words], dtype=np.uint64)) for n, words in sized.items()}
+        # A search reads each word of its query three times, and the next
+        # search is often the same query filtered or a letter longer.
+        self.reading = functools.lru_cache(maxsize=4096)(self.reading)
 
     @classmethod
     def of(cls, texts: list[str], vocab: set[str]) -> "Spelling":
@@ -538,10 +564,28 @@ class Spelling:
                 return max(self.words[first:last], key=self.uses.get)
         if len(word) < MIN_TYPO:
             return None
-        limit = 1 if len(word) < 8 else 2
-        sizes = range(len(word) - limit, len(word) + limit + 1)
-        near = [(d, -self.uses[w], w) for n in sizes for w in self.sized.get(n, ()) if (d := jellyfish.damerau_levenshtein_distance(word, w)) <= limit]
+        near = [(d, -self.uses[w], w) for d, w in self.near(word, 1 if len(word) < 8 else 2)]
         return min(near)[2] if near else None
+
+    def near(self, word: str, limit: int) -> list[tuple[int, str]]:
+        """The words at most limit edits (Damerau-Levenshtein) from this one,
+        and at most limit letters longer or shorter, each after its distance.
+
+        The distance is measured only to words whose ASCII letters differ
+        from this one's by at most two for each edit, which leaves out no
+        word within the limit. jellyfish edits a word by the character as
+        read, which can be several code points but never holds two ASCII
+        letters. So an insertion or a deletion changes which ASCII letters
+        the word has by at most one, a substitution by at most two, the one
+        it takes out and the one it puts in, and a swap by none."""
+        own = np.uint64(letters(word))
+        found = []
+        for n in range(len(word) - limit, len(word) + limit + 1):
+            if n in self.sized:
+                words, has = self.sized[n]
+                close = (words[i] for i in np.flatnonzero(np.bitwise_count(has ^ own) <= 2 * limit))
+                found += [(d, w) for w in close if (d := jellyfish.damerau_levenshtein_distance(word, w)) <= limit]
+        return found
 
     def reading(self, word: str) -> str:
         """A query word as BM25 reads it: the word itself, unless no project
@@ -603,7 +647,24 @@ class Dense:
         self.lengths = np.concatenate([part.float().norm(dim=1).numpy() for part in self.vecs.split(BLOCK)])
         self.doc_vecs = self.vecs[:docs]
         self.doc_project = self.row_project[self.row_is_doc]
-        self.model = SentenceTransformer(QUERY_MODEL, revision=QUERY_MODEL_REVISION, trust_remote_code=True, truncate_dim=DIM, device="cpu")
+
+    @functools.cached_property
+    def model(self):
+        """The query model, loaded when a query is first embedded: the server
+        embeds one before it takes requests (app.lifespan), and an eval whose
+        queries' embeddings are kept (eval_index) never needs it. Its library
+        takes seconds to import, so that waits too. A model already downloaded
+        is loaded without asking the Hub about it: its revision is pinned, so
+        nothing there can be newer."""
+        from sentence_transformers import SentenceTransformer
+
+        def load(local: bool) -> SentenceTransformer:
+            return SentenceTransformer(QUERY_MODEL, revision=QUERY_MODEL_REVISION, trust_remote_code=True, truncate_dim=DIM, device="cpu", local_files_only=local)
+
+        try:
+            return load(local=True)
+        except OSError:  # not downloaded yet, or not all of it
+            return load(local=False)
 
     def embed(self, query: str) -> np.ndarray:
         return self.model.encode_query(query, normalize_embeddings=True)
@@ -611,11 +672,20 @@ class Dense:
     def scores(self, query: str) -> np.ndarray:
         """Per project, its dense score for the query; -inf for projects
         without vectors."""
-        sims = product(self.vecs, self.embed(query)) / self.lengths
+        return self.weighed(*self.best(product(self.vecs, self.embed(query)) / self.lengths))
+
+    def best(self, sims: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Per project, the best of its document and summary rows' cosines
+        with a query, and the best of its generated queries'; -inf for
+        projects without any. sims: every row's cosine."""
         doc = np.full(self.size, -np.inf)
         np.maximum.at(doc, self.row_project[self.row_is_doc], sims[self.row_is_doc])
         best_query = np.full(self.size, -np.inf)
         np.maximum.at(best_query, self.row_project[~self.row_is_doc], sims[~self.row_is_doc])
+        return doc, best_query
+
+    def weighed(self, doc: np.ndarray, best_query: np.ndarray) -> np.ndarray:
+        """Per project, its dense score, from what best gives."""
         return np.maximum(W_DOC * doc, W_QUERY * best_query)
 
     def nearest(self, i: int) -> np.ndarray:
@@ -643,7 +713,13 @@ class Index:
         self.bm25 = bm25s.BM25(k1=BM25_K1)
         self.bm25.index(bm25s.tokenize(texts, stopwords="en", stemmer=stemmer, show_progress=False), show_progress=False)
         self.spelling = Spelling.of(texts, set(self.bm25.vocab_dict))
-        self.browse_orders = browse_orders(projects)
+        self.browse_orders = {sources: np.array(ids, dtype=int) for sources, ids in browse_orders(projects).items()}
+        # Every record of every project, as what search filters by: whose it
+        # is, its year, and the source filters that keep it.
+        records = [(i, r) for i, p in enumerate(projects) for r in p["records"]]
+        self.record_project = np.array([i for i, _ in records], dtype=int)
+        self.record_year = np.array([r["year"] for _, r in records], dtype=int)
+        self.record_filters = {f: np.array([r["source"] in held for _, r in records], dtype=bool) for f, held in FILTERS.items()}
         self.shown = [shown_text(p) for p in projects]
         self.acronyms = acronyms.expansions()
         self.people = People(projects)
@@ -652,7 +728,7 @@ class Index:
     @classmethod
     def load(cls, strict: bool = True) -> "Index":
         """The index the server runs: the corpus, read from the data
-        directory, and the dense side, with the query model. strict: refuse
+        directory, and the dense side. strict: refuse
         to start when what the pipeline wrote is out of step (see corpus.load
         and Dense)."""
         c = corpus.load(strict)
@@ -713,7 +789,7 @@ class Index:
         best[i] = -np.inf
         return [projects[j] for j in np.argsort(-best, kind="stable")[:n]]
 
-    def offered(self, top: list[int], main: bool = False) -> list[str]:
+    def offered(self, top: np.ndarray, main: bool = False) -> list[str]:
         """The disciplines of these projects, or with main their main ones,
         the commonest first and, of two as common, the one met first."""
         if not len(top):
@@ -724,9 +800,9 @@ class Index:
         counts = filed.sum(axis=0)
         return [disciplines.IDS[j] for j in np.lexsort((filed.argmax(axis=0), -counts)) if counts[j]]
 
-    def empty(self, ranked: list[int]) -> list[str]:
+    def empty(self, ranked: np.ndarray) -> list[str]:
         """The disciplines none of these projects are filed under."""
-        held = self.corpus.filed[np.asarray(ranked, dtype=int)].any(axis=0)
+        held = self.corpus.filed[ranked].any(axis=0)
         return [d for d, some in zip(disciplines.IDS, held) if not some]
 
     def search(
@@ -762,30 +838,36 @@ class Index:
         mode = Mode(mode)  # a mode it does not know is an error, not RELEVANT
         choices = tuple(tuple(disciplines.IDS.index(d) for d in choice) for choice in chosen)
 
-        def page(ranked: list[int], offered: list[str], browsing: bool = False, weaker: list[int] = ()) -> SearchPage:
+        def page(ranked: np.ndarray, offered: list[str], browsing: bool = False, weaker: np.ndarray = np.zeros(0, dtype=int)) -> SearchPage:
             empty = self.empty(ranked)
             if newest_first and not browsing:
-                ranked, weaker = newest(ranked), newest(list(weaker))
+                ranked, weaker = newest(ranked), newest(weaker)
             ranked, filed = parts(self.corpus.filed, choices, ranked, browsing)
-            weaker = parts(self.corpus.filed, choices, list(weaker), browsing)[0]
+            weaker = parts(self.corpus.filed, choices, weaker, browsing)[0]
             shown = ranked + weaker if mode == Mode.WITH_WEAKER else ranked
             return SearchPage([projects[i] for i in shown[offset : offset + n]], len(shown), len(weaker), offered, empty, filed)
 
-        kept = {s for f in sources for s in FILTERS[f]}
+        # The records the filters keep, and the projects with one.
+        held = np.ones(len(self.record_project), dtype=bool)
+        if sources:
+            held &= np.any([self.record_filters[f] for f in sources], axis=0)
+        if year_range is not None:
+            held &= (year_range[0] <= self.record_year) & (self.record_year <= year_range[1])
+        keep = np.zeros(len(projects), dtype=bool)
+        keep[self.record_project[held]] = True
 
-        def held(r: dict) -> bool:
-            return (not sources or r["source"] in kept) and (year_range is None or year_range[0] <= r["year"] <= year_range[1])
+        def newest(ids: np.ndarray) -> np.ndarray:
+            latest = np.zeros(len(projects), dtype=int)
+            np.maximum.at(latest, self.record_project[held], self.record_year[held])
+            return ids[np.argsort(-latest[ids], kind="stable")]
 
-        def newest(ids: list[int]) -> list[int]:
-            return sorted(ids, key=lambda i: -max(r["year"] for r in projects[i]["records"] if held(r)))
-
-        keep = np.array([any(held(r) for r in p["records"]) for p in projects])
         quoted = phrases(query)
         if quoted:
-            keep &= np.array([all(any(q.search(t) for t in texts) for q in quoted) for texts in self.shown])
+            keep &= np.array([all(q.within(texts) for q in quoted) for texts in self.shown])
             query = re.sub(f"[{QUOTE_MARKS}]", " ", query)
         if not query.strip():
-            order = [i for i in self.browse_orders[frozenset(sources)] if keep[i]]
+            order = self.browse_orders[frozenset(sources)]
+            order = order[keep[order]]
             return page(order, self.offered(order, main=True), browsing=True)
         # The tokenizer drops stopwords and one-character words, which can
         # leave nothing to score ("a", "the"); the dense side still ranks.
@@ -801,20 +883,24 @@ class Index:
             (i for i in map(self.corpus.position.get, pins) if keep[i]),
             key=lambda i: (-pins[projects[i]["id"]], 0 if more_words else -max(years(projects[i])), -fused[i]),
         )
-        taken = set(pinned)
-        ranked = pinned + [i for i in np.argsort(-fused, kind="stable") if fused[i] > 0 and i not in taken]
+        left = fused > 0
+        left[pinned] = False
+        ranked = np.argsort(-fused, kind="stable")
+        ranked = np.concatenate([np.array(pinned, dtype=int), ranked[left[ranked]]])
         if quoted:
-            taken |= set(ranked)
-            ranked += [i for i in self.browse_orders[frozenset()] if keep[i] and i not in taken]
+            keep[ranked] = False
+            rest = self.browse_orders[frozenset()]
+            ranked = np.concatenate([ranked, rest[keep[rest]]])
         if quoted or mode == Mode.RANKING:
             return page(ranked, self.offered(ranked[:FACET_N]))
         # Only the projects likely to be relevant are results, the pinned
         # always among them; the rest are weaker matches.
         relevant = self.relevance(scores.dense, scores.coverage) >= CUTOFF
         relevant[pinned] = True
-        weaker = [i for i in ranked if not relevant[i]]
-        ranked = [i for i in ranked if relevant[i]]
-        return page(ranked, self.offered((ranked or (weaker if mode == Mode.WITH_WEAKER else []))[:FACET_N]), weaker=weaker)
+        weaker = ranked[~relevant[ranked]]
+        ranked = ranked[relevant[ranked]]
+        best = weaker if mode == Mode.WITH_WEAKER and not len(ranked) else ranked
+        return page(ranked, self.offered(best[:FACET_N]), weaker=weaker)
 
     def named(self, query: str, verbatim: bool = False) -> dict[str, list[str]]:
         """For each project search puts first because the query names someone
@@ -828,21 +914,22 @@ class Index:
         return self.spelling.readings(query)
 
 
-def parts(filed: np.ndarray, choices: tuple[tuple[int, ...], ...], ranked: list[int], by_match: bool) -> tuple[list[int], dict | None]:
+def parts(filed: np.ndarray, choices: tuple[tuple[int, ...], ...], ranked: list[int] | np.ndarray, by_match: bool) -> tuple[list[int], dict | None]:
     """The projects of ranked that meet any of the choices, each the columns
     of filed (projects by disciplines) that meet it: those that meet them all
     first, then the rest, each part in ranked's order, or with by_match the
     rest by how many they meet, the most first. And, for two choices or
     more, {"of", "all", "any"}: how many choices there are, how many projects
     meet them all, and how many are the rest; None for fewer."""
+    ranked = np.asarray(ranked, dtype=int)
     if not choices:
-        return ranked, None
-    met = np.sum([filed[:, list(columns)].any(axis=1) for columns in choices], axis=0)
-    every = [i for i in ranked if met[i] == len(choices)]
-    rest = [i for i in ranked if 0 < met[i] < len(choices)]
+        return ranked.tolist(), None
+    met = np.sum([filed[:, list(columns)].any(axis=1) for columns in choices], axis=0)[ranked]
+    some = (met > 0) & (met < len(choices))
+    every, rest = ranked[met == len(choices)], ranked[some]
     if by_match:
-        rest.sort(key=lambda i: -met[i])
-    return every + rest, {"of": len(choices), "all": len(every), "any": len(rest)} if len(choices) > 1 else None
+        rest = rest[np.argsort(-met[some], kind="stable")]
+    return every.tolist() + rest.tolist(), {"of": len(choices), "all": len(every), "any": len(rest)} if len(choices) > 1 else None
 
 
 def main() -> None:

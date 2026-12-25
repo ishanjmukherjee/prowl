@@ -2,6 +2,11 @@ import { type AyUrgGrant, type Project, type ProjectRecord, type SurgGrant, type
 
 export type Grant = SurgGrant | AyUrgGrant
 
+// The number of the project whose page a path is, or undefined for any other
+// page, and what the API answers for it.
+export const projectNumber = (path: string) => path.match(/^\/p\/(\d+)\/?$/)?.[1]
+export const projectUrl = (number: string) => `/api/project/${number}`
+
 // The source filters, as the row of them reads.
 export const SOURCES = [
   ['surg', 'Grants'],

@@ -1,8 +1,8 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
-import { failure, get } from '../api/request.ts'
+import { load, type Trouble } from '../api/request.ts'
 import type { SearchResponse } from '../api/types.ts'
-import { type Cause, nextSeq, onScreen } from '../telemetry.ts'
-import { apiParams, PAGE, type Query, searchUrl } from './query.ts'
+import { type Cause, onScreen, searchHeaders } from '../telemetry.ts'
+import { apiUrl, PAGE, type Query, searchUrl } from './query.ts'
 import { type Request, shown } from './shown.ts'
 
 // A move to a search: the query, why it was made, for the query log, and
@@ -18,35 +18,35 @@ const DEBOUNCE_MS = 200
 export function useSearch(nav: Nav, onPastLast: (last: number) => void) {
   const [answered, setAnswered] = useState<{ request: Request; response: SearchResponse } | null>(null)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [trouble, setTrouble] = useState<Trouble | null>(null)
   const pastLast = useEffectEvent(onPastLast)
 
   useEffect(() => {
     const { query, cause, instant } = nav
     const url = searchUrl(query, query.page)
     window.history.replaceState(null, '', url)
-    const params = apiParams(query)
     const controller = new AbortController()
     const timer = setTimeout(
       async () => {
         setLoading(true)
+        setTrouble((t) => (t === 'stopped' ? 'retrying' : t))
         try {
-          const seq = nextSeq()
-          const sent: Record<string, string> = { 'X-Seq': String(seq), 'X-Cause': cause }
-          if (onScreen.seq !== null) sent['X-Shown'] = String(onScreen.seq)
-          const resp = await get(`/api/search?${params}`, controller.signal, sent)
+          const { resp, headers } = await load(apiUrl(query), controller.signal, setTrouble, () => searchHeaders(cause))
           if (!resp.ok) throw new Error(`/api/search returned ${resp.status}`)
           const response: SearchResponse = await resp.json()
+          if (controller.signal.aborted) return
           if (response.results.length === 0 && response.total > 0) {
             pastLast(Math.ceil(response.total / PAGE))
             return
           }
+          const seq = Number(headers['X-Seq'])
           onScreen.seq = seq
           setAnswered({ request: { query, seq, url }, response })
-          setError('')
+          setTrouble(null)
         } catch (e) {
           if (controller.signal.aborted) return
-          setError(failure(e))
+          console.error(e)
+          setTrouble('broken')
         }
         setLoading(false)
       },
@@ -61,5 +61,5 @@ export function useSearch(nav: Nav, onPastLast: (last: number) => void) {
   // Kept while the answer is, so that what is drawn from it, as the quotes
   // the results mark, changes only with it.
   const view = useMemo(() => answered && shown(answered.request, answered.response), [answered])
-  return { view, loading, error }
+  return { view, loading: loading && trouble !== 'stopped', trouble }
 }

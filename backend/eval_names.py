@@ -180,12 +180,12 @@ def load() -> list[dict]:
 
 
 def run(by: str | None, pins: bool) -> None:
-    from search import Index
+    import eval_index
 
-    index = Index.load()
+    rows = load()
+    index = eval_index.load(r["query"] for r in rows)
     if not pins:
         index.people.pins = lambda query, verbatim=False: ({}, False)
-    rows = load()
     scores = defaultdict(list)
     for r, (first, rprec) in zip(rows, ranks(index, rows)):
         group = (r["kind"], r["form"])

@@ -5,8 +5,10 @@ finds quoted phrases (search.shown_text) and what each mode returns (search.Mode
 Usage: uv run --with pytest pytest test_search.py
 """
 
+import random
 import zlib
 
+import jellyfish
 import numpy as np
 import pytest
 
@@ -109,6 +111,65 @@ def test_a_misspelled_word_is_the_nearest_then_the_commonest():
     assert spelling.meant("h2o2xyz") is None
 
 
+def misspelled(word: str, edits: int, rng: random.Random) -> str:
+    """The word with this many letters put in, left out, replaced or swapped with the next."""
+    for _ in range(edits):
+        i, c = rng.randrange(len(word)), rng.choice("aeinorstxzéß")
+        word = rng.choice((word[:i] + c + word[i:], word[:i] + word[i + 1 :], word[:i] + c + word[i + 1 :], word[:i] + word[i + 1 : i + 2] + word[i] + word[i + 2 :]))
+    return word
+
+
+def scanned(uses: dict[str, int], word: str) -> str | None:
+    """The word meant for one that begins none of these, found by measuring
+    its distance to every one."""
+    limit = 1 if len(word) < 8 else 2
+    near = [(d, -n, w) for w, n in uses.items() if abs(len(w) - len(word)) <= limit and (d := jellyfish.damerau_levenshtein_distance(word, w)) <= limit]
+    return min(near)[2] if near else None
+
+
+def test_a_misspelled_word_is_read_as_a_scan_of_every_word_reads_it(index):
+    uses, spelling, rng = index.spelling.uses, index.spelling, random.Random(0)
+    typed = [misspelled(w, 1 + k % 2, rng) for k, w in enumerate(rng.sample([w for w in spelling.words if 6 <= len(w) <= 15], 400))]
+    typed = [w for w in typed if len(w) >= search.MIN_TYPO and w not in spelling.real and not any(x.startswith(w) for x in spelling.words)]
+    read = [spelling.meant(w) for w in typed]
+    assert read == [scanned(uses, w) for w in typed]
+    assert len(typed) > 300 and sum(w is not None for w in read) > 200  # else the test shows nothing
+
+
+def test_a_typo_is_found_among_letters_of_any_script():
+    # The last two words have a syllable of three code points, which jellyfish
+    # counts as one letter, for one of "immunotherapy"'s.
+    uses = {"immunotherapy": 12, "naïveté": 3, "précédent": 5, "студенты": 4}
+    spelling = reader(uses)
+    for word in ("immunothreapy", "naiveté", "precedent", "студетны", "日本語研究文学史", "\u1100\u119e\u11abmmunotherapy", "xmmun\u1100\u119e\u11abtherapy"):
+        assert spelling.meant(word) == scanned(uses, word)
+    assert spelling.meant("xmmun\u1100\u119e\u11abtherapy") == "immunotherapy"
+
+
+def test_a_spelling_with_few_words_or_none_guesses_only_among_them():
+    assert reader({}).meant("memroy") is None
+    assert reader({"memory": 5}).meant("memroy") == "memory"
+    assert reader({"memory": 5}).meant("unreadable") is None
+
+
+def test_the_distance_is_measured_only_to_words_with_near_letters(monkeypatch):
+    distance, measured = jellyfish.damerau_levenshtein_distance, []
+    monkeypatch.setattr(search.jellyfish, "damerau_levenshtein_distance", lambda a, b: measured.append(b) or distance(a, b))
+    assert reader({"memory": 50, "zygote": 9, "charts": 7}).meant("memroy") == "memory"
+    assert measured == ["memory"]
+
+
+def test_only_a_word_not_yet_read_is_looked_up(monkeypatch):
+    spelling = reader({"memory": 50, "sleep": 30}, vocab="memory sleep")
+    looked_up = []
+    monkeypatch.setattr(spelling, "meant", lambda word: looked_up.append(word) or "memory")
+    for query in ("sleep and memroy", "memroy sleep"):
+        spelling.tokens(query)
+        assert spelling.corrected(query) == query.replace("memroy", "memory")
+        assert spelling.readings(query) == [("memroy", "memory")]
+    assert looked_up == ["memroy"]
+
+
 def test_an_english_word_is_left_as_typed():
     spelling = reader({"headline": 9, "flourakis": 2}, real=("deadline", "flour"))
     assert spelling.meant("deadline") is None
@@ -128,6 +189,16 @@ def test_a_word_read_as_another_gives_it_its_place_in_the_query():
     assert spelling.corrected("Sleep and Memroy in evanst") == "Sleep and memory in evanston"
 
 
+def test_a_quoted_phrase_is_found_whatever_its_case_and_letters():
+    (phrase,) = search.phrases('"Kiss of DEATH"')
+    assert phrase.within(["", "The \u212a\u0131\u017fS  of death"])
+    assert not phrase.within(["kiss of deathly"])
+    assert not phrase.within(["kiss", "of death"])
+    # A phrase PLAIN takes nothing from is still looked for.
+    assert search.phrases('"is"')[0].runs == ()
+    assert search.phrases('"is"')[0].within(["this IS it"])
+
+
 class StandIn:
     """A dense side without the model or the vectors: every project with a
     card gets a score from 0 to 0.6, fixed for each query."""
@@ -141,12 +212,6 @@ class StandIn:
 
     def nearest(self, i: int) -> np.ndarray:
         return self.scores(str(i))
-
-
-@pytest.fixture(scope="module")
-def index() -> search.Index:
-    c = corpus.load()
-    return search.Index(c, StandIn(c))
 
 
 @pytest.mark.parametrize("query", ["sleep and memory", "voting rights", "music"])
@@ -177,7 +242,7 @@ def test_every_name_and_title_a_result_shows_is_found_in_quotes(index):
             for x in (r, *r.get("listings", [])):
                 printed = [x["title"], *x.get("students", []), *x.get("presenters", []), *x.get("advisors", [])]
                 for text in filter(None, printed):
-                    if not all(any(q.search(t) for t in texts) for q in search.phrases(f'"{text}"')):
+                    if not all(q.within(texts) for q in search.phrases(f'"{text}"')):
                         missed.append((r["id"], text))
     assert missed == []
 
@@ -195,3 +260,17 @@ def test_a_querys_scores_are_shared_and_read_only(index):
     assert first.meant == "sleep and memory"
     with pytest.raises(ValueError):
         first.dense[0] = 1.0
+
+
+@pytest.mark.parametrize("query", ["", "sleep and memory"])
+def test_the_filters_keep_a_project_with_one_record_that_meets_them_all(index, query):
+    every = len(index.corpus.projects)
+    sources, years = ("expo", "theses"), (2015, 2019)
+    kept = {s for f in sources for s in search.FILTERS[f]}
+    meeting = {p["id"]: max(y) for p in index.corpus.projects if (y := [r["year"] for r in p["records"] if r["source"] in kept and years[0] <= r["year"] <= years[1]])}
+    found = index.search(query, sources, years, n=every, mode=search.Mode.RANKING).results
+    assert {p["id"] for p in found} <= set(meeting) and (query or len(found) == len(meeting))
+    # Newest first goes by the records the filters keep, and otherwise keeps the ranked order.
+    newest = index.search(query, sources, years, n=every, mode=search.Mode.RANKING, newest_first=True).results
+    if query:
+        assert newest == sorted(found, key=lambda p: -meeting[p["id"]])

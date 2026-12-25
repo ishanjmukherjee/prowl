@@ -106,9 +106,10 @@ def forms(word: str) -> tuple[str, ...]:
 
 
 def letters(word: str) -> int:
-    """The characters a folded word has, as a bit each: a to z, and one for
-    each digit."""
-    return functools.reduce(lambda bits, c: bits | 1 << (ord(c) - ord("0")), word, 0)
+    """The ASCII letters and digits a lowercase word has, as bits of a 64-bit
+    number: one for each letter, some of them shared with a digit. Other
+    characters are left out (see search.Spelling.near)."""
+    return functools.reduce(lambda bits, c: bits | 1 << ord(c) % 64, filter(str.isascii, word), 0)
 
 
 def query_words(query: str) -> list[str]:

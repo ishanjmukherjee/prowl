@@ -58,6 +58,12 @@ def test_a_search_never_on_screen_is_not_one():
     assert [s["q"] for s in analytics.settled(events)] == ["coral", "reefs"]
 
 
+def test_a_search_sent_again_is_one():
+    # The answer to 2 was lost on the way, so the page sent it again as 3.
+    events = [search("v1", 0, "coral", 1), search("v1", 5, "reef", 2, shown=1), search("v1", 21, "reef", 3, shown=1), did("v1", 30, "click", project="p", on="search", seq=3, rank=1, link="page")]
+    assert [(s["q"], s["clicks"]) for s in analytics.settled(events)] == [("coral", []), ("reef", [1])]
+
+
 def test_a_click_settles_a_search_however_soon_the_next():
     events = [search("v1", 0, "coral", 1), did("v1", 0.5, "click", project="p", on="search", seq=1, rank=3, link="page"), search("v1", 1, "reef", 2, shown=1)]
     first, second = analytics.settled(events)
