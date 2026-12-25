@@ -128,6 +128,16 @@ def test_a_word_read_as_another_gives_it_its_place_in_the_query():
     assert spelling.corrected("Sleep and Memroy in evanst") == "Sleep and memory in evanston"
 
 
+def test_a_quoted_phrase_is_found_whatever_its_case_and_letters():
+    (phrase,) = search.phrases('"Kiss of DEATH"')
+    assert phrase.within(["", "The \u212a\u0131\u017fS  of death"])
+    assert not phrase.within(["kiss of deathly"])
+    assert not phrase.within(["kiss", "of death"])
+    # A phrase PLAIN takes nothing from is still looked for.
+    assert search.phrases('"is"')[0].runs == ()
+    assert search.phrases('"is"')[0].within(["this IS it"])
+
+
 class StandIn:
     """A dense side without the model or the vectors: every project with a
     card gets a score from 0 to 0.6, fixed for each query."""
@@ -141,12 +151,6 @@ class StandIn:
 
     def nearest(self, i: int) -> np.ndarray:
         return self.scores(str(i))
-
-
-@pytest.fixture(scope="module")
-def index() -> search.Index:
-    c = corpus.load()
-    return search.Index(c, StandIn(c))
 
 
 @pytest.mark.parametrize("query", ["sleep and memory", "voting rights", "music"])
@@ -183,3 +187,17 @@ def test_a_querys_scores_are_shared_and_read_only(index):
     assert first.meant == "sleep and memory"
     with pytest.raises(ValueError):
         first.dense[0] = 1.0
+
+
+@pytest.mark.parametrize("query", ["", "sleep and memory"])
+def test_the_filters_keep_a_project_with_one_record_that_meets_them_all(index, query):
+    every = len(index.corpus.projects)
+    sources, years = ("expo", "theses"), (2015, 2019)
+    kept = {s for f in sources for s in search.FILTERS[f]}
+    meeting = {p["id"]: max(y) for p in index.corpus.projects if (y := [r["year"] for r in p["records"] if r["source"] in kept and years[0] <= r["year"] <= years[1]])}
+    found = index.search(query, sources, years, n=every, mode=search.Mode.RANKING).results
+    assert {p["id"] for p in found} <= set(meeting) and (query or len(found) == len(meeting))
+    # Newest first goes by the records the filters keep, and otherwise keeps the ranked order.
+    newest = index.search(query, sources, years, n=every, mode=search.Mode.RANKING, newest_first=True).results
+    if query:
+        assert newest == sorted(found, key=lambda p: -meeting[p["id"]])

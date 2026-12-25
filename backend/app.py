@@ -416,6 +416,17 @@ def health() -> dict:
     return {"ok": True, "commit": os.environ.get("RAILWAY_GIT_COMMIT_SHA")}
 
 
+class Assets(StaticFiles):
+    """The frontend's scripts, styles and fonts. The build puts a hash of
+    what is in each in its name, so a browser may keep one for good rather
+    than ask on a later visit whether it has changed."""
+
+    def file_response(self, *args, **kwargs) -> Response:
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
+
 if FRONTEND_DIR.exists():
     page = (FRONTEND_DIR / "index.html").read_text()
 
@@ -506,4 +517,5 @@ if FRONTEND_DIR.exists():
     def well_known_llms() -> FileResponse:
         return FileResponse(FRONTEND_DIR / "llms.txt")
 
+    app.mount("/assets", Assets(directory=FRONTEND_DIR / "assets"))
     app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True))

@@ -13,15 +13,25 @@ runs in bfloat16, which rounds a batch differently: the same text embedded in
 a batch and alone can be as far apart as a cosine of 0.996, so an eval that
 embedded in batches would not measure the ranking the site gives.
 
-An embedding depends on nothing but the query and the model, so CACHE holds
-the model's name and revision, and one written for another is not read.
+CACHE brings itself up to date. A query it lacks is embedded and added; one
+reworded is a new query. And it holds what its embeddings were made with
+(MODEL): the query model and its revision, the code that loads the model and
+embeds with it, and the versions of the libraries that code runs on. When any
+of these changes, nothing in it is read and the next run writes it anew.
+Deleting it is always safe. The index's own vectors are never kept here, so
+new cards or a rebuilt index need nothing done.
+
 What a run embedded is saved every SAVE_EVERY queries and when it exits,
-beside whatever another run saved in the meantime.
+beside whatever another run saved in the meantime, and it says how many.
 """
 
 import atexit
+import hashlib
+import inspect
 import os
+import sys
 from collections.abc import Iterable
+from importlib.metadata import version
 
 import numpy as np
 
@@ -29,7 +39,14 @@ import search
 from pipeline.common import DATA_DIR
 
 CACHE = DATA_DIR / "eval" / "work" / "embeddings.npz"
-MODEL = f"{search.QUERY_MODEL} {search.QUERY_MODEL_REVISION} {search.DIM}"
+CODE = inspect.getsource(search.Dense.model.func) + inspect.getsource(search.Dense.embed)
+MODEL = " ".join([
+    search.QUERY_MODEL,
+    search.QUERY_MODEL_REVISION,
+    str(search.DIM),
+    hashlib.sha256(CODE.encode()).hexdigest()[:16],
+    *(f"{library}={version(library)}" for library in ("sentence-transformers", "transformers", "torch")),
+])
 SAVE_EVERY = 200
 BLOCK = 64  # texts multiplied at once, whose cosines take 270 KB each
 
@@ -67,6 +84,7 @@ class Kept:
         part = CACHE.with_name(f"{CACHE.stem}.{os.getpid()}.npz")
         np.savez(part, model=MODEL, queries=np.array(list(kept)), vectors=np.array(list(kept.values())))
         part.replace(CACHE)
+        print(f"embedded {len(self.new)} new queries; {len(kept)} now kept in {CACHE}", file=sys.stderr)
         self.new = {}
 
 
