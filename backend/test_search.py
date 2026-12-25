@@ -200,6 +200,11 @@ def test_a_quoted_phrase_is_found_whatever_its_case_and_letters():
     assert search.phrases('"is"')[0].within(["this IS it"])
 
 
+def test_a_phrase_quoted_more_than_once_is_looked_for_once():
+    # Each is looked for in every project, which many of them make slow.
+    assert search.phrases('"jazz" "blues" "jazz"') == search.phrases('"jazz" "blues"')
+
+
 class StandIn:
     """A dense side without the model or the vectors: every project with a
     card gets a score from 0 to 0.6, fixed for each query."""

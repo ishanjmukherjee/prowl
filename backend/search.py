@@ -395,9 +395,9 @@ class Phrase:
 
 
 def phrases(query: str) -> list[Phrase]:
-    """Each quoted phrase of a query; see the module docstring."""
+    """Each quoted phrase of a query, once; see the module docstring."""
     found = []
-    for phrase in QUOTED.findall(query):
+    for phrase in dict.fromkeys(QUOTED.findall(query)):
         if words := phrase.split():
             start = r"(?<!\w)" if re.match(r"\w", words[0]) else ""
             end = r"(?!\w)" if re.search(r"\w$", words[-1]) else ""
