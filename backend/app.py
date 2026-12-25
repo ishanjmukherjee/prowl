@@ -86,6 +86,9 @@ querylog), with the X-Visit, X-Seq, X-Shown, X-Cause and X-Internal headers
 the frontend sends, and what the request says of its visitor: its address,
 Cloudflare's X-Edge-* headers and the browser's X-Client (see visitors).
 
+Answers are compressed with gzip for a client that takes it, except the
+frontend's files (see Gzip).
+
 Requests for www.prowl.nu and the service's Railway address are redirected
 permanently to the same path and query on prowl.nu, the site's one canonical
 host.
@@ -109,7 +112,9 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 
 import analytics
@@ -131,9 +136,60 @@ REDIRECTED_HOSTS = {"www.prowl.nu", "web-production-b5a13.up.railway.app"}
 CAUSES = ("load", "type", "name", "complete", "example", "filter", "page", "back", "weaker", "sort", "verbatim", "spelling")
 INDEX_MAX_AGE = 24 * 60 * 60  # what changes only with the index may be kept a day
 MAX_REPORT = 2000  # bytes of a browser's report; they run to about 300
+# The addresses the frontend's files are served at.
+FILES = {f"/{f.relative_to(FRONTEND_DIR)}" for f in FRONTEND_DIR.rglob("*") if f.is_file()} | {"/.well-known/llms.txt"}
 # The secret Cloudflare's Transform Rule sends, which says a request came
 # through Cloudflare (see visitors).
 EDGE_KEY = os.environ.get("EDGE_KEY")
+
+
+def weights(header: str) -> dict[str, float]:
+    """What an Accept or Accept-Encoding header names, in lower case, each
+    with its weight: 1 where it gives none, and 0, which refuses it, where
+    it can't be read."""
+    q = {}
+    for part in header.split(","):
+        name, *params = (x.strip() for x in part.split(";"))
+        weight = next((x[2:] for x in params if x.startswith("q=")), "1")
+        try:
+            q[name.lower()] = float(weight)
+        except ValueError:
+            q[name.lower()] = 0.0
+    return q
+
+
+class Gzip(GZipMiddleware):
+    """Starlette's compression, which leaves alone what is short or already
+    compressed. It reads any Accept-Encoding that names gzip as asking for
+    it, so one that refuses it (gzip;q=0) is taken off the request, for the
+    routes as well (see Fixed).
+
+    The frontend's files go around it: their ETags, lengths and ranges are of
+    their plain bytes, and a client that hangs up before a file's first
+    compressed piece would raise an error, as its headers wait for that
+    piece."""
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] == "http" and scope["path"] in FILES:
+            return await self.app(scope, receive, send)
+        if scope["type"] == "http" and not weights(Headers(scope=scope).get("accept-encoding", "")).get("gzip"):
+            scope = scope | {"headers": [(k, v) for k, v in scope["headers"] if k != b"accept-encoding"]}
+        await super().__call__(scope, receive, send)
+
+
+class Fixed:
+    """A body that changes only with the index, compressed once, when the
+    server starts. A request that names gzip here takes it: Gzip has taken
+    the header off any that refuses it."""
+
+    def __init__(self, body: bytes, media_type: str):
+        self.plain, self.packed, self.media_type = body, gzip.compress(body), media_type
+
+    def answer(self, request: Request) -> Response:
+        headers = {"Cache-Control": f"public, max-age={INDEX_MAX_AGE}", "Vary": "Accept-Encoding"}
+        if "gzip" in request.headers.get("accept-encoding", ""):
+            return Response(self.packed, media_type=self.media_type, headers=headers | {"Content-Encoding": "gzip"})
+        return Response(self.plain, media_type=self.media_type, headers=headers)
 
 
 @asynccontextmanager
@@ -144,12 +200,9 @@ async def lifespan(app: FastAPI):
     app.state.known = {r["id"] for p in projects for r in p["records"]} | {e["id"] for p in projects for e in p["entries"]}
     # A project by the id of any of its records and listings, as events name it.
     app.state.owner = {id: p for p in projects for id in [r["id"] for r in p["records"]] + [e["id"] for e in p["entries"]]}
-    # The names the search box completes, the same for every request, so
-    # written and compressed once.
-    names = json.dumps({"names": index.people.completions}, separators=(",", ":")).encode()
-    app.state.names = (names, gzip.compress(names))
+    app.state.names = Fixed(json.dumps({"names": index.people.completions}, separators=(",", ":")).encode(), "application/json")
     app.state.browse = prerender.browse([search.public(p) for p in projects])
-    app.state.sitemap = prerender.sitemap([p["share"] for p in projects], list(app.state.browse))
+    app.state.sitemap = Fixed(prerender.sitemap([p["share"] for p in projects], list(app.state.browse)), "application/xml")
     app.state.home = prerender.home(projects)
     app.state.preview_tags = prerender.preview_tags(len(projects))
     # The site's font comes with the frontend's install, which a checkout
@@ -162,6 +215,10 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+# Added before canonical_host, so that it runs inside it: a response that has
+# been through an http middleware arrives in pieces, without a length, and
+# even a short one would be compressed.
+app.add_middleware(Gzip, compresslevel=4, thread_minimum_size=16 * 1024)
 
 
 @app.middleware("http")
@@ -255,11 +312,7 @@ def search_projects(
 
 @app.get("/api/names")
 def names(request: Request) -> Response:
-    plain, packed = app.state.names
-    headers = {"Cache-Control": f"public, max-age={INDEX_MAX_AGE}", "Vary": "Accept-Encoding"}
-    if "gzip" in request.headers.get("accept-encoding", ""):
-        return Response(packed, media_type="application/json", headers=headers | {"Content-Encoding": "gzip"})
-    return Response(plain, media_type="application/json", headers=headers)
+    return app.state.names.answer(request)
 
 
 @app.get("/api/project/{number}")
@@ -398,8 +451,8 @@ def analytics_summary(
 
 
 @app.get("/sitemap.xml", include_in_schema=False)
-def sitemap() -> Response:
-    return Response(app.state.sitemap, media_type="application/xml", headers={"Cache-Control": f"public, max-age={INDEX_MAX_AGE}"})
+def sitemap(request: Request) -> Response:
+    return app.state.sitemap.answer(request)
 
 
 @app.get("/card.png", include_in_schema=False)
@@ -437,14 +490,7 @@ if FRONTEND_DIR.exists():
     def wants_markdown(request: Request) -> bool:
         """Whether the request asks for Markdown before HTML, as an agent's
         fetch can (Accept: text/markdown). A browser never names it."""
-        q = {}
-        for part in request.headers.get("accept", "").split(","):
-            kind, *params = (x.strip() for x in part.split(";"))
-            weight = next((x[2:] for x in params if x.startswith("q=")), "1")
-            try:
-                q[kind.lower()] = float(weight)
-            except ValueError:
-                q[kind.lower()] = 0.0
+        q = weights(request.headers.get("accept", ""))
         return q.get("text/markdown", 0) > 0 and q["text/markdown"] >= q.get("text/html", 0)
 
     def markdown(text: str, status_code: int = 200) -> Response:
