@@ -26,6 +26,11 @@ const KEEP_ON_MS = 60_000
 // server, as while it restarts on a deploy.
 const UNREACHED = [502, 503, 504, 520, 521, 522, 523, 524]
 
+// Whether the server has another app than this one, as after a deploy, by the
+// script it names with its answers. The next project opened then loads its page,
+// and the app with it. A development server's app is never the built one.
+export let changed = false
+
 // A request under way: the headers it was sent with, what ends it, and its
 // answer once that begins.
 type Sent = { url: string; headers: Record<string, string>; turn: AbortController; answer: Promise<Response> }
@@ -118,6 +123,8 @@ async function receive({ url, turn, answer }: Sent, stall: number) {
   try {
     const resp = await answer
     if (UNREACHED.includes(resp.status)) throw new Error(`${url} returned ${resp.status}`)
+    const app = resp.headers.get('X-App')
+    changed = import.meta.env.PROD && app !== null && !import.meta.url.endsWith(app)
     const reader = resp.body!.getReader()
     const parts: BlobPart[] = []
     for (;;) {

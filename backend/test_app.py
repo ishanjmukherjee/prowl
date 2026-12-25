@@ -33,3 +33,10 @@ def test_an_asset_that_is_not_there_is_not_kept(client):
     missing = client.get("/assets/index-old.js")
     assert missing.status_code == 404
     assert "cache-control" not in missing.headers
+
+
+def test_an_answer_names_the_app_the_server_has(monkeypatch):
+    monkeypatch.setattr(app, "APP", "/assets/index-abc.js")
+    site = TestClient(app.app)
+    assert site.get("/api/health").headers["x-app"] == "/assets/index-abc.js"
+    assert "x-app" not in site.get("/robots.txt").headers
