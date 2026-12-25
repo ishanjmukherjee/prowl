@@ -139,7 +139,6 @@ import jellyfish
 import numpy as np
 import Stemmer
 import torch
-from sentence_transformers import SentenceTransformer
 
 import corpus
 from corpus import Corpus
@@ -633,11 +632,22 @@ class Dense:
         self.doc_project = self.row_project[self.row_is_doc]
 
     @functools.cached_property
-    def model(self) -> SentenceTransformer:
+    def model(self):
         """The query model, loaded when a query is first embedded: the server
         embeds one before it takes requests (app.lifespan), and an eval whose
-        queries' embeddings are kept (eval_index) never needs it."""
-        return SentenceTransformer(QUERY_MODEL, revision=QUERY_MODEL_REVISION, trust_remote_code=True, truncate_dim=DIM, device="cpu")
+        queries' embeddings are kept (eval_index) never needs it. Its library
+        takes seconds to import, so that waits too. A model already downloaded
+        is loaded without asking the Hub about it: its revision is pinned, so
+        nothing there can be newer."""
+        from sentence_transformers import SentenceTransformer
+
+        def load(local: bool) -> SentenceTransformer:
+            return SentenceTransformer(QUERY_MODEL, revision=QUERY_MODEL_REVISION, trust_remote_code=True, truncate_dim=DIM, device="cpu", local_files_only=local)
+
+        try:
+            return load(local=True)
+        except OSError:  # not downloaded yet, or not all of it
+            return load(local=False)
 
     def embed(self, query: str) -> np.ndarray:
         return self.model.encode_query(query, normalize_embeddings=True)
@@ -645,11 +655,20 @@ class Dense:
     def scores(self, query: str) -> np.ndarray:
         """Per project, its dense score for the query; -inf for projects
         without vectors."""
-        sims = product(self.vecs, self.embed(query)) / self.lengths
+        return self.weighed(*self.best(product(self.vecs, self.embed(query)) / self.lengths))
+
+    def best(self, sims: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Per project, the best of its document and summary rows' cosines
+        with a query, and the best of its generated queries'; -inf for
+        projects without any. sims: every row's cosine."""
         doc = np.full(self.size, -np.inf)
         np.maximum.at(doc, self.row_project[self.row_is_doc], sims[self.row_is_doc])
         best_query = np.full(self.size, -np.inf)
         np.maximum.at(best_query, self.row_project[~self.row_is_doc], sims[~self.row_is_doc])
+        return doc, best_query
+
+    def weighed(self, doc: np.ndarray, best_query: np.ndarray) -> np.ndarray:
+        """Per project, its dense score, from what best gives."""
         return np.maximum(W_DOC * doc, W_QUERY * best_query)
 
     def nearest(self, i: int) -> np.ndarray:

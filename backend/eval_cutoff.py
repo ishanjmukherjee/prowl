@@ -143,10 +143,10 @@ def sample(out: Path) -> None:
     import eval_index
     from search import Mode
 
-    index = eval_index.load()
     rng = random.Random(0)
     out.mkdir(parents=True, exist_ok=True)
     judged = {json.loads(line)["query"] for line in JUDGED.open()} if JUDGED.exists() else set()
+    index = eval_index.load(q["query"] for q in queries() if q["query"] not in judged)
     candidates = []
     for q in queries():
         if q["query"] in judged:
@@ -240,8 +240,8 @@ def fit(per_query: bool, hold: str | None, grade: int) -> None:
     import search
     from search import Mode
 
-    index = eval_index.load()
     rows = [json.loads(line) for line in JUDGED.open()]
+    index = eval_index.load(r["query"] for r in rows)
     # A label is for a project's head record; follow it to the project that
     # holds that record now.
     project_of = {id: i for i, p in enumerate(index.corpus.projects) for id in [r["id"] for r in p["records"]] + [e["id"] for e in p["entries"]]}
@@ -352,7 +352,7 @@ def topics() -> None:
     import eval_judge
     import search
 
-    index = eval_index.load()
+    index = eval_index.load(q for t in eval_judge.topics() for form, q in t["queries"].items() if form != "typo")
     judged = eval_judge.grades()
     queries = []
     for topic in eval_judge.topics():

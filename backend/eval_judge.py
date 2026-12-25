@@ -507,6 +507,8 @@ def grade(args) -> int:
     if pending:
         print(f"not screened, or not through the whole corpus, so left out: {' '.join(pending)}", flush=True)
     wanted = [t for t in wanted if t["id"] not in pending]
+    if not args.no_pool:
+        eval_index.prepare(index, (q for t in wanted for q in t["queries"].values()))
     pools = {t["id"]: {id for q in t["queries"].values() for ranked in rankings(index, q, POOL).values() for id in ranked} if not args.no_pool else set() for t in wanted}
 
     for name in args.judge or list(JUDGES):

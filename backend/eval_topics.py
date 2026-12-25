@@ -96,8 +96,8 @@ def items(without: str | None) -> None:
     import eval_index
     from search import FILTERS, TAGS
 
-    index = eval_index.load()
     rows = known()
+    index = eval_index.load(r["query"] for r in rows)
     source_of = {r["id"]: r["source"] for p in index.corpus.projects for r in p["records"]} | {e["id"]: e["source"] for p in index.corpus.projects for e in p["entries"]}
     held = FILTERS.get(without, (without,)) if without else ()
 
@@ -131,8 +131,8 @@ def broad() -> None:
     import eval_index
     from search import FILTERS, Mode
 
-    index = eval_index.load()
     rows = [json.loads(line) for line in BROAD.open()]
+    index = eval_index.load(r["query"] for r in rows)
 
     def sources(p: dict) -> set[str]:
         return {f for f, held in FILTERS.items() if any(r["source"] in held for r in p["records"])}

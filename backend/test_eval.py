@@ -6,10 +6,12 @@ Usage: uv run --with pytest pytest test_eval.py
 import json
 
 import numpy as np
+import torch
 
 import eval_index
 import eval_judge
 import eval_rank
+import search
 
 
 def test_a_marginal_grade_counts_for_nothing():
@@ -148,3 +150,22 @@ def test_a_query_is_embedded_once_across_runs(tmp_path, monkeypatch):
     fourth("sleep")
     fourth.save()
     assert list(eval_index.Kept(embed).vectors) == ["sleep"]
+
+
+def test_scores_made_together_are_the_dense_sides_own(monkeypatch):
+    rows = np.array([0, 0, 0, 1, 1, 2, 4, 4])  # project 3 has none
+    rng = np.random.default_rng(0)
+    dense = search.Dense.__new__(search.Dense)
+    dense.size, dense.row_project = 5, rows
+    dense.row_is_doc = np.array([True, True, False, True, False, True, False, False])
+    dense.vecs = torch.from_numpy(rng.standard_normal((len(rows), 16)).astype(np.float16))
+    dense.lengths = np.linalg.norm(dense.vecs.numpy().astype(np.float32), axis=1)
+    dense.embed = lambda text: np.random.default_rng(len(text)).standard_normal(16).astype(np.float32)
+    together = eval_index.Together(dense)
+    together.prepare(["a", "bb", "ccc"])
+    for text in ("a", "bb", "ccc", "one that was not prepared"):
+        np.testing.assert_allclose(together(text), dense.scores(text), rtol=1e-5)
+    before = together("a")
+    monkeypatch.setattr(search, "W_QUERY", 2.0)
+    assert not np.array_equal(together("a"), before)
+    np.testing.assert_allclose(together("a"), dense.scores("a"), rtol=1e-5)
