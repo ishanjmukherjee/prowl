@@ -55,7 +55,7 @@ Searches, project pages loaded, and clicks, opened abstracts and shares go to th
 - Nothing is logged or stored without `DATABASE_URL`, so in development every feedback Send fails unless it is set. The database has no public address.
 - From a checkout linked to the Railway project, once `railway ssh keys add` has registered the machine: `railway ssh --service web python -m querylog export --days 7`, `python -m querylog visits --days 7` for the visits table, `python -m feedback export [--days N]` and `python -m feedback delete ID` the same way, and `railway connect Postgres` for `psql`.
 - `prowl.nu/feedback` shows the responses as they come in and `prowl.nu/analytics` counts how the site is used. Both ask for the web service's `FEEDBACK_KEY` as the password, and don't exist where it is unset.
-- `backend/test_feedback.py` and `test_analytics.py` skip their database checks without `TEST_DATABASE_URL`, a throwaway Postgres that `test_feedback.py` says how to start.
+- `backend/test_feedback.py`, `test_analytics.py`, `test_querylog.py` and `test_visitors.py` skip their database checks without `TEST_DATABASE_URL`, a throwaway Postgres that `test_feedback.py` says how to start.
 
 ## Agents and provenance
 

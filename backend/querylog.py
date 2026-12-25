@@ -161,6 +161,7 @@ ALTER TABLE visits ADD COLUMN IF NOT EXISTS platform_version text;
 ALTER TABLE visits ADD COLUMN IF NOT EXISTS model text;
 ALTER TABLE visits ADD COLUMN IF NOT EXISTS brands text;
 """
+EVENT_INSERT = "INSERT INTO events (at, visit, kind, internal, data, ip) VALUES (%s, %s, %s, %s, %s, %s)"
 # A visit's first row stands; the browser's fields fill in where it lacked them.
 FILL = ("timezone", "language", "screen", "view", "referrer", "platform", "platform_version", "model", "brands")
 VISIT_INSERT = (
@@ -290,13 +291,12 @@ class QueryLog:
             self.thread.join(timeout=5)
 
     def write(self) -> None:
-        """The writer thread: makes the tables, then inserts events and
+        """The writer thread: makes the tables, then stores events and
         their visits' rows in batches. While the database cannot be reached
         it keeps its batch and tries again, the queue holding what arrives
         meanwhile; a row the database refuses is dropped."""
         import psycopg
 
-        insert = "INSERT INTO events (at, visit, kind, internal, data, ip) VALUES (%s, %s, %s, %s, %s, %s)"
         conn, batch, failures = None, [], 0
         while True:
             try:
@@ -305,8 +305,10 @@ class QueryLog:
                     conn.execute(SCHEMA)
                 if not batch:
                     batch = self.take()
+                elif self.landed(conn, batch):
+                    batch, failures = [], 0
+                    continue
                 items = [item for item in batch if item is not None]
-                self.insert(conn, insert, [row for row, _ in items if row is not None], "an event")
                 # One row a visit a batch: its first, filled in from the rest.
                 firsts: dict[str, list] = {}
                 for _, v in items:
@@ -319,8 +321,8 @@ class QueryLog:
                         for c in FILL:
                             i = 2 + visitors.FIELDS.index(c)
                             got[i] = got[i] if got[i] is not None else v[i]
-                self.insert(conn, VISIT_INSERT, [tuple(v) for v in firsts.values()], "a visit")
-                for v in firsts.values():
+                stored = self.store(conn, [row for row, _ in items if row is not None], [tuple(v) for v in firsts.values()])
+                for v in stored:
                     if v[2 + visitors.FIELDS.index("timezone")] is not None:
                         self.whole[v[0]] = None
                         if len(self.whole) > REMEMBERED:
@@ -340,26 +342,63 @@ class QueryLog:
                     return
                 time.sleep(min(60, 5 * failures))
 
+    def store(self, conn, events: list[tuple], visits: list[tuple]) -> list[tuple]:
+        """Write a batch's events and its visits' rows in one transaction, and
+        return the visits' rows the database took. A connection lost partway
+        leaves none of the batch stored, or, lost while the commit is under
+        way, all of it (see landed). A deadlock, likeliest while a deploy's
+        two containers both write, leaves none of it and the connection good:
+        the batch is written again at once, as the server may be stopping."""
+        import psycopg
+
+        if not events and not visits:
+            return []
+        for tries_left in (2, 1, 0):
+            try:
+                with conn.transaction(), conn.cursor() as cur:
+                    if events:
+                        cur.executemany(EVENT_INSERT, events)
+                    if visits:
+                        cur.executemany(VISIT_INSERT, visits)
+                return visits
+            except psycopg.errors.DeadlockDetected:
+                if not tries_left:
+                    raise
+            except psycopg.OperationalError:
+                raise
+            except psycopg.DatabaseError:  # a row was refused: again, without it
+                with conn.transaction():
+                    self.insert(conn, EVENT_INSERT, events, "an event")
+                    return self.insert(conn, VISIT_INSERT, visits, "a visit")
+
     @staticmethod
-    def insert(conn, sql: str, rows: list[tuple], what: str) -> None:
-        """Write rows in one transaction, or one by one if one is refused."""
+    def landed(conn, batch: list) -> bool:
+        """Whether a batch about to be sent again was stored after all, the
+        connection lost before the database could say so. Any one of its
+        events tells, known by its time, which is to the microsecond."""
+        times = [row[0] for row, _ in batch if row is not None]
+        return conn.execute("SELECT EXISTS (SELECT FROM events WHERE at = ANY(%s))", (times,)).fetchone()[0]
+
+    def insert(self, conn, sql: str, rows: list[tuple], what: str) -> list[tuple]:
+        """Write rows as part of an open transaction, leaving out those the
+        database refuses, and return the rest. Rows are tried together, each
+        try behind a savepoint, and in halves where one of them is refused."""
         import psycopg
 
         if not rows:
-            return
+            return []
         try:
             with conn.transaction(), conn.cursor() as cur:
                 cur.executemany(sql, rows)
+            return rows
         except psycopg.OperationalError:
             raise
-        except psycopg.DatabaseError:
-            for row in rows:
-                try:
-                    conn.execute(sql, row)
-                except psycopg.OperationalError:
-                    raise
-                except psycopg.DatabaseError as e:
-                    print(f"querylog: dropped {what} ({type(e).__name__})", file=sys.stderr, flush=True)
+        except psycopg.DatabaseError as e:
+            if len(rows) == 1:
+                print(f"querylog: dropped {what} ({type(e).__name__})", file=sys.stderr, flush=True)
+                return []
+        half = len(rows) // 2
+        return self.insert(conn, sql, rows[:half], what) + self.insert(conn, sql, rows[half:], what)
 
     def take(self) -> list:
         """The next events to write, waiting up to a minute for the first;
