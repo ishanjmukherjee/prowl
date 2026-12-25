@@ -3,8 +3,9 @@
 data/eval/topics.jsonl holds the topics, one searcher each:
 
 - id, and intent: what the searcher is after, which decides how eval_rank
-  scores the topic ("advisor", "prior work", "curiosity", "method" or
-  "constraint").
+  scores the topic ("advisor", "prior work", "curiosity", "method",
+  "constraint" or "hiring"). The topics of APART's intents are scored beside
+  the rest and left out of the means and sweeps over them.
 - need: what they want, in a few sentences that also say what is only
   marginal. Judges read this and nothing else of the topic.
 - queries: the same need typed several ways, by form: "keywords", a plain
@@ -135,6 +136,7 @@ MARGIN = 2
 WEEK_FLOOR = 10
 AGY_FIVE_HOUR = "Gemini Models Five Hour Limit"
 RELEVANT = 2
+APART = ("hiring",)
 # The share of a labelling session drawn from each of strata()'s kinds of project.
 LABEL_SHARES = {"split": 0.3, "relevant": 0.4, "marginal": 0.2, "zero": 0.1}
 # A model's safety filter declining a batch, as Claude Code words it. Some

@@ -24,6 +24,17 @@ What is measured follows from what the searcher is collecting:
 - fields@10, for "curiosity" topics: of the main disciplines the topic's
   relevant projects are filed under, the share that a relevant result in
   the top 10 comes from (out of at most 10).
+- students@10, @20: the share of the students named on the topic's relevant
+  projects, of those a professor could still hire (see enrolled), who are
+  named on a relevant result in the top 10 or 20. This is what "hiring"
+  topics are for, and is given for the others too, which are about subjects
+  more than skills. Few topics have more than a handful of such students, so
+  the report pools them: a topic counts by how many it has (see pooled).
+  Beside the ranking, the site's two ways of asking for recent work are
+  scored the same way (VIEWS): its results newest first, and its results from
+  the last ENROLLED years alone.
+- The topics of eval_judge.APART's intents ("hiring") have a line of their
+  own and are in no other mean, so that adding them moves none of the others.
 - Topics no project answers are left out of every mean above, since none of
   those measures is defined for them, and listed. For them the site can only
   do well by saying so, which it does not do; "separation" is how well the
@@ -63,6 +74,13 @@ RUNS = eval_judge.EVAL / "runs"
 DEPTH = 50
 FORMS = ("keywords", "question", "intent")
 RECENT = 10
+# A record this recent, counting its year and the collection's last, may name
+# a student who has not graduated.
+ENROLLED = 2
+# The academic years a student of each level has left after the one a Leopold
+# list gives it for.
+YEARS_LEFT = {"senior": 0, "junior": 1, "sophomore": 2, "first-year": 3}
+VIEWS = {"newest first": "students@20 newest first", "recent only": "students@20 recent only"}
 MEASURES = ("P@10", "nDCG@10", "R@20", "R@50")
 PERMUTATIONS = 10000
 
@@ -102,7 +120,36 @@ def advisors(project: dict) -> list[dict]:
     return [x for x in found if x["last"]]
 
 
-def advisor_recall(ranked: list[str], named: dict[str, set[int]], gold: set[int], k: int) -> float:
+def enrolled(project: dict, last: int, theses: list[dict]) -> list[dict]:
+    """The students a project's records name, each {first, last}, who may not
+    have graduated by the autumn of last, the collection's last year.
+
+    A Leopold list says which class a student is in. Elsewhere the record's
+    year is all there is, so this is a guess, and a generous one: many who
+    present at Expo are seniors. theses are the students who have written an
+    honors thesis, which is done as a senior, and are left out."""
+    found = []
+    for r in project["records"]:
+        for x in r["people"]:
+            if x["role"] != "student" or not x["last"]:
+                continue
+            left = YEARS_LEFT.get(x.get("level")) if r["source"] == "leopold" else None
+            here = r["year"] + left >= last if left is not None else r["year"] > last - ENROLLED
+            if here and not any(same_person(x, t) for t in theses):
+                found.append(x)
+    return found
+
+
+def people_by_project(ids: list[str], people) -> dict[str, set[int]]:
+    """For each project that names any of people(id), their numbers, one a person (see clusters)."""
+    mentions = [(id, a) for id in ids for a in people(id)]
+    named = defaultdict(set)
+    for (id, _), c in zip(mentions, clusters([a for _, a in mentions])):
+        named[id].add(c)
+    return named
+
+
+def people_recall(ranked: list[str], named: dict[str, set[int]], gold: set[int], k: int) -> float:
     return len({a for id in ranked[:k] for a in named.get(id, ())} & gold) / len(gold)
 
 
@@ -123,8 +170,9 @@ def separation(answerable: list[float], empty: list[float]) -> float | None:
     return sum((a > e) + 0.5 * (a == e) for a in answerable for e in empty) / (len(answerable) * len(empty))
 
 
-def score(ranker: str, index=None) -> dict:
-    """Every topic's queries searched and scored: {topics: {id: {intent, relevant, forms: {form: {measure: value}}}}, ...}."""
+def score(ranker: str, index=None, views: bool = False) -> dict:
+    """Every topic's queries searched and scored: {topics: {id: {intent, relevant, forms: {form: {measure: value}}}}, ...}.
+    views scores the site's VIEWS as well, a search more for each."""
     import eval_index
 
     index = index or eval_index.load(q for t in eval_judge.topics() for q in t["queries"].values())
@@ -137,7 +185,9 @@ def score(ranker: str, index=None) -> dict:
     screened = {r["topic"]: r for r in eval_judge.load(eval_judge.SCREEN)}
     by_id = {p["id"]: p for p in index.corpus.projects}
     year = {p["id"]: max(r["year"] for r in p["records"]) for p in index.corpus.projects}
-    recent_from = max(year.values()) - RECENT + 1
+    last = max(year.values())
+    recent_from = last - RECENT + 1
+    theses = [x for p in index.corpus.projects for r in p["records"] if r["source"] == "theses" for x in r["people"] if x["role"] == "student"]
     out = {"ranker": ranker, "judges": sorted({j for g in grades.values() for x in g.values() for j in x}), "topics": {}, "skipped": []}
 
     for t in eval_judge.topics():
@@ -147,11 +197,9 @@ def score(ranker: str, index=None) -> dict:
             continue
         relevant = {id for id, x in g.items() if eval_judge.relevant(x)}
         gain = {id: eval_judge.gain(x) for id, x in g.items() if eval_judge.relevant(x)}
-        # Advisors named on the relevant projects, as clusters of one person.
-        mentions = [(id, a) for id in sorted(relevant) for a in advisors(by_id[id])]
-        named = defaultdict(set)
-        for (id, _), c in zip(mentions, clusters([a for _, a in mentions])):
-            named[id].add(c)
+        named = people_by_project(sorted(relevant), lambda id: advisors(by_id[id]))
+        students = people_by_project(sorted(relevant), lambda id: enrolled(by_id[id], last, theses))
+        gold_students = {c for cs in students.values() for c in cs}
         gold = {c for cs in named.values() for c in cs}
         gold_recent = {c for id, cs in named.items() if year[id] >= recent_from for c in cs}
         fields = {by_id[id]["disciplines"][0] for id in relevant if by_id[id]["disciplines"]}
@@ -162,6 +210,7 @@ def score(ranker: str, index=None) -> dict:
             "title_only": sum(not texts[id]["abstract"] for id in relevant),
             "unnamed": sum(id not in named for id in relevant),
             "advisors": len(gold),
+            "students": len(gold_students),
             "awaited": sum(eval_judge.awaited(t["id"], id, x) for id, x in lines[t["id"]].items()),
             "one_judge": sum(len(g[id]) < len(eval_judge.JUDGES) for id in relevant),
             "forms": {},
@@ -175,9 +224,14 @@ def score(ranker: str, index=None) -> dict:
                     if part:
                         m[f"R@20 {name}"] = recall(ranked, part, 20)
                 if gold:
-                    m |= {f"advisors@{k}": advisor_recall(ranked, named, gold, k) for k in (10, 20)}
+                    m |= {f"advisors@{k}": people_recall(ranked, named, gold, k) for k in (10, 20)}
                 if gold_recent:
-                    m |= {f"recent advisors@{k}": advisor_recall(ranked, named, gold_recent, k) for k in (10, 20)}
+                    m |= {f"recent advisors@{k}": people_recall(ranked, named, gold_recent, k) for k in (10, 20)}
+                if gold_students:
+                    m |= {f"students@{k}": people_recall(ranked, students, gold_students, k) for k in (10, 20)}
+                    if views:
+                        for view, asked in (("newest first", {"newest_first": True}), ("recent only", {"year_range": (last - ENROLLED + 1, last)})):
+                            m[VIEWS[view]] = people_recall([p["id"] for p in index.search(query, n=20, **asked).results], students, gold_students, 20)
                 if fields:
                     top = {by_id[id]["disciplines"][0] for id in ranked[:10] if id in relevant and by_id[id]["disciplines"]}
                     m["fields@10"] = len(top) / min(len(fields), 10)
@@ -196,11 +250,19 @@ def average(rows: list[dict], measure: str, worst: bool = False) -> str:
     return f"{mean(values):.3f}" if values else "    -"
 
 
+def pooled(rows: list[dict], measure: str) -> float | None:
+    """A students measure over every hireable student of the topics together."""
+    scored = [(r["students"], v) for r in rows if r["students"] and (v := topic_score(r, measure)) is not None]
+    return sum(n * v for n, v in scored) / sum(n for n, _ in scored) if scored else None
+
+
 def report(run: dict, per_topic: bool) -> None:
-    rows = run["topics"]
+    every = run["topics"]
+    apart = {k: r for k, r in every.items() if r["intent"] in eval_judge.APART}
+    rows = {k: r for k, r in every.items() if k not in apart}
     answered = {k: r for k, r in rows.items() if r["relevant"]}
     empty = {k: r for k, r in rows.items() if not r["relevant"]}
-    print(f"ranking: {run['ranker']}; {len(rows)} topics judged by {' and '.join(run['judges'])}, {len(answered)} with answers and {len(empty)} with none")
+    print(f"ranking: {run['ranker']}; {len(rows)} topics judged by {' and '.join(run['judges'])}, {len(answered)} with answers and {len(empty)} with none" + (f"; and {len(apart)} scored apart" if apart else ""))
     if run["skipped"]:
         print(f"not yet judged, so left out: {' '.join(run['skipped'])}")
     if waiting := sum(r["awaited"] for r in rows.values()):
@@ -222,6 +284,15 @@ def report(run: dict, per_topic: bool) -> None:
     if cur:
         print(f"curiosity topics: fields@10 {average(cur, 'fields@10')}")
 
+    columns = {"@10": "students@10", "@20": "students@20"} | {f"{v}, @20": m for v, m in VIEWS.items()}
+    print(f"\n{'students to hire':16} {'topics':>6} {'with any':>8} {'students':>8} " + " ".join(f"{c:>17}" for c in columns))
+    for name, group in (("topics above", list(answered.values())), *((i, [r for r in apart.values() if r["intent"] == i]) for i in dict.fromkeys(r["intent"] for r in apart.values()))):
+        shares = [pooled(group, m) for m in columns.values()]
+        print(f"{name:16} {len(group):6} {sum(r['students'] > 0 for r in group):8} {sum(r['students'] for r in group):8} " + " ".join(f"{'-':>17}" if s is None else f"{s:17.3f}" for s in shares))
+    for i in dict.fromkeys(r["intent"] for r in apart.values()):
+        group = [r for r in apart.values() if r["intent"] == i and r["relevant"]]
+        print(f"{i} topics, {len(group)} with answers: " + "  ".join(f"{m} {average(group, m)}" for m in MEASURES))
+
     print(f"\n{'phrasing':12} {'topics':>6} " + " ".join(f"{m:>8}" for m in MEASURES))
     for form in FORMS:
         group = [r["forms"][form] for r in answered.values()]
@@ -242,19 +313,22 @@ def report(run: dict, per_topic: bool) -> None:
         print(f"separation by best dense score: {s:.2f}" if s is not None else "")
 
     if per_topic:
-        print(f"\n{'topic':6} {'intent':11} {'rel':>4} " + " ".join(f"{m:>8}" for m in MEASURES) + "  query")
-        for k, r in rows.items():
-            print(f"{k:6} {r['intent']:11} {r['relevant']:4} " + " ".join(f"{topic_score(r, m):8.3f}" if r["relevant"] else f"{'-':>8}" for m in MEASURES) + f"  {r['query']}")
+        print(f"\n{'topic':6} {'intent':11} {'rel':>4} {'hire':>4} " + " ".join(f"{m:>8}" for m in MEASURES) + "  query")
+        for k, r in every.items():
+            print(f"{k:6} {r['intent']:11} {r['relevant']:4} {r['students']:4} " + " ".join(f"{topic_score(r, m):8.3f}" if r["relevant"] else f"{'-':>8}" for m in MEASURES) + f"  {r['query']}")
 
 
 def compare(a: dict, b: dict, name_a: str, name_b: str, measure: str) -> None:
     shared = [k for k in a["topics"] if k in b["topics"] and a["topics"][k]["relevant"]]
-    print(f"{name_a} ({a['ranker']}) against {name_b} ({b['ranker']}) on {len(shared)} topics with answers")
+    apart = [k for k in shared if a["topics"][k]["intent"] in eval_judge.APART]
+    print(f"{name_a} ({a['ranker']}) against {name_b} ({b['ranker']}) on {len(shared) - len(apart)} topics with answers" + (f", and {len(apart)} apart, in the students measures alone" if apart else ""))
     print(f"{'measure':20} {name_a[:10]:>10} {name_b[:10]:>10} {'change':>8} {'up':>4} {'down':>5} {'p':>7}")
-    for m in MEASURES + ("advisors@10", "advisors@20", "recent advisors@10", "fields@10"):
+    for m in MEASURES + ("advisors@10", "advisors@20", "recent advisors@10", "fields@10", "students@10", "students@20"):
         # As in the report: advisor measures over advisor topics, fields over curiosity topics.
+        # Students are over every topic with any, each counted once and not pooled, as the test needs.
         only = "advisor" if "advisors" in m else "curiosity" if m.startswith("fields") else None
-        pairs = [(x, y) for k in shared if only in (None, a["topics"][k]["intent"]) and (x := topic_score(a["topics"][k], m)) is not None and (y := topic_score(b["topics"][k], m)) is not None]
+        over = shared if m.startswith("students") else [k for k in shared if k not in apart]
+        pairs = [(x, y) for k in over if only in (None, a["topics"][k]["intent"]) and (x := topic_score(a["topics"][k], m)) is not None and (y := topic_score(b["topics"][k], m)) is not None]
         if len(pairs) < 2:
             continue
         deltas = [y - x for x, y in pairs]
@@ -279,7 +353,7 @@ def main() -> int:
     c.add_argument("--measure", default="R@20", help="the measure to list the topics that moved most on")
     args = parser.parse_args()
     if args.cmd == "run":
-        run = score(args.ranker)
+        run = score(args.ranker, views=args.ranker == "hybrid")
         if not run["topics"]:
             raise SystemExit("no topic has been judged; run eval_judge screen and grade")
         report(run, args.topics)

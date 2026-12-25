@@ -108,8 +108,31 @@ def test_a_bare_surname_two_advisors_share_joins_neither():
 
 def test_ten_results_from_one_lab_are_one_advisor():
     named = {"p1": {0}, "p2": {0}, "p3": {1}}
-    assert eval_rank.advisor_recall(["p1", "p2", "x"], named, {0, 1}, 10) == 0.5
-    assert eval_rank.advisor_recall(["p1", "p3"], named, {0, 1}, 10) == 1.0
+    assert eval_rank.people_recall(["p1", "p2", "x"], named, {0, 1}, 10) == 0.5
+    assert eval_rank.people_recall(["p1", "p3"], named, {0, 1}, 10) == 1.0
+
+
+def record(source: str, year: int, *students: tuple) -> dict:
+    return {"source": source, "year": year, "people": [{"role": "student", "first": first, "last": last, **({"level": level[0]} if level else {})} for first, last, *level in students]}
+
+
+def test_a_student_can_be_hired_until_they_have_likely_graduated():
+    def hired(*records):
+        return [s["last"] for s in eval_rank.enrolled({"records": records}, 2026, [person("Ken", "Olsen")])]
+
+    assert hired(record("expo", 2025, ("Ann", "Lee"))) == ["Lee"]
+    assert hired(record("expo", 2024, ("Ann", "Lee"))) == []
+    # Whoever has written a thesis was a senior, under either form of their name.
+    assert hired(record("expo", 2026, ("Kenneth", "Olsen"), ("Ann", "Olsen"))) == ["Olsen"]
+    # A Leopold list gives the class year for the academic year it opens.
+    assert hired(record("leopold", 2025, ("Ann", "Lee", "senior"), ("Bo", "Diaz", "junior"))) == ["Diaz"]
+    assert hired(record("leopold", 2024, ("Cy", "Roy", "sophomore"), ("Bo", "Diaz", "junior"))) == ["Roy"]
+
+
+def test_pooling_weighs_a_topic_by_its_students():
+    row = lambda n, share: {"students": n, "forms": {f: {"students@20": share} for f in eval_rank.FORMS} if n else {}}
+    assert eval_rank.pooled([row(9, 1.0), row(1, 0.0), row(0, None)], "students@20") == 0.9
+    assert eval_rank.pooled([row(0, None)], "students@20") is None
 
 
 def test_randomization_sees_a_steady_gain_and_not_noise():

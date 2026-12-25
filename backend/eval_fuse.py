@@ -9,8 +9,8 @@ across runs (see eval_index), and the people it pins.
 
 For each setting it prints:
 
-- the judged topics (eval_rank): the means over topics of P@10, nDCG@10,
-  R@20 and R@50, and p for nDCG@10 and R@20, by eval_rank's paired
+- the judged topics (eval_rank), but for those of eval_judge.APART: the
+  means over topics of P@10, nDCG@10, R@20 and R@50, and p for nDCG@10 and R@20, by eval_rank's paired
   randomization test against search's own values.
 - "typo": nDCG@10, with its p, and R@20 over the topics' misspelled queries.
 - "half typed": P@10 and R@20 of each topic's keywords query less its last
@@ -73,7 +73,7 @@ def measured(index, names: list[dict], known: list[dict], judged: dict[str, set[
     run = eval_rank.score("hybrid", index)
     topics = {}
     for k, row in run["topics"].items():
-        if row["relevant"]:
+        if row["relevant"] and row["intent"] not in eval_judge.APART:
             topics[k] = {m: eval_rank.topic_score(row, m) for m in eval_rank.MEASURES}
             if "typo" in row["forms"]:
                 topics[k] |= {f"typo {m}": row["forms"]["typo"][m] for m in ("nDCG@10", "R@20")}

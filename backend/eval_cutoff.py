@@ -356,6 +356,8 @@ def topics() -> None:
     judged = eval_judge.grades()
     queries = []
     for topic in eval_judge.topics():
+        if topic["intent"] in eval_judge.APART:
+            continue
         relevant = np.zeros(len(index.corpus.projects), dtype=bool)
         fair = np.zeros(len(index.corpus.projects), dtype=bool)
         for project, by_judge in judged.get(topic["id"], {}).items():
