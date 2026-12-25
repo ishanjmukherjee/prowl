@@ -250,8 +250,11 @@ def visitor(request: Request, sent: str | None = None) -> dict:
 
 
 def log(request: Request, kind: str, data: dict) -> None:
-    """Add what a request did to the query log, with the visit its headers name."""
+    """Add what a request did to the query log, with the visit its headers
+    name, unless the page sent it ahead of its visitor (see querylog)."""
     headers = request.headers
+    if headers.get("x-cause") == "ahead":
+        return
     visit = querylog.visit(headers.get("x-visit"))
     app.state.log.put(visit, kind, headers.get("x-internal") == "1", headers.get("user-agent"), data, visitor(request))
 

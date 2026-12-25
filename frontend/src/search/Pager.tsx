@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 
 const PAGER_SPAN = 9 // the most page numbers the pager shows at once, where they fit
 
@@ -19,17 +19,20 @@ function pageNumbers(page: number, pages: number, span: number) {
   ]
 }
 
-// Prev and Next around as many page numbers as fit in one row.
+// Prev and Next around as many page numbers as fit in one row. Tells onNear
+// when the visitor scrolls down to within a screen of it.
 export function Pager({
   page,
   pages,
   href,
   onGo,
+  onNear,
 }: {
   page: number
   pages: number
   href: (n: number) => string
   onGo: (n: number) => void
+  onNear: () => void
 }) {
   const [span, setSpan] = useState(PAGER_SPAN)
   const nav = useRef<HTMLElement>(null)
@@ -56,6 +59,20 @@ export function Pager({
     observer.observe(row)
     return () => observer.disconnect()
   }, [pages])
+  // Only a scroll down from where the page was shown counts: crawlers load the
+  // page and leave it there, and Back puts it where the visitor was by itself.
+  const near = useEffectEvent(onNear)
+  const here = href(page)
+  useEffect(() => {
+    let y = window.scrollY
+    const scrolled = () => {
+      const down = window.scrollY > y
+      y = window.scrollY
+      if (down && nav.current!.getBoundingClientRect().top < 2 * window.innerHeight) near()
+    }
+    window.addEventListener('scroll', scrolled, { passive: true })
+    return () => window.removeEventListener('scroll', scrolled)
+  }, [here])
   const numbers = pageNumbers(page, pages, span)
   // Plain links, so that a page can open in a new tab; a click stays in place.
   const link = (n: number, label: React.ReactNode, props: React.AnchorHTMLAttributes<HTMLAnchorElement> = {}) => (
