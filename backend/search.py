@@ -57,14 +57,14 @@ other words ("han liu robotics"), by the fused ranking, or else most recent
 first.
 
 Quoted phrases ("spectral geometry", or between curly quotes as phones type
-them) keep only the projects that show each phrase: in the title, a name, an
-advisor line, an Expo title, an abstract or a fellowship's description, as public() gives them, ignoring
-case and runs of whitespace, and not inside a longer word at either end. The
-rest is ranked as usual on the query with its quote marks dropped; a matching
-project the ranking leaves out, as when the phrase is all stopwords, follows in
-browse order. An unclosed quote is ignored, so a phrase being typed does not
-empty the results before it is closed. The frontend finds and highlights the
-phrases the same way.
+them) keep only the projects that show each phrase: in the project's title or a
+record's own, a name, an advisor line, an abstract or a fellowship's
+description, as public() gives them, ignoring case and runs of whitespace, and
+not inside a longer word at either end. The rest is ranked as usual on the
+query with its quote marks dropped; a matching project the ranking leaves out,
+as when the phrase is all stopwords, follows in browse order. An unclosed quote
+is ignored, so a phrase being typed does not empty the results before it is
+closed. The frontend finds and highlights the phrases the same way.
 
 Disciplines (see pipeline.disciplines) narrow the results to the projects
 filed under any of those chosen, as several sources keep the projects any of
@@ -389,11 +389,7 @@ def shown_text(p: dict) -> list[str]:
     r = public(p)
     texts = [r["title"]]
     for x in r["records"]:
-        texts += x.get("students", [])
-        if x["kind"] in ("thesis", "paper"):
-            texts += [x["title"], x["abstract"], ", ".join(x["advisors"])]
-        if x["kind"] == "fellowship":
-            texts += [x["title"], x["description"], x["abstract"], ", ".join(x["advisors"])]
+        texts += [x["title"], x.get("description"), x.get("abstract"), *x.get("students", []), ", ".join(x.get("advisors", []))]
         for e in x.get("listings", []):
             texts += [e["title"], e["abstract"], ", ".join(e["advisors"]), *e["presenters"]]
     return [t for t in texts if t]

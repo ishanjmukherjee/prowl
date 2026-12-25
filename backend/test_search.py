@@ -1,6 +1,6 @@
 """Checks of how the search orders results by the disciplines chosen (see search.parts),
-fuses its two rankings (search.fuse), reads a word no project uses (search.Spelling)
-and what each mode returns (search.Mode).
+fuses its two rankings (search.fuse), reads a word no project uses (search.Spelling),
+finds quoted phrases (search.shown_text) and what each mode returns (search.Mode).
 
 Usage: uv run --with pytest pytest test_search.py
 """
@@ -168,6 +168,18 @@ def test_a_page_is_a_slice_of_the_whole(index):
     whole = index.search("sleep and memory", n=50, mode=search.Mode.WITH_WEAKER)
     page = index.search("sleep and memory", n=10, offset=20, mode=search.Mode.WITH_WEAKER)
     assert page.results == whole.results[20:30] and page.total == whole.total
+
+
+def test_every_name_and_title_a_result_shows_is_found_in_quotes(index):
+    missed = []
+    for p, texts in zip(index.corpus.projects, index.shown, strict=True):
+        for r in search.public(p)["records"]:
+            for x in (r, *r.get("listings", [])):
+                printed = [x["title"], *x.get("students", []), *x.get("presenters", []), *x.get("advisors", [])]
+                for text in filter(None, printed):
+                    if not all(any(q.search(t) for t in texts) for q in search.phrases(f'"{text}"')):
+                        missed.append((r["id"], text))
+    assert missed == []
 
 
 def test_a_mode_search_does_not_know_is_an_error(index):
