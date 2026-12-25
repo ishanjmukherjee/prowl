@@ -1,6 +1,7 @@
 """Checks of how the search orders results by the disciplines chosen (see search.parts),
 fuses its two rankings (search.fuse), reads a word no project uses (search.Spelling),
-finds quoted phrases (search.shown_text) and what each mode returns (search.Mode).
+finds quoted phrases (search.shown_text) and names as words (search.bm25_text), and what
+each mode returns (search.Mode).
 
 Usage: uv run --with pytest pytest test_search.py
 """
@@ -244,6 +245,18 @@ def test_every_name_and_title_a_result_shows_is_found_in_quotes(index):
                 for text in filter(None, printed):
                     if not all(q.within(texts) for q in search.phrases(f'"{text}"')):
                         missed.append((r["id"], text))
+    assert missed == []
+
+
+def test_every_name_a_result_shows_is_matched_as_words(index):
+    missed = []
+    for p in index.corpus.projects:
+        held = set(search.tokenize([search.bm25_text(p)])[0])
+        for r in search.public(p)["records"]:
+            for x in (r, *r.get("listings", [])):
+                for name in (*x.get("students", []), *x.get("presenters", []), *x.get("advisors", [])):
+                    if not held.issuperset(search.tokenize([name])[0]) or index.readings(name):
+                        missed.append((r["id"], name))
     assert missed == []
 
 

@@ -250,8 +250,9 @@ def bm25_text(p: dict) -> str:
     for r in p["records"]:
         if r["kind"] in ("thesis", "paper"):
             parts += [r["title"], *names(students(r)), advisor_line([a for a in r["people"] if a["role"] == "advisor"]), r["abstract"]]
-    # A poster's listings repeat its title, advisor and abstract; count each once.
-    parts += dict.fromkeys(x for e in p["entries"] for x in (e["title"], advisor_line(e["advisors"]), e["abstract"]))
+    # A poster's listings repeat its title, advisor and abstract, and a grant
+    # its poster's advisor; count each once.
+    parts += dict.fromkeys([advisor_line(mentors(g)) for g in grants(p)] + [x for e in p["entries"] for x in (e["title"], advisor_line(e["advisors"]), e["abstract"])])
     # So do a project's fellowships, year after year, and a fellow may return.
     parts += dict.fromkeys(x for r in fellowships(p) for x in (r["title"], r["extra"].get("description"), advisor_line(mentors(r)), r["abstract"], *names(students(r))))
     for card in (c["card"] for c in p["cards"]):
