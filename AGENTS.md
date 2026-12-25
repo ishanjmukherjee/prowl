@@ -65,6 +65,11 @@ Readings that need judgment (whether two records are one project, a project's ca
 - `data/provenance.jsonl` records who wrote what from the AY URG work on: every agent call, which run's answers were kept when two read the same ids, and what was set by hand. Readings made before it began are not in it.
 - `uv run python -m pipeline.agy report` sums tokens and list-price dollars, and estimates what agy's and Claude Code's limits hold from the quota readings taken around each run. Over the AY URG work, at third-party list prices for Neon ($3 and $15 a million tokens in and out), that was about $32 a five-hour window and $110 to $130 a week. The readings are whole percents, and any other use of the account at the time counts as the runs'.
 
+## Shared machines
+
+- `fire-lightrail` is signed in to Railway as well, with `~/grantsearch-wt/grantsearch` linked to the project: read `railway metrics` and `railway logs --build` there before guessing at what production does, and leave the sign-in on the VM.
+- Remove a linked worktree once its branch has merged (`git worktree remove`). Each holds its own index and virtualenv, 2 to 3 GB, and merged ones were part of what has filled `fire-lightrail`'s disk.
+
 ## More
 
 - `docs/sources.md`: what each source holds, what was looked for and isn't there, and the judgments made in reading it.

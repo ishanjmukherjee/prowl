@@ -25,6 +25,8 @@ def fold(text: str) -> str:
     """Text as matching should compare it: NFKC (math letters, superscripts and
     the like as plain characters) with straight quotes. For comparing only;
     stored text keeps its characters (see tidy)."""
+    if text.isascii():  # which neither changes
+        return text
     return unicodedata.normalize("NFKC", text).translate(STRAIGHT)
 
 
