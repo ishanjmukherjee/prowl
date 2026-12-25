@@ -30,11 +30,12 @@ def test_one_judge_alone_decides_when_the_other_declined():
 def test_the_second_judge_grades_what_the_first_left_open():
     assert eval_judge.confirms("claude", "t001", "p", {})
     assert not eval_judge.confirms("gemini", "t001", "p", {})
-    assert eval_judge.confirms("gemini", "t001", "p", {"claude": 1})
+    assert eval_judge.confirms("gemini", "t001", "p", {"claude": 2})
     assert eval_judge.confirms("gemini", "t001", "p", {"claude": 3})
     assert eval_judge.confirms("gemini", "t001", "p", {"claude": None})
-    sampled = sum(eval_judge.confirms("gemini", "t001", f"p{n}", {"claude": 0}) for n in range(2000))
-    assert 120 < sampled < 280
+    for settled in (0, 1):
+        sampled = sum(eval_judge.confirms("gemini", "t001", f"p{n}", {"claude": settled}) for n in range(2000))
+        assert 120 < sampled < 280
     assert eval_judge.awaited("t001", "p", {"claude": 2})
     assert not eval_judge.awaited("t001", "p", {"claude": 2, "gemini": 1})
 

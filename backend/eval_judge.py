@@ -33,11 +33,12 @@ holds one line a grade: {topic, need, project, key, judge, grade}.
 
 - The first judge grades every project the screen kept, and the top POOL of
   the hybrid, BM25 and dense rankings for each of the topic's queries.
-- The second grades those the first gave 1 or more, and CONFIRM of its 0s,
-  picked by a hash of the topic and project. A project needs a 2 from both
-  to count, so a second grade cannot change what a 0 or 1 from the first
-  already settled; the 1s and the sample of 0s are graded to measure how
-  far the judges agree, and so that the rule can be revisited.
+- The second grades those the first gave 2 or more, and CONFIRM of its 0s
+  and 1s, picked by a hash of the topic and project. A project needs a 2
+  from both to count, so a second grade cannot change what a 0 or 1 from the
+  first already settled; the sample is graded to measure how far the judges
+  agree. The second graded every 1 of the first 60 topics and some of the
+  hiring topics.
 
 Claude's safety filter declines a few batches of biology abstracts whatever
 is asked of them. Such a batch is not asked again. A screen batch goes to
@@ -127,7 +128,7 @@ SCREENER = ("claude", "claude-haiku-5-5", "medium")
 # The first judge grades everything; see CONFIRM for what the others grade.
 JUDGES = {"claude": ("claude", "claude-opus-5-5", "medium"), "gemini": ("agy", "gemini-4-neon-medium", None)}
 FIRST = next(iter(JUDGES))
-# The share of the first judge's 0s that the other judges also grade.
+# The share of the first judge's 0s and 1s that the other judges also grade.
 CONFIRM = 0.1
 # Percent of each harness's five-hour limit a run leaves unused. MARGIN is
 # taken off before that for the calls in flight when the reading comes in.
@@ -482,14 +483,14 @@ def gain(by_judge: dict[str, int]) -> float:
 
 def confirms(judge: str, topic: str, project: str, given: dict) -> bool:
     """Whether judge is to grade a project, given the grades it has: the first
-    judge grades all; another grades what the first gave 1 or more or
-    declined, and CONFIRM of its 0s."""
+    judge grades all; another grades what the first gave RELEVANT or more or
+    declined, and CONFIRM of the rest."""
     if judge == FIRST:
         return True
     if FIRST not in given:
         return False
     first = given[FIRST]
-    return first is None or first >= 1 or int(short(f"{topic} {project}"), 16) % 1000 < CONFIRM * 1000
+    return first is None or first >= RELEVANT or int(short(f"{topic} {project}"), 16) % 1000 < CONFIRM * 1000
 
 
 def grade(args) -> int:
@@ -615,7 +616,7 @@ def agreement(_args) -> int:
     for i, a in enumerate(names):
         for b in names[i + 1 :]:
             line(f"{a} and {b}", [(x[a], x[b]) for g in have.values() for x in g.values() if a in x and b in x])
-    print(f"(a judge after the first grades only what the first gave 1 or more, and {CONFIRM:.0%} of its 0s)")
+    print(f"(a judge after the first grades only what the first gave {RELEVANT} or more, and {CONFIRM:.0%} of the rest; on the first topics, every 1 too)")
     human = {(r["topic"], r["project"]): r["grade"] for r in load(HUMAN) if needs.get(r["topic"]) == r["need"] and keys.get(r["project"]) == r["key"]}
     if not human:
         print("no human grades yet; run eval_judge label")

@@ -64,10 +64,11 @@ topics scores the weights in search.RELEVANCE at a range of cutoffs on the
 ranking eval's topics (eval_judge), which were judged in full by other
 judges against a written need, and are not fitted on: there a project is
 relevant when both judges give it a 2 or more (eval_judge.relevant), and
-fair when both give it a 1 or more. For each cutoff it gives, over the
-phrasings of the topics that have relevant projects, how many projects are
-kept, precision and recall of relevant ones, and F2, which counts recall
-twice as much as precision; the precision of fair ones; and how many are
+fair when every judge that graded it gives it a 1 or more (the second judge
+grades few of the first's 1s: eval_judge.CONFIRM). For each cutoff it gives,
+over the phrasings of the topics that have relevant projects, how many
+projects are kept, precision and recall of relevant ones, and F2, which
+counts recall twice as much as precision; the precision of fair ones; and how many are
 kept for the topics that have none relevant. search.CUTOFF is chosen from it.
 
 Usage:
