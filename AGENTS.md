@@ -27,9 +27,9 @@ What isn't public stays in private repositories, also in Git LFS:
 
 Railway deploys the `Dockerfile` as the `web` service on every push to `main`. Its health check path, `/api/health`, is set in the Railway service settings, not in the repository; it keeps traffic on the old container until the new one has loaded the index, where without it each deploy served 502s for 10 to 25 seconds.
 
-The service's watch paths, also set in Railway, skip a push that changes only root Markdown files, `docs/`, `prompts/`, `data/raw/`, `data/eval/`, evals or tests, so the commit `/api/health` reports can be older than `main`. If the server comes to read any of these, take it off that list.
-
 Cloudflare proxies prowl.nu. Railway bills by the byte served, and Cloudflare serves `/assets/` from its cache for nothing. It caches `robots.txt` too, so a change to it reaches crawlers only once its cached copy expires, unless it is purged.
+
+The service's watch paths, set in Railway, skip a push that changes only root Markdown files, `docs/`, `prompts/`, `data/raw/`, `data/eval/`, evals or tests, so the commit `/api/health` reports can be older than `main`. If the server comes to read any of these, take it off that list.
 
 ## Crawlers and agents
 
