@@ -8,7 +8,7 @@ import data from './result/fixtures.json'
 import { fixture } from './result/fixtures.ts'
 import { onScreen } from './telemetry.ts'
 
-// Moves between searches, in the whole app. Most go Back: Forward goes the same
+// Moves between searches and projects, in the whole app. Most go Back: Forward goes the same
 // way, but happy-dom forgets the entries ahead at every replaceState, as each
 // search makes.
 
@@ -17,6 +17,12 @@ const HEIGHT = 1000 // of each result, under a header as tall
 
 type Sent = { url: string; headers: Record<string, string>; answer: (body: SearchResponse | number) => void }
 let sent: Sent[]
+// The projects asked for, answered at once unless they are held.
+let pages: { number: string; answer: (status?: number) => void }[]
+let held: boolean
+// The app's script as the server names it, and what it was sent of feedback.
+let app: string
+let answers: object[]
 let root: Root
 
 // Every page of every search has other results.
@@ -25,6 +31,7 @@ function answer(url: string): SearchResponse {
   const results = [0, 1, 2].map((i) => ({ ...projects[(at + i) % projects.length], named: [] }))
   return { results, total: 90, weaker: 0, disciplines: [], empty: [], filed: null, read: [] }
 }
+const likeIt = (number: string) => projects.filter((p) => String(p.share) !== number).slice(0, 2)
 const titles = () => [...document.querySelectorAll('main .result h2')].map((h) => h.textContent)
 const asked = () => sent.map(({ url, headers: h }) => [new URL(url, 'https://prowl.nu').search, h['X-Cause'], h['X-Seq'], h['X-Shown']])
 const last = () => sent[sent.length - 1]
@@ -48,6 +55,10 @@ async function go(delta: number) {
 
 beforeEach(async () => {
   sent = []
+  pages = []
+  held = false
+  app = '/api/request.ts'
+  answers = []
   onScreen.seq = null
   sessionStorage.clear()
   window.kept?.clear()
@@ -55,9 +66,20 @@ beforeEach(async () => {
   localStorage.setItem('asked', JSON.stringify({ at: Date.now(), answered: true }))
   vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { sendBeacon: () => true }))
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  vi.stubGlobal('fetch', (url: string, { headers, signal }: { headers: Record<string, string>; signal: AbortSignal }) => {
-    if (url === `/api/project/${projects[0].share}`) return Promise.resolve(new Response(JSON.stringify({ project: projects[0], similar: [] })))
-    if (!url.startsWith('/api/search')) return new Promise(() => {}) // the names, or an event
+  vi.stubGlobal('fetch', (url: string, { headers, signal, body }: { headers: Record<string, string>; signal: AbortSignal; body?: string }) => {
+    if (url === '/api/feedback') {
+      answers.push(JSON.parse(body!))
+      return Promise.resolve(new Response('{}'))
+    }
+    const number = url.match(/^\/api\/project\/(\d+)$/)?.[1]
+    if (number)
+      return new Promise((resolve) => {
+        const page = { project: projects.find((p) => String(p.share) === number), similar: likeIt(number) }
+        pages.push({ number, answer: (status = 200) => resolve(new Response(JSON.stringify(page), { status, headers: { 'X-App': app } })) })
+        if (!held) pages[pages.length - 1].answer()
+      })
+    if (url === '/api/names') return Promise.resolve(new Response(JSON.stringify({ names: [['Ken Paller', 3, true]] })))
+    if (!url.startsWith('/api/search')) return new Promise(() => {}) // an event
     return new Promise((resolve, reject) => {
       signal.addEventListener('abort', () => reject(signal.reason))
       const answer = (body: SearchResponse | number) =>
@@ -83,6 +105,7 @@ async function open(path: string) {
 afterEach(() => {
   root.unmount()
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
   vi.restoreAllMocks()
 })
 
@@ -181,13 +204,13 @@ test('an abstract left open is open on Back', async () => {
 
 test('Forward to a search made on a project’s page shows it at once', async () => {
   await open(`/p/${projects[0].share}`)
-  await vi.waitFor(() => expect(titles()).toHaveLength(1))
+  await vi.waitFor(() => expect(titles()).toHaveLength(3))
   document.querySelector<HTMLElement>('.result .people button, .result .people a')!.click()
   await searched(1)
   const found = titles()
   window.scrollTo(0, 2300)
   await go(-1)
-  await vi.waitFor(() => expect(titles()).toEqual([projects[0].title]))
+  await vi.waitFor(() => expect(titles()[0]).toBe(projects[0].title))
   await go(1)
   expect([titles(), window.scrollY]).toEqual([found, 2300])
   await searched(2)
@@ -216,4 +239,259 @@ test('a filter is searched at once, and of several changed in a row only the fir
     ['?q=sleep&source=surg', 'filter'],
     [expect.stringMatching(/^\?q=sleep(&source=\w+){4}$/), 'filter'],
   ])
+})
+
+const links = () => [...document.querySelectorAll<HTMLElement>('main .result h2 a')]
+// Opens a result's project, with those like it unless they are held.
+async function openProject(i: number) {
+  links()[i].click()
+  await turn()
+  if (!held) await vi.waitFor(() => expect(titles()).toHaveLength(3))
+}
+const under = () => document.querySelector('main')!.lastElementChild!.textContent
+
+test('a result’s title opens its project at once, and those like it follow', async () => {
+  await open('/?q=dreams')
+  await searched(1)
+  window.scrollTo(0, 2300)
+  held = true
+  const [, link] = links()
+  const title = link.textContent
+  link.click()
+  await turn()
+  expect(window.location.pathname).toBe(link.getAttribute('href'))
+  expect([titles(), window.scrollY, document.title]).toEqual([[title], 0, `${title} — Prowl`])
+  expect(under()).toBe('Loading…')
+  // Where a screen reader reads on from.
+  const heading = document.querySelector('main h2')
+  expect(document.activeElement).toBe(heading)
+  expect(pages).toHaveLength(1)
+  pages[0].answer()
+  await vi.waitFor(() => expect(titles()).toHaveLength(3))
+  expect(document.querySelector('main h2')).toBe(heading)
+  expect(titles()).toEqual([title, ...likeIt(pages[0].number).map((p) => p.title)])
+})
+
+test('Back from a project shows the results as they were left, and asks for nothing', async () => {
+  await open('/?q=naps')
+  await searched(1)
+  const found = titles()
+  window.scrollTo(0, 2300)
+  links()[1].focus()
+  await openProject(1)
+  await openProject(1)
+  const [first, second] = pages.map((p) => `/p/${p.number}`)
+  expect([window.location.pathname, first === second]).toEqual([second, false])
+  await go(-1)
+  expect([window.location.pathname, titles().length]).toEqual([first, 3])
+  await go(-1)
+  expect([titles(), window.scrollY, document.title]).toEqual([found, 2300, 'Prowl'])
+  expect(document.activeElement).toBe(links()[1])
+  await new Promise((r) => setTimeout(r, 20))
+  expect([sent.length, pages.length]).toEqual([1, 2])
+  // What is on screen is the first search's, to the log too.
+  next()
+  await searched(2)
+  expect(asked()[1]).toEqual(['?q=naps&n=30&offset=30', 'page', '2', '1'])
+})
+
+test('a search made on a project opened from results is told as one made where no results were', async () => {
+  await open('/?q=rest')
+  await searched(1)
+  await openProject(0)
+  document.querySelector<HTMLElement>('.result .people button, .result .people a')!.click()
+  await searched(2)
+  expect(asked()[1].slice(1)).toEqual(['name', '2', undefined])
+  await go(-1)
+  // As when Back leads from a search to the project it was made on.
+  expect([titles().length, pages.length]).toEqual([3, 2])
+})
+
+test('when those like a project don’t come, it says so under it', async () => {
+  await open('/?q=insomnia')
+  await searched(1)
+  held = true
+  await openProject(0)
+  pages[0].answer(500)
+  await vi.waitFor(() => expect(under()).toContain('went wrong'))
+  expect(titles()).toHaveLength(1)
+})
+
+test('a click that opens a title elsewhere is left to the browser', async () => {
+  await open('/?q=yawning')
+  await searched(1)
+  const taken: boolean[] = []
+  const see = (e: Event) => {
+    taken.push(e.defaultPrevented)
+    e.preventDefault()
+  }
+  document.addEventListener('click', see)
+  const click = (how: MouseEventInit) => links()[0].dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ...how }))
+  for (const key of ['metaKey', 'ctrlKey', 'shiftKey', 'altKey']) click({ [key]: true })
+  expect(window.location.pathname).toBe('/')
+  click({})
+  document.removeEventListener('click', see)
+  expect(taken).toEqual([false, false, false, false, true])
+})
+
+test('the second click of a double click on a title does nothing to the page it opened', async () => {
+  await open('/?q=dozing')
+  await searched(1)
+  await openProject(0)
+  await vi.waitFor(() => expect(titles()).toHaveLength(3))
+  const path = window.location.pathname
+  const click = (el: Element, detail: number) => el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail }))
+  const name = () => document.querySelector('.result .people button, .result .people a')!
+  click(name(), 2)
+  await turn()
+  expect(window.location.pathname).toBe(path)
+  // One that starts on the page is the page's, its second click too.
+  click(document.querySelector('main')!, 1)
+  click(name(), 2)
+  await turn()
+  expect(window.location.pathname).toBe('/')
+})
+
+test('what was written as feedback is sent with the search it was written on, though a project was opened since', async () => {
+  localStorage.clear()
+  vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
+  await open('/?q=siesta')
+  await searched(1)
+  // The question is put when the visitor is back from a link they followed.
+  document.querySelector('main .result a[target="_blank"]')!.dispatchEvent(new MouseEvent('auxclick', { bubbles: true, button: 1 }))
+  document.dispatchEvent(new Event('visibilitychange'))
+  await turn()
+  document.querySelector<HTMLElement>('.ask fieldset input')!.click()
+  await turn()
+  const box = document.querySelector<HTMLTextAreaElement>('.ask textarea')!
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, 'dreams')
+  box.dispatchEvent(new Event('input', { bubbles: true }))
+  await openProject(0)
+  expect(window.location.pathname).toMatch(/^\/p\//)
+  await vi.waitFor(() => expect(answers).toHaveLength(2))
+  expect(answers[1]).toMatchObject({ text: 'dreams', path: '/', search: '?q=siesta', seq: 1 })
+})
+
+test('a project’s page is shown for its own address alone', async () => {
+  await open(`/p/${projects[0].share}`)
+  await vi.waitFor(() => expect(titles()).toHaveLength(3))
+  await openProject(1)
+  const { pathname } = window.location
+  // Another script, as a browser's extension runs, writes over what the app keeps in the entry.
+  window.history.replaceState(null, '')
+  held = true
+  await openProject(1)
+  await go(-1)
+  expect(window.location.pathname).toBe(pathname)
+  // It is asked for, and until it comes the tab isn't called by the project before.
+  expect([titles(), document.title]).toEqual([[], 'Prowl'])
+  await vi.waitFor(() => expect(`/p/${pages[pages.length - 1].number}`).toBe(pathname))
+  pages[pages.length - 1].answer()
+  await vi.waitFor(() => expect(links()[0]?.getAttribute('href')).toBe(pathname))
+})
+
+test('the row of disciplines is as far along on Back as it was', async () => {
+  await open('/?q=drowsy')
+  await searched(1)
+  document.querySelector('.rail')!.scrollLeft = 120
+  await openProject(0)
+  await go(-1)
+  expect(document.querySelector('.rail')!.scrollLeft).toBe(120)
+})
+
+test('once the server has another app, the next project opened loads its page', async () => {
+  await open('/?q=snoring')
+  await searched(1)
+  vi.stubEnv('PROD', true)
+  await openProject(0)
+  await go(-1)
+  await openProject(0)
+  expect(window.location.pathname).toMatch(/^\/p\//)
+  app = '/assets/index-new.js'
+  await go(-1)
+  await openProject(2)
+  await go(-1)
+  let taken: boolean | undefined
+  const see = (e: Event) => {
+    taken = e.defaultPrevented
+    e.preventDefault()
+  }
+  document.addEventListener('click', see, { once: true })
+  links()[1].click()
+  expect([taken, window.location.pathname]).toEqual([false, '/'])
+})
+
+test('a page put away in memory leaves React nothing to draw until it is back', async () => {
+  await open('/')
+  await searched(1)
+  const prompt = document.querySelector('.prompt')
+  expect(prompt).not.toBeNull()
+  // The browser stops the timers of a page it puts away.
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  try {
+    document.dispatchEvent(new Event('visibilitychange'))
+    for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r))
+    expect(document.querySelector('.prompt')).toBe(prompt)
+    vi.advanceTimersByTime(1)
+    for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r))
+    expect(document.querySelector('.prompt')).not.toBe(prompt)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('nor does the search box, which loses the focus then', async () => {
+  await open('/?q=ken pal')
+  await searched(1)
+  const box = document.querySelector<HTMLInputElement>('.searchbox input')!
+  box.focus()
+  const completed = () => document.querySelector('.ghost') !== null
+  await vi.waitFor(() => expect(completed()).toBe(true))
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+  box.blur()
+  await turn()
+  expect(completed()).toBe(true)
+  hidden.mockRestore()
+  box.focus()
+  box.blur()
+  await turn()
+  expect(completed()).toBe(false)
+})
+
+test('the feedback question is as it was left, also two entries back', async () => {
+  localStorage.clear()
+  vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
+  await open('/?q=slumber')
+  await searched(1)
+  document.querySelector('main .result a[target="_blank"]')!.dispatchEvent(new MouseEvent('auxclick', { bubbles: true, button: 1 }))
+  document.dispatchEvent(new Event('visibilitychange'))
+  await turn()
+  expect(document.querySelector('.ask')).not.toBeNull()
+  await openProject(0)
+  await vi.waitFor(() => expect(titles()).toHaveLength(3))
+  document.querySelector<HTMLElement>('.result .people button, .result .people a')!.click()
+  await searched(2)
+  expect(document.querySelector('.ask')).toBeNull()
+  await go(-2)
+  expect(window.location.search).toBe('?q=slumber')
+  expect(document.querySelector('.ask')).not.toBeNull()
+})
+
+test('on Back the page numbers fit their row before the page is scrolled', async () => {
+  // Room for two of the three numbers.
+  const style = document.head.appendChild(document.createElement('style'))
+  style.textContent = '.pager, .pager * { column-gap: 0px; margin: 0px }'
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(40)
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(10)
+  await open('/?q=insomnia&page=3')
+  await searched(1)
+  const numbers = () => document.querySelectorAll('.numbers > *').length
+  const fit = numbers()
+  await openProject(0)
+  const drawn: number[] = []
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => void drawn.push(numbers()))
+  await go(-1)
+  style.remove()
+  expect(drawn).toEqual([fit, fit])
+  expect(fit).toBe(2)
 })

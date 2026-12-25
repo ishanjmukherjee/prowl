@@ -66,18 +66,13 @@ let feedbackSent: Promise<unknown> = Promise.resolve()
 // What a part of a response holds: any of the answers, and the trap field.
 export type Answers = Partial<Omit<Draft, 'response'>> & { [TRAP]?: string }
 
-// Sends a part of a response: the answers given, with where the visitor is.
+// Where the visitor is as they answer.
+export const here = () => ({ path: window.location.pathname, search: window.location.search, seq: onScreen.seq })
+
+// Sends a part of a response: the answers given, with where they were given.
 // Resolves to whether the backend stored it.
-export function sendFeedback(response: string, answers: Answers) {
-  const body = JSON.stringify({
-    response,
-    visit: visit(),
-    internal,
-    path: window.location.pathname,
-    search: window.location.search,
-    seq: onScreen.seq,
-    ...answers,
-  })
+export function sendFeedback(response: string, answers: Answers & Partial<ReturnType<typeof here>>) {
+  const body = JSON.stringify({ response, visit: visit(), internal, ...answers })
   const sent = feedbackSent.then(async () => {
     try {
       // keepalive lets a tapped answer still arrive when the page is left.

@@ -6,7 +6,7 @@ import { type Project } from './api/types.ts'
 
 // What the app's modules read of the browser as they load and first draw.
 // Nothing a project's page shows at first depends on it.
-const page = { location: { pathname: '/p/1', search: '' }, hidden: false, querySelector: () => null }
+const page = { location: { pathname: '/p/1', search: '' }, history: {}, hidden: false, querySelector: () => null }
 Object.assign(globalThis, { window: page, document: page, screen: {}, devicePixelRatio: 1, innerWidth: 0, innerHeight: 0 })
 
 const { App } = await import('./App.tsx')

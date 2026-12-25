@@ -1,7 +1,7 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { load, type Trouble } from '../api/request.ts'
 import type { SearchResponse } from '../api/types.ts'
-import { type Kept, show } from '../kept.ts'
+import { type Kept } from '../kept.ts'
 import { type Cause, onScreen, searchHeaders } from '../telemetry.ts'
 import { apiUrl, PAGE, type Query, searchUrl } from './query.ts'
 import { type Answer, shown } from './shown.ts'
@@ -10,8 +10,9 @@ import { type Answer, shown } from './shown.ts'
 // it is searched at once or after a pause in typing, and what was kept of the
 // search, on a return to it. A changed filter is searched at once unless it
 // follows another within that pause: an arrow key held on a year changes it
-// many times a second, and only the first year and the last are searched.
-export type Nav = { query: Query; cause: Cause; instant: boolean; kept?: Kept }
+// many times a second, and only the first year and the last are searched. With
+// no cause it isn't sent: what was kept will do.
+export type Nav = { query: Query; cause: Cause | null; instant: boolean; kept?: Kept }
 
 const DEBOUNCE_MS = 200
 
@@ -42,6 +43,7 @@ export function useSearch(nav: Nav, onPastLast: (last: number) => void) {
     // The log is told which results the visitor went back from.
     const left = onScreen.seq
     if (kept) onScreen.seq = kept.answer.request.seq
+    if (!cause) return
     let wait = !instant
     if (cause === 'filter') {
       const now = performance.now()
@@ -84,11 +86,6 @@ export function useSearch(nav: Nav, onPastLast: (last: number) => void) {
   // Kept while the answer is, so that what is drawn from it, as the quotes
   // the results mark, changes only with it.
   const view = useMemo(() => answered && shown(answered.request, answered.response), [answered])
-  useLayoutEffect(() => {
-    show(answered)
-    return () => show(null)
-  }, [answered])
-  const opened = answered?.opened ?? null
-  if (nav.kept) return { view, opened, loading: false, trouble: null }
-  return { view, opened, loading: loading && trouble !== 'stopped', trouble }
+  if (nav.kept) return { answered, view, loading: false, trouble: null }
+  return { answered, view, loading: loading && trouble !== 'stopped', trouble }
 }
