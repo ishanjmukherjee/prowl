@@ -6,6 +6,9 @@ import { PAGE, type Query, usedQuery } from './query.ts'
 // page's URL for it.
 export type Request = { query: Query; seq: number; url: string }
 
+// A search's answer, and the abstracts and lists of fellows open in it.
+export type Answer = { request: Request; response: SearchResponse; opened: Set<string> }
+
 // What the page shows of a search's answer. Everything here describes the
 // results on screen, not a query still being typed.
 export type Shown = Request & {

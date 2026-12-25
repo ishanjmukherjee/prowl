@@ -29,6 +29,14 @@ A search or a project's page that gets no answer is asked for again by the page 
 - An answer that is slow to begin can't be told from one that will never come. The page gives up on a try after 15 seconds without a byte, so where the server needs 20 seconds the results come after 36. That was taken as the lesser harm: a phone that changes networks is left with a connection nothing comes back on, and in Chromium a page that only waited still had no results after nearly two minutes.
 - Coming back online is taken from the browser, but not being offline: a request that can go nowhere costs no one anything, and browsers can be wrong about it.
 
+## Back and Forward
+
+Going Back to a search shows what was on screen when the visitor left it, at once and where they were in it, as a browser does with a page it has kept (`frontend/src/kept.ts`).
+
+- The search is still sent, though its answer is nearly always the one on screen already: that request is how the query log knows of the return.
+- Nothing is said when that answer is late or lost, since nothing on screen waits for it.
+- The page goes back to the result the visitor was at, not to a distance down the page: the feedback question may have been put or closed above it since.
+
 ## A word read as another
 
 When the search matches a word other than the one typed (`docs/search.md`), the page says so as Google does, which visitors already know: "62 results for sleep and *memory*", the whole query with the word matched slanted and heavier, and under it "Search instead for sleep and memroy". After that link is taken it is "62 results. Did you mean sleep and *memory*?".
