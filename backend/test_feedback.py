@@ -217,6 +217,11 @@ def test_a_result_event_still_needs_a_known_project():
     assert querylog.report(event(kind="answer", seq=1), set()) is None
 
 
+def test_a_click_on_a_hosted_pdf_is_kept():
+    click = dict(kind="click", project="surg-2021-167", on="search", seq=1, rank=2, link="nurj-pdf")
+    assert querylog.report(event(**click), {"surg-2021-167"})[3]["link"] == "nurj-pdf"
+
+
 def test_the_latest_responses_are_newest_first(store, monkeypatch):
     store.write(feedback.parse(part(found="yes", text="first")), None)
     store.write(feedback.parse(json.dumps({"response": "another-response-id", "text": "second"}).encode()), None)

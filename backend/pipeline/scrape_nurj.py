@@ -61,8 +61,8 @@ from urllib.parse import parse_qs, urlsplit
 import httpx
 from bs4 import BeautifulSoup, Comment, NavigableString, Tag
 
+from pipeline import download
 from pipeline.common import DATA_DIR, RAW_DIR, tidy
-from pipeline.scrape_surg import HEADERS
 
 SITE = "https://thenurj.com"
 API = f"{SITE}/wp-json/wp/v2"
@@ -118,41 +118,16 @@ def fetch_api(client: httpx.Client, endpoint: str, refresh: bool) -> list[dict]:
     return records
 
 
-def fetch_file(client: httpx.Client, url: str, refresh: bool) -> Path:
+def fetch_file(url: str, refresh: bool) -> Path:
     """Cache a file under the site's uploads directory at its path there."""
-    path = NURJ_DIR / "files" / urlsplit(url).path.split("/wp-content/uploads/", 1)[1]
-    if path.exists() and not refresh:
-        return path
-    resp = client.get(url)
-    resp.raise_for_status()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(resp.content)
-    return path
+    return download.saved(NURJ_DIR / "files" / urlsplit(url).path.split("/wp-content/uploads/", 1)[1], url, refresh)
 
 
-def fetch_home(client: httpx.Client, refresh: bool) -> str:
-    path = NURJ_DIR / "home.html"
-    if path.exists() and not refresh:
-        return path.read_text()
-    resp = client.get(f"{SITE}/")
-    resp.raise_for_status()
-    NURJ_DIR.mkdir(parents=True, exist_ok=True)
-    path.write_text(resp.text)
-    return resp.text
-
-
-def fetch_rendered(client: httpx.Client, page: dict, refresh: bool) -> str:
+def fetch_rendered(page: dict, refresh: bool) -> str:
     """A post or page as the site renders it. Elementor pages' API content
     is often stale or empty, and post lists that a widget queries at view
     time appear only here."""
-    path = NURJ_DIR / "rendered" / f"{page['id']}.html"
-    if path.exists() and not refresh:
-        return path.read_text()
-    resp = client.get(page["link"])
-    resp.raise_for_status()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(resp.text)
-    return resp.text
+    return download.saved(NURJ_DIR / "rendered" / f"{page['id']}.html", page["link"], refresh).read_text()
 
 
 def listing(rendered: str, page_id: int) -> list[tuple[int, list[str]]]:
@@ -596,20 +571,20 @@ def main() -> None:
     parser.add_argument("--refresh", action="store_true", help="refetch cached responses and files")
     args = parser.parse_args()
 
-    with httpx.Client(headers=HEADERS, follow_redirects=True, timeout=60) as client:
+    with httpx.Client(headers=download.HEADERS, follow_redirects=True, timeout=60) as client:
         api = {e: fetch_api(client, e, args.refresh) for e in ENDPOINTS}
-        home = fetch_home(client, args.refresh)
+    home = download.saved(NURJ_DIR / "home.html", f"{SITE}/", args.refresh).read_text()
 
-        rendered = {x["id"]: fetch_rendered(client, x, args.refresh) for x in api["posts"] + api["pages"]}
-        names = {e: {x["id"]: html.unescape(x["name"]) for x in api[e]} for e in ("categories", "tags")}
-        posts = sorted((record("post", p, rendered[p["id"]], names) for p in api["posts"]), key=lambda r: (r["wp"]["date"], r["wp"]["id"]))
-        pages = sorted((record("page", p, rendered[p["id"]], names) for p in api["pages"]), key=lambda r: (r["wp"]["date"], r["wp"]["id"]))
-        listings = {p["id"]: listing(rendered[p["id"]], p["id"]) for p in api["pages"]}
+    rendered = {x["id"]: fetch_rendered(x, args.refresh) for x in api["posts"] + api["pages"]}
+    names = {e: {x["id"]: html.unescape(x["name"]) for x in api[e]} for e in ("categories", "tags")}
+    posts = sorted((record("post", p, rendered[p["id"]], names) for p in api["posts"]), key=lambda r: (r["wp"]["date"], r["wp"]["id"]))
+    pages = sorted((record("page", p, rendered[p["id"]], names) for p in api["pages"]), key=lambda r: (r["wp"]["date"], r["wp"]["id"]))
+    listings = {p["id"]: listing(rendered[p["id"]], p["id"]) for p in api["pages"]}
 
-        pdfs = {m["source_url"] for m in api["media"] if m["mime_type"] == "application/pdf"}
-        for r in posts + pages:
-            pdfs |= {u for u in block_urls(r["blocks"]) if site_key(u) and "/wp-content/uploads/" in u and urlsplit(u).path.lower().endswith(".pdf")}
-        files = {u: str(fetch_file(client, u, args.refresh).relative_to(DATA_DIR)) for u in sorted(pdfs)}
+    pdfs = {m["source_url"] for m in api["media"] if m["mime_type"] == "application/pdf"}
+    for r in posts + pages:
+        pdfs |= {u for u in block_urls(r["blocks"]) if site_key(u) and "/wp-content/uploads/" in u and urlsplit(u).path.lower().endswith(".pdf")}
+    files = {u: str(fetch_file(u, args.refresh).relative_to(DATA_DIR)) for u in sorted(pdfs)}
 
     page_by_key = {site_key(p["wp"]["link"]): p["wp"]["id"] for p in pages} | {f"?p={p['wp']['id']}": p["wp"]["id"] for p in pages}
     menu = menu_tree(home, page_by_key)

@@ -93,10 +93,11 @@ def found(index, rows: list[dict]) -> list[tuple[int | None, list[dict]]]:
 
 
 def items(without: str | None) -> None:
-    from search import FILTERS, TAGS, Index
+    import eval_index
+    from search import FILTERS, TAGS
 
-    index = Index.load()
     rows = known()
+    index = eval_index.load(r["query"] for r in rows)
     source_of = {r["id"]: r["source"] for p in index.corpus.projects for r in p["records"]} | {e["id"]: e["source"] for p in index.corpus.projects for e in p["entries"]}
     held = FILTERS.get(without, (without,)) if without else ()
 
@@ -127,10 +128,11 @@ def items(without: str | None) -> None:
 
 
 def broad() -> None:
-    from search import FILTERS, Index, Mode
+    import eval_index
+    from search import FILTERS, Mode
 
-    index = Index.load()
     rows = [json.loads(line) for line in BROAD.open()]
+    index = eval_index.load(r["query"] for r in rows)
 
     def sources(p: dict) -> set[str]:
         return {f for f, held in FILTERS.items() if any(r["source"] in held for r in p["records"])}

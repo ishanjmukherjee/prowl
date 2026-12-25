@@ -107,6 +107,7 @@ def test_client_hints_say_what_the_user_agent_does_not():
     got = visitors.describe(visitors.request(mac, None, KEY))
     assert (got["browser"], got["os"]) == ("Brave 131", "macOS 15.2")
     assert visitors.hinted("Windows", "15.0.0") == "Windows 11" and visitors.hinted("Windows", "10.0.0") == "Windows 10"
+    assert visitors.hinted("macOS", "²") is None  # a digit to isdigit(), but not to int()
     assert visitors.hinted("Windows", "0.3.0") is None and visitors.hinted("Linux", "") is None
     # A computer reports an empty model.
     assert visitors.request({"sec-ch-ua-model": '""'}, None, KEY)["model"] is None

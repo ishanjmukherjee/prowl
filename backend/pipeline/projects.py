@@ -71,6 +71,7 @@ Index rows are keyed by the card's owner (see rows).
 import json
 from collections import Counter
 
+from pipeline.common import components
 from pipeline.records import (
     DATA_DIR,
     SOURCES,
@@ -87,8 +88,6 @@ INDEX_DIR = DATA_DIR / "index"
 # The index is embedded with INDEX_MODEL; user queries with QUERY_MODEL, which
 # shares its embedding space and is small enough to run on the server's CPU.
 INDEX_MODEL = "voyage-4-large"
-QUERY_MODEL = "voyageai/voyage-4-nano"
-QUERY_MODEL_REVISION = "433ece5e27a1611e9360dd7134ecaaf79fb3681d"  # pinned: the model ships its own code
 DIM = 2048
 GENERATED = "generated"
 LINKS = DATA_DIR / "links.jsonl"
@@ -111,24 +110,6 @@ def load_jsonl(name: str) -> dict[str, dict]:
 
 def same_links() -> list[tuple[str, str]]:
     return [(link["a"], link["b"]) for link in map(json.loads, LINKS.open()) if link["relation"] == "same" and link["confidence"] == "high"]
-
-
-def components(ids: list[str], links: list[tuple[str, str]]) -> list[list[str]]:
-    """The ids in connected groups under the links, each group in id order."""
-    parent = {i: i for i in ids}
-
-    def find(x: str) -> str:
-        while parent[x] != x:
-            parent[x] = parent[parent[x]]
-            x = parent[x]
-        return x
-
-    for a, b in links:
-        parent[find(a)] = find(b)
-    groups: dict[str, list[str]] = {}
-    for i in sorted(ids):
-        groups.setdefault(find(i), []).append(i)
-    return list(groups.values())
 
 
 def unrole(person: dict) -> dict:

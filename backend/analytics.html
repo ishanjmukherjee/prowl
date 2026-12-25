@@ -353,9 +353,8 @@
       </section>
       <p class="hint">
         Only visits that did something are counted: typed a search, changed a filter, clicked, or saw the feedback question. A search is not logged at all when its browser's User-Agent is
-        empty or contains bot, crawl, spider, slurp, preview, facebookexternalhit, curl, wget, python, httpx, headless, scrapy, lighthouse, googleother, or the -User agent of ChatGPT, Claude, Perplexity or MistralAI (a Cubot phone is not a bot). A visit is set aside as
-        automated when at least two of these hold: its window is like a crawler's, its network is a hosting company's, and the visitor did nothing but be shown the feedback question.
-        None of it is deleted from the log. Places are where Cloudflare places a visitor's address, which
+        empty or contains bot, crawl, spider, slurp, preview, facebookexternalhit, curl, wget, python, httpx, headless, scrapy, lighthouse or googleother (a Cubot phone is not a bot). A visit is set aside as automated when its visitor did nothing but be shown the feedback question, and its window is like a crawler's
+        or its network a hosting company's. None of it is deleted from the log. Places are where Cloudflare places a visitor's address, which
         for a phone on a cellular network is often its carrier's hub; times are the visitor's own, from their browser. Network names:
         <a href="https://db-ip.com" target="_blank" rel="noreferrer">IP Geolocation by DB-IP</a>.
       </p>
@@ -364,7 +363,11 @@
     <script>
       const EVERY_MS = 10000
       const FOUND = { yes: 'found it', partly: 'found it partly', no: 'did not find it', browsing: 'just browsing', unsaid: 'wrote without choosing' }
-      const SOURCES = { surg: 'SURG', expo: 'Expo', theses: 'Theses', nurj: 'NURJ', leopold: 'Leopold', symposium: 'Symposium' }
+      // The sources searches are filtered by, and what clicks leave for (see sourceLink in the frontend).
+      const SOURCES = {
+        surg: 'SURG', ay_urg: 'AY URG', expo: 'Expo', theses: 'Theses', nurj: 'NURJ', leopold: 'Leopold', symposium: 'Symposium', abstract: 'Abstract source',
+        'expo-pdf': 'Expo PDF', 'thesis-pdf': 'Thesis PDF', 'nurj-pdf': 'NURJ PDF', 'leopold-offered': 'Leopold project descriptions',
+      }
       const CAUSES = { back: 'Shown after coming back from a link', wait: 'Shown after 20 seconds of results' }
       const $ = (id) => document.getElementById(id)
 
@@ -571,10 +574,9 @@
           const signs = [
             [aside.signs.browser, "a crawler's browser window"],
             [aside.signs.network, "a hosting company's network"],
-            [aside.signs.idle, 'a visitor who did nothing'],
           ].filter(([n]) => n)
           const reasons = [
-            aside.automated && `${aside.automated.toLocaleString()} looked automated (signs: ${signs.map(([n, sign]) => `${sign} in ${n.toLocaleString()}`).join(', ')})`,
+            aside.automated && `${aside.automated.toLocaleString()} did nothing and looked automated (signs: ${signs.map(([n, sign]) => `${sign} in ${n.toLocaleString()}`).join(', ')})`,
             aside.declared && `${aside.declared.toLocaleString()} said they were bots, or are crawlers Cloudflare knows`,
             aside.opened && `${aside.opened.toLocaleString()} only opened a link past the last page of results`,
           ].filter(Boolean)

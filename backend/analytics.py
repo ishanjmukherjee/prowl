@@ -17,15 +17,16 @@ What is counted, and the numbers that decide it:
   instead, which the log has as a page turned (see corrected): the site did
   that, not the visitor, so it alone does not count a visit either.
 - Bots' visits are set aside, and the page says how many, and why. One is a
-  bot's when its User-Agent says so (as querylog.BOT reads it now, whatever
-  it said when the visit was logged), when Cloudflare knows it for a crawler
-  (see visitors), or when it looks automated: at least SIGNALS of a browser
-  like a crawler's, a hosting company's network (both visitors.signals) and
-  a visitor who did nothing but be shown the feedback question, which needs
-  only a page left open. One alone is not enough, as people use VPNs. Visits
-  without a row of the visits table can't be weighed, and are counted.
-  Nothing is stored of this or deleted, so changing a rule changes how past
-  visits are counted too.
+  bot's when its User-Agent says so (as querylog.BOT reads it now,
+  whatever it said when the visit was logged), when Cloudflare knows it for a
+  crawler (see visitors), or when it looks automated: its visitor did nothing
+  but be shown the feedback question, which needs only a page left open, and
+  its browser is like a crawler's or its network a hosting company's
+  (visitors.signals). A visit that did something is counted whatever it came
+  from, as people use VPNs and send agents to search for them. Visits without
+  a row of the visits table can't be weighed, and are counted. Nothing is
+  stored of this or deleted, so changing a rule changes how past visits are
+  counted too.
 - The site's own testing is left out unless it is asked for.
 - Results update as a visitor types, so most searches are of a query half
   typed. A visit's searches that were on screen (see querylog) are taken in
@@ -74,7 +75,6 @@ from pipeline.disciplines import DISCIPLINES
 PAUSE = 2.0  # seconds; the gaps between a visit's typed searches thin out by 1.5
 LIST = 20  # the rows of each list
 UNCLICKED = 3
-SIGNALS = 2  # of the three signs of a bot, how many set a visit aside
 PAGE = 50  # the visits replayed on one page
 STORY = 40  # the most that is told of one of them
 RANGES = {"day": 1, "week": 7, "month": 30, "all": None}  # days back
@@ -178,14 +178,12 @@ def acts(events: list[dict]) -> list[dict]:
 
 
 def automated(events: list[dict], row: dict | None, answered: bool) -> list[str]:
-    """The signs that one visit is a bot's, from its events in order, its row
-    of the visits table and whether it gave feedback: "browser", "network"
-    (see visitors.signals) and "idle", did nothing itself. Empty when they
-    are fewer than SIGNALS."""
-    signs = visitors.signals(row)
-    if not answered and all(e["kind"] == "ask" for e in acts(events)):
-        signs.append("idle")
-    return signs if len(signs) >= SIGNALS else []
+    """What says that one visit is a bot's (see visitors.signals), from its
+    events in order, its row of the visits table and whether it gave
+    feedback. Empty when its visitor did anything itself."""
+    if answered or any(e["kind"] != "ask" for e in acts(events)):
+        return []
+    return visitors.signals(row)
 
 
 def filters(e: dict) -> tuple:
@@ -387,7 +385,7 @@ def summarize(
     recent = replayed[(page - 1) * PAGE : page * PAGE]
     return {
         "visits": len(visits),
-        "aside": {why: aside[why] for why in ("automated", "declared", "opened")} | {"signs": {sign: signs[sign] for sign in ("browser", "network", "idle")}},
+        "aside": {why: aside[why] for why in ("automated", "declared", "opened")} | {"signs": {sign: signs[sign] for sign in ("browser", "network")}},
         "searches": len(searches),
         "clicked": share(sum(bool(s["clicks"]) for s in searches), len(searches)),
         "nothing": share(sum(s["total"] == 0 for s in searches), len(searches)),

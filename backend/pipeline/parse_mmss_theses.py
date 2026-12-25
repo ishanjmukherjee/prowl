@@ -45,7 +45,7 @@ import os
 import re
 from pathlib import Path
 
-from pipeline.common import PARTICLES
+from pipeline.common import PARTICLES, components
 
 DEPARTMENT = "Mathematical Methods in the Social Sciences"
 LIBRARY = "https://nuwildcat.sharepoint.com/sites/WNB-MMSS-Library/Thesis%20Library%20Public/"
@@ -65,27 +65,15 @@ def words(s: str | None) -> str:
 
 def works(records: list[dict]) -> list[list[dict]]:
     """The items grouped into works, each group ordered by item id, groups by their first item."""
-    parent = {r["id"]: r["id"] for r in records}
-
-    def find(x: int) -> int:
-        while parent[x] != x:
-            parent[x] = parent[parent[x]]
-            x = parent[x]
-        return x
-
     keys: dict[tuple, list[int]] = {}
     for r in records:
         if r["has_document"]:
             keys.setdefault(("file", r["sha256"]), []).append(r["id"])
         if r["title"]:
             keys.setdefault(("title", words(r["title"]), r["year"]), []).append(r["id"])
-    for ids in keys.values():
-        for i in ids[1:]:
-            parent[find(i)] = find(ids[0])
-    groups: dict[int, list[dict]] = {}
-    for r in sorted(records, key=lambda r: r["id"]):
-        groups.setdefault(find(r["id"]), []).append(r)
-    return sorted(groups.values(), key=lambda g: g[0]["id"])
+    by_id = {r["id"]: r for r in records}
+    links = [(ids[0], i) for ids in keys.values() for i in ids[1:]]
+    return [[by_id[i] for i in group] for group in components(by_id, links)]
 
 
 def recase(word: str, known: dict[str, str]) -> str:

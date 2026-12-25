@@ -42,7 +42,7 @@ import sys
 from collections import Counter
 from difflib import SequenceMatcher
 
-from pipeline.common import DATA_DIR
+from pipeline.common import DATA_DIR, components
 from pipeline.records import (
     SOURCES,
     load,
@@ -257,40 +257,21 @@ def title_key(title: str) -> str:
 
 def merge(recs: list[dict]) -> list[list[tuple[dict, str]]]:
     """Group records into works; each record comes with the rule that joined it."""
-    parent = {r["id"]: r["id"] for r in recs}
-    joined_by = {}
-
-    def find(x):
-        while parent[x] != x:
-            parent[x] = parent[parent[x]]
-            x = parent[x]
-        return x
-
-    def union(a, b, why):
-        ra, rb = find(a), find(b)
-        if ra != rb:
-            parent[rb] = ra
-            joined_by.setdefault(b, why)
-
-    by_id = {r["id"]: r for r in recs}
-    for r in recs:
-        for post in r.get("posts", []):
-            union(post, r["id"], "document of the post")
+    links = [(post, r["id"], "document of the post") for r in recs for post in r.get("posts", [])]
     titled = [r for r in recs if r["type"] != "document"]
     for i, a in enumerate(titled):
         for b in titled[i + 1:]:
             ka, kb = title_key(a["title"]), title_key(b["title"])
             if ka == kb:
-                union(a["id"], b["id"], "same title")
+                links.append((a["id"], b["id"], "same title"))
             elif surnames(a["authors"]) & surnames(b["authors"]) and SequenceMatcher(None, ka, kb).ratio() >= TITLE_RATIO:
-                union(a["id"], b["id"], "near-identical title, shared author surname")
-    for a, b, why in SAME:
-        union(a, b, why)
+                links.append((a["id"], b["id"], "near-identical title, shared author surname"))
+    links += SAME
 
-    groups: dict[str, list[tuple[dict, str]]] = {}
-    for r in recs:
-        groups.setdefault(find(r["id"]), []).append((r, joined_by.get(r["id"], "")))
-    return [g for g in groups.values() if any(r["type"] != "document" or r["id"] in DOC_WORKS for r, _ in g)]
+    by_id = {r["id"]: r for r in recs}
+    joined_by = {b: why for _, b, why in reversed(links)}  # the first rule to join it
+    groups = [[(by_id[i], joined_by.get(i, "")) for i in ids] for ids in components(by_id, [(a, b) for a, b, _ in links])]
+    return [g for g in groups if any(r["type"] != "document" or r["id"] in DOC_WORKS for r, _ in g)]
 
 
 RANK = {"print": 0, "post": 1, "caurs entry": 2, "document": 3}

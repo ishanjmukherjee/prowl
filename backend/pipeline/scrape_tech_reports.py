@@ -23,7 +23,7 @@ NWU-CS-03-27 links NWU-CS-04-30's PDF (03-27's own is not at the
 matching address), so two PDFs are each listed twice. Nothing is filtered out, so
 reports that are not honors theses are kept too.
 
-Run from backend/: uv run python pipeline/scrape_tech_reports.py
+Usage: uv run python -m pipeline.scrape_tech_reports [--refresh]
 """
 
 import argparse
@@ -36,12 +36,13 @@ from urllib.parse import unquote, urljoin, urlsplit
 import httpx
 from bs4 import BeautifulSoup
 
+from pipeline import download
+
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "data" / "raw" / "cs_tech_reports"
 BASE = "https://www.mccormick.northwestern.edu/computer-science/research/tech-reports/"
 PAGES = ["post-2000", "pre-1999"]
 DOCUMENTS = "/computer-science/documents/"
-HEADERS = {"User-Agent": "grantsearch/0.1 (student research search tool)"}
 
 YEAR = re.compile(r"Reports published in (\d{4})", re.I)
 # The report number the listing opens with: "NU-CS-2025-10", "NU-EECS-16-02",
@@ -57,16 +58,6 @@ def get(client: httpx.Client, url: str) -> httpx.Response:
             if attempt == 3:
                 raise
         time.sleep(2 ** attempt)
-
-
-def fetch_page(client: httpx.Client, page: str, refresh: bool) -> str:
-    path = OUT / f"{page}.html"
-    if refresh or not path.exists():
-        resp = get(client, BASE + f"{page}.html")
-        resp.raise_for_status()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(resp.content)
-    return path.read_text(encoding="utf-8")
 
 
 def segments(p) -> list[list]:
@@ -126,9 +117,9 @@ def main() -> None:
     args = parser.parse_args()
 
     reports = []
-    with httpx.Client(headers=HEADERS, follow_redirects=True, timeout=120) as client:
+    with httpx.Client(headers=download.HEADERS, follow_redirects=True, timeout=120) as client:
         for page in PAGES:
-            rows = listings(page, fetch_page(client, page, args.refresh))
+            rows = listings(page, download.saved(OUT / f"{page}.html", BASE + f"{page}.html", args.refresh).read_text(encoding="utf-8"))
             print(f"{page}: {len(rows)} reports, {sum(1 for r in rows if r['url'])} linked")
             reports += rows
         for r in reports:

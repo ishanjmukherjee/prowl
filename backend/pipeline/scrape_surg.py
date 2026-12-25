@@ -40,13 +40,12 @@ import argparse
 import html
 import re
 
-import httpx
 from bs4 import BeautifulSoup
 
+from pipeline import download
 from pipeline.common import RAW_DIR, split_name, tidy
 
 BASE = "https://undergradresearch.northwestern.edu"
-WAYBACK = "https://web.archive.org/web"
 # Years read from the Wayback Machine: (capture timestamp, captured URL). Each
 # is the latest capture of the year's list, checked to list the same projects
 # as every other capture of it (some later captures only changed the page
@@ -74,30 +73,16 @@ LIVE = {
     2024: f"{BASE}/2024-summer-undergraduate-research-grant-winners/",
 }
 # The page each year's list is read from, for linking to it.
-PAGES = {**{y: f"{WAYBACK}/{ts}/{url}" for y, (ts, url) in ARCHIVED.items()}, **LIVE}
+PAGES = {**{y: f"{download.WAYBACK}/web/{ts}/{url}" for y, (ts, url) in ARCHIVED.items()}, **LIVE}
 # 2020 has no header row; its columns are first name, last name, title.
 DEFAULT_COLUMNS = ("first", "last", "title")
-# The server drops connections that send httpx's default User-Agent.
-HEADERS = {"User-Agent": "grantsearch/0.1 (student research search tool)"}
 
 
 def fetch(year: int, refresh: bool) -> bytes:
     """The year's page as served: the live page, or for ARCHIVED years the
     capture's original bytes (Wayback's id_ form, without its toolbar)."""
-    path = RAW_DIR / f"surg{year}.html"
-    if path.exists() and not refresh:
-        return path.read_bytes()
-    if year in ARCHIVED:
-        ts, url = ARCHIVED[year]
-        url = f"{WAYBACK}/{ts}id_/{url}"
-    else:
-        url = LIVE[year]
-    resp = httpx.get(url, headers=HEADERS, follow_redirects=True, timeout=60)
-    resp.raise_for_status()
-    RAW_DIR.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(resp.content)
-    return resp.content
-
+    url = download.wayback(*ARCHIVED[year]) if year in ARCHIVED else LIVE[year]
+    return download.saved(RAW_DIR / f"surg{year}.html", url, refresh).read_bytes()
 
 
 def column_roles(headers: list[str]) -> tuple[str, ...]:

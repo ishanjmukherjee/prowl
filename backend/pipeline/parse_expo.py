@@ -35,14 +35,12 @@ Usage: uv run python -m pipeline.parse_expo [--refresh]
 
 import argparse
 import re
-from pathlib import Path
 
-import httpx
 import pymupdf
 
+from pipeline import download
 from pipeline.common import RAW_DIR, split_name, tidy
 from pipeline.records import INSTITUTION
-from pipeline.scrape_surg import HEADERS
 
 BASE = "https://undergradresearch.northwestern.edu/files"
 SOURCES = {
@@ -140,17 +138,6 @@ MIN_BODY_SIZE = 10  # lines of only smaller text are page footers
 # "Undergraduate Research & Arts Exposition 12" (2021), and in older programs
 # "..., 13", "14. ..." or "... 15" with "and" for "&".
 RUNNING_HEADER = re.compile(r"\s*(?:\d+\.?\s+)?Undergraduate Research (?:&|and) Arts Exposition(?:[,.]?\s*\d+\.?)?\s*")
-
-
-def fetch(year: int, refresh: bool) -> Path:
-    path = RAW_DIR / "expo" / f"{year}.pdf"
-    if path.exists() and not refresh:
-        return path
-    resp = httpx.get(SOURCES[year], headers=HEADERS, follow_redirects=True, timeout=60)
-    resp.raise_for_status()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(resp.content)
-    return path
 
 
 def text(s: str) -> str:
@@ -658,7 +645,7 @@ def main() -> None:
         out += assign_ids(year, entries, previous, prefix="symposium", source=source)
         print(f"{year}: {len(entries)} Symposium listings")
     for year in SOURCES:
-        doc = pymupdf.open(fetch(year, args.refresh))
+        doc = pymupdf.open(download.saved(RAW_DIR / "expo" / f"{year}.pdf", SOURCES[year], args.refresh))
         if year == FORAGER_YEAR:
             # Imported here: pipeline.parse_forager uses this module's text().
             from pipeline.parse_forager import entries as forager_entries

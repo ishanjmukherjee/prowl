@@ -1,9 +1,8 @@
 """Name-search test set and report: does searching a person find their projects?
 
-Every person named on a project is a candidate: students (grant awardees,
-Expo presenters and Leopold Fellows) and advisors (an Expo listing's, and
-the faculty a fellowship's project is under). Seeded random samples of them
-become queries, each in the forms people type:
+Every person a project's records name in full is a candidate: students, who
+won, wrote or presented it, and advisors. Seeded random samples of them become
+queries, each in the forms people type:
 
 - full: "first last"
 - last_first: "last first", as the 2025-2026 Expo guides print names
@@ -15,7 +14,9 @@ become queries, each in the forms people type:
 A query's relevant records are those naming someone who is likely the same
 person (as in pipeline.records.same_person: a shared surname part and first
 names one of which is a prefix of the other), or, for a surname query, anyone
-with that surname; a result is relevant when it holds one. A surname that is only particles ("Le", "Du") counts whole.
+with that surname, those a list names by surname alone included; a result is
+relevant when it holds one. A surname that is only particles ("Le", "Du")
+counts whole.
 Students and advisors are matched among students and among advisors
 respectively.
 
@@ -82,14 +83,8 @@ def people() -> dict[str, list[tuple[dict, str]]]:
     found = defaultdict(list)
     for p in load_projects():
         for r in p["records"]:
-            if r["kind"] in ("grant", "fellowship"):
-                found["student"] += [(x, p["id"]) for x in r["people"] if x["role"] == "student"]
-            if r["kind"] == "fellowship":
-                found["advisor"] += [(x, p["id"]) for x in r["people"] if x["role"] == "advisor"]
-        for e in p["entries"]:
-            found["student"] += [(x, p["id"]) for x in e["presenters"]]
-            # Advisors named in full; one named by surname alone is no query.
-            found["advisor"] += [(x, p["id"]) for x in e["advisors"] if x["first"]]
+            for x in r["people"]:
+                found[x["role"]].append((x, p["id"]))
     return found
 
 
@@ -125,11 +120,11 @@ def build() -> None:
     rows = []
     for kind, n, seed in (("student", N_STUDENTS, SEED), ("advisor", N_ADVISORS, SEED + 1)):
         mentions = found[kind]
-        distinct = sorted({(fold(x["first"]), fold(x["last"])): x for x, _ in mentions}.items())
+        distinct = sorted({(fold(x["first"]), fold(x["last"])): x for x, _ in mentions if x["first"]}.items())
         rng = random.Random(seed)
 
         def relevant(x: dict) -> list[str]:
-            return sorted({pid for y, pid in mentions if likely_same(x, y)})
+            return sorted({pid for y, pid in mentions if y["first"] and likely_same(x, y)})
 
         def row(query: str, form: str, x: dict, rel: list[str]) -> dict:
             parts = surname(x["last"])
@@ -185,12 +180,12 @@ def load() -> list[dict]:
 
 
 def run(by: str | None, pins: bool) -> None:
-    from search import Index
+    import eval_index
 
-    index = Index.load()
+    rows = load()
+    index = eval_index.load(r["query"] for r in rows)
     if not pins:
         index.people.pins = lambda query, verbatim=False: ({}, False)
-    rows = load()
     scores = defaultdict(list)
     for r, (first, rprec) in zip(rows, ranks(index, rows)):
         group = (r["kind"], r["form"])

@@ -59,6 +59,12 @@ def test_a_search_never_on_screen_is_not_one():
     assert [s["q"] for s in analytics.settled(events)] == ["coral", "reefs"]
 
 
+def test_a_search_sent_again_is_one():
+    # The answer to 2 was lost on the way, so the page sent it again as 3.
+    events = [search("v1", 0, "coral", 1), search("v1", 5, "reef", 2, shown=1), search("v1", 21, "reef", 3, shown=1), did("v1", 30, "click", project="p", on="search", seq=3, rank=1, link="page")]
+    assert [(s["q"], s["clicks"]) for s in analytics.settled(events)] == [("coral", []), ("reef", [1])]
+
+
 def test_a_click_settles_a_search_however_soon_the_next():
     events = [search("v1", 0, "coral", 1), did("v1", 0.5, "click", project="p", on="search", seq=1, rank=3, link="page"), search("v1", 1, "reef", 2, shown=1)]
     first, second = analytics.settled(events)
@@ -182,15 +188,16 @@ def weigh(events, who, responses=()):
     return got["visits"], {k: n for k, n in got["aside"].items() if k != "signs" and n}, {k: n for k, n in got["aside"]["signs"].items() if n}
 
 
-def test_a_visit_with_two_signs_of_a_bot_is_set_aside():
-    assert weigh(moved("a", 0) + left_open("b", 100) + typed("c", 200, "reef"), {"a": CRAWLER, "b": CRAWLER, "c": VPN}) == (1, {"automated": 2}, {"browser": 2, "network": 2, "idle": 2})
-    assert weigh(typed("a", 0, "reef"), {"a": CRAWLER}) == (0, {"automated": 1}, {"browser": 1, "network": 1})
-
-
-def test_one_sign_of_a_bot_is_not_enough():
+def test_a_visit_that_did_nothing_and_looks_like_a_crawlers_is_set_aside():
     home = CRAWLER | {"asn": 7922}
-    assert weigh(typed("vpn", 0, "reef") + typed("home", 100, "reef") + left_open("idle", 200), {"vpn": VPN, "home": home, "idle": home | {"view": "1905x940"}})[:2] == (3, {})
+    assert weigh(moved("a", 0) + left_open("b", 100) + left_open("c", 200), {"a": CRAWLER, "b": home, "c": VPN}) == (0, {"automated": 3}, {"browser": 2, "network": 2})
+    assert weigh(left_open("a", 0), {"a": home | {"view": "1905x940"}})[:2] == (1, {})
     assert weigh(left_open("before", 0), {})[:2] == (1, {})  # no row of the visits table to weigh
+
+
+def test_a_visit_that_did_something_is_counted_wherever_it_came_from():
+    # An agent driving a browser in a cloud looks like this too.
+    assert weigh(typed("vpn", 0, "reef") + typed("cloud", 100, "reef"), {"vpn": VPN, "cloud": CRAWLER})[:2] == (2, {})
 
 
 def test_feedback_is_something_done():
@@ -219,15 +226,13 @@ CUBOT = "Mozilla/5.0 (Linux; Android 11; CUBOT NOTE 20) AppleWebKit/537.36 (KHTM
 @pytest.mark.parametrize(
     "agent, device",
     [
-        ("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; ChatGPT-User/1.0; +https://openai.com", "bot"),
-        ("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Claude-User/1.0)", "bot"),
-        ("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; Perplexity-User/1.0)", "bot"),
         ("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GoogleOther) Chrome/131.0.0.0 Safari/537.36", "bot"),
         (LINUX + " Chrome-Lighthouse", "bot"),
         ("Scrapy/2.13 (+https://scrapy.org)", "bot"),
         ("Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", "bot"),
         (CUBOT, "mobile"),
         (CUBOT + " (compatible; Googlebot/2.1)", "bot"),
+        ("Claude-User (claude-code/2.1.0; +https://support.anthropic.com/)", "desktop"),  # fetches for someone, so its searches are logged
         (LINUX, "desktop"),
     ],
 )

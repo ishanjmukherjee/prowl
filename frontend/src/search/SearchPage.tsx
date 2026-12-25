@@ -6,6 +6,7 @@ import { FIRST_YEAR, LAST_YEAR, type Source, SOURCES } from '../project.ts'
 import { Filter, NameSearch, Quotes } from '../result/context.ts'
 import { Result } from '../result/Result.tsx'
 import { type Cause } from '../telemetry.ts'
+import { TroubleNotice } from '../TroubleNotice.tsx'
 import { Disciplines } from './Disciplines.tsx'
 import { Pager } from './Pager.tsx'
 import { MAX_QUERY, type Query, readUrl, searchUrl } from './query.ts'
@@ -36,7 +37,7 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
   // A changed filter starts again from the first page.
   const refine = (edit: Partial<Query>) => go({ ...edit, page: 1 }, { cause: 'filter', instant: false })
 
-  const { view, loading, error } = useSearch(nav, (last) => go({ page: last }, { cause: 'page' }))
+  const { view, loading, trouble } = useSearch(nav, (last) => go({ page: last }, { cause: 'page' }))
 
   useEffect(() => {
     const back = () => setNav({ query: readUrl(), cause: 'back', instant: true })
@@ -99,6 +100,7 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
           value={q}
           onChange={(value, filled) => go(fresh(value), filled ? { cause: filled } : { cause: 'type', instant: false })}
           loading={loading}
+          waiting={nav.cause === 'load' && !view && !trouble}
           autoFocus
         />
       </div>
@@ -141,8 +143,8 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
             {length.toLocaleString('en-US')}.
           </p>
         )}
-        {error && <p className="notice error">{error}</p>}
-        {view && !error && (
+        <TroubleNotice trouble={trouble} onAgain={() => setNav({ ...nav, instant: true })} />
+        {view && !trouble && (
           <Tally
             view={view}
             onMatched={(q) => go(fresh(q), { cause: 'spelling', push: true })}
@@ -163,7 +165,7 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
             </NameSearch.Provider>
           </Filter.Provider>
         </Quotes.Provider>
-        {view && !error && <End view={view} onWeaker={showWeaker} />}
+        {view && !trouble && <End view={view} onWeaker={showWeaker} />}
         {view && view.pages > 1 && (
           <Pager
             page={page}

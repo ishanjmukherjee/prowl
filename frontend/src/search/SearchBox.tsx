@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { completion, loadNames, type NameIndex } from './names.ts'
+import { completion, fetchNames, loadNames, type NameIndex } from './names.ts'
 import { PROMPT_MS, REST, REST_MS, ROTATION } from './prompts.ts'
 
 // Whether the page's tab is in view, and how many times it has come back into
@@ -50,22 +50,29 @@ function usePrompt({ once = false, shown = true } = {}) {
 // completed, or the example query it showed taken.
 type Filled = 'complete' | 'example'
 
+// How long the names give way to first results that don't come.
+const WAIT_MS = 10_000
+
 // The search box, with the rotating example queries while it is empty. With
 // once, they stop after one pass, as usePrompt's once does. Tab or the right
 // arrow in the empty box takes the example on show and searches it, as they
-// complete a name; the resting prompt is no query and is not taken.
+// complete a name; the resting prompt is no query and is not taken. waiting
+// is whether the page's first results are still to come, which the names give
+// way to.
 export function SearchBox({
   value,
   onChange,
   loading = false,
   autoFocus = false,
   once = false,
+  waiting = false,
 }: {
   value: string
   onChange: (value: string, filled?: Filled) => void
   loading?: boolean
   autoFocus?: boolean
   once?: boolean
+  waiting?: boolean
 }) {
   const { prompt, key, className } = usePrompt({ once, shown: !value })
   const input = useRef<HTMLInputElement>(null)
@@ -86,12 +93,25 @@ export function SearchBox({
 
   const focus = () => {
     setFocused(true)
-    loadNames().then(setNames)
+    fetchNames()
   }
   // autoFocus focuses the box before its handlers may run.
   useEffect(() => {
     if (document.activeElement === input.current) focus()
   }, [])
+  // Prepares the names once the page has painted what it has to show.
+  useEffect(() => {
+    if (!focused) return
+    let timer: ReturnType<typeof setTimeout>
+    const load = () => loadNames().then(setNames)
+    const frame = requestAnimationFrame(() => {
+      timer = setTimeout(load, waiting ? WAIT_MS : 0)
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      clearTimeout(timer)
+    }
+  }, [focused, waiting])
   const caret = (el: HTMLInputElement) => setAtEnd(el.selectionStart === el.value.length && el.selectionEnd === el.value.length)
 
   const ghost =
