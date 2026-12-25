@@ -57,6 +57,8 @@ mends past visits too:
   University (organization NORTHW-9-Z, read 2026-12-18).
 - Whose network it is, from DB-IP's table of networks (data/asn_names.tsv.gz,
   see pipeline.fetch_dbip).
+- Whether its browser and its network look like a crawler's (signals), for
+  crawlers that call themselves a person's browser.
 """
 
 import gzip
@@ -88,6 +90,19 @@ NORTHWESTERN = [
     )
 ]
 NORTHWESTERN_ASNS = {103, 5099, 7326}
+# Networks that rent servers, or carry the traffic of those that do, where
+# few people browse from but those on a VPN. First, the ones the crawler of
+# CRAWLER_WINDOW came through in December 2026; then large clouds. Cloudflare,
+# Akamai and Fastly are left out on purpose: iCloud Private Relay sends
+# Safari's visitors through them.
+HOSTING_ASNS = {
+    2914, 3257, 9009, 18779, 27411, 30058, 46635, 47007, 55470, 62874, 64249, 201341, 203061, 212238, 263740, 394474, 396356,
+    8075, 14061, 14618, 16276, 16509, 20473, 24940, 31898, 45090, 45102, 51167, 55990, 60781, 63949, 132203, 136907, 207990, 396982,
+}  # fmt: skip
+# The screen and window of a crawler that calls itself Chrome on Linux and
+# made nearly every visit of December 2026: its window is a pixel narrower
+# than its screen. Its Chrome's version is not looked at, as it goes up.
+CRAWLER_WINDOW = ("1920x1080@1", "1919x992")
 
 # The columns of the visits table that a request fills, in order.
 FIELDS = (
@@ -116,6 +131,7 @@ CLIENT = {
     "view": ("view", re.compile(r"\d{1,5}x\d{1,5}")),
     "referrer": ("ref", re.compile(r"[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*")),
 }
+MOBILE = re.compile(r"Mobi|Android|iPhone|iPad")  # in the User-Agent of a phone or tablet
 LONGEST = 100  # characters of any one field
 LONGEST_AGENT = 1000  # characters of a User-Agent, which run to about 300
 
@@ -215,6 +231,31 @@ def on_campus(ip, asn: int | None) -> bool | None:
         return None
     ip = ipaddress.ip_address(str(ip))
     return any(ip in n for n in NORTHWESTERN)
+
+
+def signals(row: dict | None) -> list[str]:
+    """What in a visit's row of the visits table looks like a crawler's:
+
+    - "browser": Chrome on Linux in CRAWLER_WINDOW, or a computer's browser
+      whose page is as large as the whole screen. A person's window loses
+      some of the screen to the browser's own bars, unless it is full screen;
+      crawlers that name themselves mostly report the two the same.
+    - "network": one of HOSTING_ASNS.
+
+    Neither says enough: a person may be on a VPN or browse full screen, and
+    a person's agent may do both (see analytics.automated, which looks at
+    what the visit did too)."""
+    if not row:
+        return []
+    out = []
+    agent, screen, view = row.get("user_agent") or "", row.get("screen"), row.get("view")
+    crawler = "X11; Linux" in agent and "Chrome/" in agent and (screen, view) == CRAWLER_WINDOW
+    whole = bool(agent and screen and view) and not MOBILE.search(agent) and screen.split("@")[0] == view
+    if crawler or whole:
+        out.append("browser")
+    if row.get("asn") in HOSTING_ASNS:
+        out.append("network")
+    return out
 
 
 def version(*parts) -> str:

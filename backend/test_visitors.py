@@ -115,6 +115,18 @@ def test_client_hints_say_what_the_user_agent_does_not():
     assert visitors.software(MAC.replace("Chrome/131.0.0.0 Safari", "Version/18.2 Safari"))[1] == "macOS 10.15"
 
 
+def test_what_looks_like_a_crawlers():
+    linux = {"user_agent": "Mozilla/5.0 (X11; Linux x86_64) Chrome/159.0.0.0 Safari/537.36", "screen": "1920x1080@1", "view": "1919x992", "asn": 3257}
+    assert visitors.signals(linux) == ["browser", "network"]
+    assert visitors.signals(linux | {"user_agent": linux["user_agent"].replace("159", "163"), "asn": None}) == ["browser"]
+    assert visitors.signals(linux | {"view": "1920x1080", "asn": 7922}) == ["browser"]
+    assert visitors.signals(linux | {"view": "1905x940"}) == ["network"]
+    phone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) Mobile/15E148 Safari/604.1"
+    assert visitors.signals({"user_agent": phone, "screen": "402x874@3", "view": "402x874", "asn": 21928}) == []
+    assert visitors.signals({"asn": 13335}) == []  # Cloudflare, which iCloud Private Relay uses
+    assert visitors.signals(None) == visitors.signals({}) == []
+
+
 def test_cloudflares_bot_flag_is_believed_only_beside_the_key():
     assert visitors.request(through_cloudflare(**{"x-edge-bot": "true"}), None, KEY)["bot"] is True
     assert visitors.request(through_cloudflare(**{"x-edge-bot": "false"}), None, KEY)["bot"] is False

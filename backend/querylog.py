@@ -173,8 +173,11 @@ VISIT_INSERT = (
 VISIT = re.compile(r"[A-Za-z0-9_-]{8,40}")
 ID = re.compile(r"[a-z_]+-\d{4}-\d+")
 LINK = re.compile(r"[a-z_-]{1,20}")
-BOT = re.compile(r"bot|crawl|spider|slurp|preview|facebookexternalhit|curl|wget|python|httpx|headless", re.IGNORECASE)
-MOBILE = re.compile(r"Mobi|Android|iPhone|iPad")
+# Cubot makes phones, whose User-Agents name it: "bot" after "cu" is not a bot's.
+BOT = re.compile(
+    r"(?<!cu)bot|crawl|spider|slurp|preview|facebookexternalhit|curl|wget|python|httpx|headless|scrapy|lighthouse|googleother",
+    re.IGNORECASE,
+)
 
 
 def device(user_agent: str | None) -> str:
@@ -183,7 +186,7 @@ def device(user_agent: str | None) -> str:
     themselves with; else "mobile" or "desktop"."""
     if not user_agent or BOT.search(user_agent):
         return "bot"
-    return "mobile" if MOBILE.search(user_agent) else "desktop"
+    return "mobile" if visitors.MOBILE.search(user_agent) else "desktop"
 
 
 def visit(value: str | None) -> str | None:

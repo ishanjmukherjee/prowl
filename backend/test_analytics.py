@@ -13,6 +13,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 import analytics
+import querylog
 
 T = datetime(2026, 11, 30, 18, 0, tzinfo=UTC)  # noon in Chicago
 
@@ -165,6 +166,80 @@ def test_a_crawler_cloudflare_knows_is_left_out():
     assert got["visits"] == 2 and sorted(t["q"] for v in got["recent"] for t in v["story"]) == ["kelp", "reef"]
 
 
+LINUX = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+CRAWLER = {"user_agent": LINUX, "screen": "1920x1080@1", "view": "1919x992", "asn": 3257}
+VPN = {"user_agent": LINUX, "screen": "1920x1080@1", "view": "1905x940", "asn": 9009}
+
+
+def moved(visit, when):
+    """A link past the last page of results opened, and the site's move to the last."""
+    first, last = search(visit, when, "coral", 1, cause="load"), search(visit, when + 0.4, "coral", 2, cause="page")
+    first["data"]["offset"], last["data"]["offset"] = 150, 0
+    return [first, last]
+
+
+def left_open(visit, when):
+    return [search(visit, when, "coral", 1, cause="load"), did(visit, when + 20, "ask", seq=1, cause="wait")]
+
+
+def weigh(events, who, responses=()):
+    got = analytics.summarize(sorted(events, key=lambda e: e["at"]), list(responses), None, at(3600), False, named, who=who)
+    assert json.dumps(got)
+    return got["visits"], {k: n for k, n in got["aside"].items() if k != "signs" and n}, {k: n for k, n in got["aside"]["signs"].items() if n}
+
+
+def test_a_visit_that_did_nothing_and_looks_like_a_crawlers_is_set_aside():
+    home = CRAWLER | {"asn": 7922}
+    assert weigh(moved("a", 0) + left_open("b", 100) + left_open("c", 200), {"a": CRAWLER, "b": home, "c": VPN}) == (0, {"automated": 3}, {"browser": 2, "network": 2})
+    assert weigh(left_open("a", 0), {"a": home | {"view": "1905x940"}})[:2] == (1, {})
+    assert weigh(left_open("before", 0), {})[:2] == (1, {})  # no row of the visits table to weigh
+
+
+def test_a_visit_that_did_something_is_counted_wherever_it_came_from():
+    # An agent driving a browser in a cloud looks like this too.
+    assert weigh(typed("vpn", 0, "reef") + typed("cloud", 100, "reef"), {"vpn": VPN, "cloud": CRAWLER})[:2] == (2, {})
+
+
+def test_feedback_is_something_done():
+    answer = {"id": 1, "visit": "a", "created": at(30), "found": "yes"}
+    assert weigh(left_open("a", 0), {"a": VPN})[1] == {"automated": 1}
+    assert weigh(left_open("a", 0), {"a": VPN}, [answer])[:2] == (1, {})
+
+
+def test_a_page_the_site_turned_itself_is_not_something_done():
+    assert weigh(moved("a", 0), {})[:2] == (0, {"opened": 1})
+    assert weigh(moved("a", 0) + [did("a", 9, "click", project="p", on="search", seq=2, rank=1, link="page")], {})[:2] == (1, {})
+    first, second = search("b", 0, "coral", 1, cause="load", total=50), search("b", 5, "coral", 2, shown=1, cause="page", total=50)
+    first["data"]["offset"], second["data"]["offset"] = 0, 30
+    assert weigh([first, second], {})[:2] == (1, {})
+
+
+def test_the_user_agent_is_read_again():
+    # Logged under an older list of words, the one as a person's and the other as a bot's.
+    who = {"scrapy": {"user_agent": "Scrapy/2.13 (+https://scrapy.org)"}, "cubot": {"user_agent": CUBOT}}
+    assert weigh(typed("scrapy", 0, "reef") + typed("cubot", 100, "reef", device="bot"), who)[:2] == (1, {"declared": 1})
+
+
+CUBOT = "Mozilla/5.0 (Linux; Android 11; CUBOT NOTE 20) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
+
+
+@pytest.mark.parametrize(
+    "agent, device",
+    [
+        ("Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GoogleOther) Chrome/131.0.0.0 Safari/537.36", "bot"),
+        (LINUX + " Chrome-Lighthouse", "bot"),
+        ("Scrapy/2.13 (+https://scrapy.org)", "bot"),
+        ("Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)", "bot"),
+        (CUBOT, "mobile"),
+        (CUBOT + " (compatible; Googlebot/2.1)", "bot"),
+        ("Claude-User (claude-code/2.1.0; +https://support.anthropic.com/)", "desktop"),  # fetches for someone, so its searches are logged
+        (LINUX, "desktop"),
+    ],
+)
+def test_the_device_a_user_agent_names(agent, device):
+    assert querylog.device(agent) == device
+
+
 def test_a_search_nobody_clicked_on_needs_enough_visits():
     events = [e for i in range(analytics.UNCLICKED) for e in typed(f"v{i}", 100 * i, "reef")]
     assert [q["q"] for q in count(events)["unclicked"]] == ["reef"]
@@ -204,8 +279,6 @@ def test_only_the_visits_that_did_something_are_read():
         pytest.skip("TEST_DATABASE_URL is not set")
     import psycopg
 
-    import querylog
-
     def clear():
         with psycopg.connect(url) as conn:
             conn.execute("DROP TABLE IF EXISTS events")
@@ -235,8 +308,6 @@ def test_nothing_is_read_without_a_database():
 
 
 def test_a_bots_search_is_not_logged():
-    import querylog
-
     log = querylog.QueryLog.__new__(querylog.QueryLog)
     log.thread, log.sha, log.queue, log.whole = object(), None, querylog.queue.Queue(10), querylog.OrderedDict()
     person = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15"
