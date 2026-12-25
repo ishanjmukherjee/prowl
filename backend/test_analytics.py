@@ -8,6 +8,7 @@ skipped without TEST_DATABASE_URL.
 
 import json
 import os
+import random
 import threading
 import time
 from datetime import UTC, datetime, timedelta
@@ -35,8 +36,18 @@ def named(id):
     return {"title": f"Project {id}", "number": 7} if id else None
 
 
+def summarize(events, responses, since, now, internal, named, page=1, who=None):
+    """analytics.summarize of these events, given to it as analytics.summary does."""
+    who, mine = who or {}, {}
+    for i, e in enumerate(events):
+        mine.setdefault(e["visit"], []).append({"id": i} | e)
+    read = {id: (m, who.get(id)) for id, m in mine.items()}
+    visits = [v for id in read if (v := analytics.digest(*read[id]))]
+    return analytics.summarize(visits, responses, since, now, internal, named, page, lambda ids: {id: read[id] for id in ids})
+
+
 def count(events, responses=(), since=None, internal=False):
-    return analytics.summarize(sorted(events, key=lambda e: e["at"]), list(responses), since, at(3600), internal, named)
+    return summarize(sorted(events, key=lambda e: e["at"]), list(responses), since, at(3600), internal, named)
 
 
 def typed(visit, start, word, first_seq=1, **more):
@@ -136,12 +147,12 @@ def test_a_visit_that_did_not_search_is_replayed():
 
 def test_visits_are_replayed_a_page_at_a_time():
     events = [e for i in range(analytics.PAGE * 2 + 3) for e in typed(f"v{i}", 10 * i, "reef")]
-    first, third = count(events), analytics.summarize(events, [], None, at(3600), False, named, page=3)
+    first, third = count(events), summarize(events, [], None, at(3600), False, named, page=3)
     assert (first["page"], first["pages"], len(first["recent"])) == (1, 3, analytics.PAGE)
     assert (third["page"], len(third["recent"])) == (3, 3)
     assert first["recent"][0]["at"] > first["recent"][-1]["at"] > third["recent"][0]["at"]
-    assert analytics.summarize(events, [], None, at(3600), False, named, page=9)["page"] == 3
-    assert analytics.summarize([], [], None, at(3600), False, named, page=2) | {"over": None} == analytics.summarize([], [], None, at(3600), False, named) | {"over": None}
+    assert summarize(events, [], None, at(3600), False, named, page=9)["page"] == 3
+    assert summarize([], [], None, at(3600), False, named, page=2) | {"over": None} == summarize([], [], None, at(3600), False, named) | {"over": None}
 
 
 def test_who_visited():
@@ -151,7 +162,7 @@ def test_who_visited():
     headers = {"x-edge-key": "k", "cf-connecting-ip": "129.105.1.1", "x-edge-city": "Evanston", "x-edge-region": "Illinois", "x-edge-country": "US", "x-edge-asn": "103"}
     row = visitors.request(headers | {"user-agent": iphone, "x-client": "tz=America%2FChicago&ref=www.google.com"}, None, "k")
     events = typed("v1", 0, "coral") + typed("v2", 100, "reef")
-    got = analytics.summarize(events, [], None, at(3600), False, named, who={"v1": row})
+    got = summarize(events, [], None, at(3600), False, named, who={"v1": row})
     by = {tuple(t["q"] for t in v["story"]): v for v in got["recent"]}
     assert by[("coral",)]["who"]["place"] == "Evanston, Illinois, US" and by[("reef",)]["who"] is None
     assert by[("coral",)]["started"] == at(0).isoformat()
@@ -170,7 +181,7 @@ def test_a_crawler_cloudflare_knows_is_left_out():
     crawler = visitors.request(headers | {"x-edge-bot": "true"}, None, "k")
     person = visitors.request(headers | {"x-edge-bot": "false"}, None, "k")
     events = typed("v1", 0, "coral") + typed("v2", 100, "reef") + typed("v3", 200, "kelp")
-    got = analytics.summarize(events, [], None, at(3600), False, named, who={"v1": crawler, "v2": person})
+    got = summarize(events, [], None, at(3600), False, named, who={"v1": crawler, "v2": person})
     assert got["visits"] == 2 and sorted(t["q"] for v in got["recent"] for t in v["story"]) == ["kelp", "reef"]
 
 
@@ -207,40 +218,9 @@ def test_what_became_of_the_question():
     assert any(t["kind"] == "answer" and t["response"] == 1 for v in told for t in v["story"])
 
 
-def test_only_the_visits_that_did_something_are_read():
-    url = os.environ.get("TEST_DATABASE_URL")
-    if not url:
-        pytest.skip("TEST_DATABASE_URL is not set")
-    import psycopg
-
-    import querylog
-
-    def clear():
-        with psycopg.connect(url) as conn:
-            conn.execute("DROP TABLE IF EXISTS events")
-            conn.execute("DROP TABLE IF EXISTS feedback")
-
-    clear()
-    analytics.made = False
-    try:
-        with psycopg.connect(url) as conn:
-            conn.execute(querylog.SCHEMA)
-            rows = [search("crawler", 0, "", 1, cause="load")] + typed("person", 10, "coral") + [search("person", 5, "", 0, cause="load")] + [search(None, 20, "coral", 1)]
-            for e in rows:
-                conn.execute("INSERT INTO events (at, visit, kind, internal, data) VALUES (%s, %s, %s, %s, %s)", (e["at"], e["visit"], e["kind"], e["internal"], json.dumps(e["data"] | {"results": ["x"]})))
-        events, responses, who = analytics.read(url, None)
-        assert {e["visit"] for e in events} == {"person"} and len(events) == 6 and responses == [] and who == {}
-        assert events[0]["data"]["cause"] == "load" and "results" not in events[0]["data"]
-        assert analytics.read(url, at(3600)) == ([], [], {})
-        assert analytics.summarize(events, responses, None, at(3600), False, named)["searches"] == 1
-    finally:
-        clear()
-        analytics.made = False
-
-
 @pytest.fixture
 def log(monkeypatch):
-    """A connection to an empty log that summary reads."""
+    """A connection to an empty log that summary reads, with nothing kept."""
     url = os.environ.get("TEST_DATABASE_URL")
     if not url:
         pytest.skip("TEST_DATABASE_URL is not set")
@@ -251,6 +231,7 @@ def log(monkeypatch):
 
     def clear():
         conn.execute("DROP TABLE IF EXISTS events, feedback, visits")
+        analytics.kept.clear()
         analytics.made = False
 
     monkeypatch.setenv("DATABASE_URL", url)
@@ -275,6 +256,103 @@ def counted(page=1, internal=False):
     return got
 
 
+def test_only_the_visits_that_did_something_are_read(log):
+    from psycopg.rows import dict_row
+
+    store(log, search("crawler", 0, "", 1, cause="load"), *typed("person", 10, "coral"), search("person", 5, "", 0, cause="load"), search(None, 20, "coral", 1))
+    got = counted()
+    assert (got["visits"], got["searches"]) == (1, 1) and set(analytics.kept) == {"person"}
+    with log.cursor(row_factory=dict_row) as cur:
+        events, row = analytics.read(cur, ["person"])["person"]
+    assert len(events) == 6 and row is None and events[0]["data"]["cause"] == "load" and "results" not in events[0]["data"]
+    assert analytics.summary("day", False, named)["visits"] == 0
+
+
+def test_only_the_visits_that_changed_are_read_again(log, monkeypatch):
+    import psycopg
+
+    reads, read = [], analytics.read
+    monkeypatch.setattr(analytics, "read", lambda conn, ids: reads.append(sorted(ids)) or read(conn, ids))
+    monkeypatch.setattr(analytics, "PAGE", 1)  # replaying a visit reads it too, last
+
+    def reread():
+        reads.clear()
+        got = counted()
+        read_again = [id for ids in reads[:-1] for id in ids]
+        analytics.kept.clear()
+        assert got == counted()
+        return read_again
+
+    store(log, *typed("a", 0, "coral"), *typed("b", 100, "reef"), *typed("c", 200, "kelp"))
+    assert reread() == ["a", "b", "c"]
+    assert reread() == []
+    store(log, did("a", 300, "click", project="p", on="search", seq=5, rank=1, link="page"))
+    assert reread() == ["a"]
+    # An event stored after later ones, by a transaction begun before them.
+    with psycopg.connect(os.environ["DATABASE_URL"]) as late:
+        store(late, did("b", 110, "click", project="p", on="search", seq=4, rank=1, link="page"))
+        store(log, did("c", 400, "share", project="p"))
+        assert reread() == ["c"]
+    assert reread() == ["b"]
+    log.execute("DELETE FROM events WHERE visit = 'a' AND kind = 'click'")
+    store(log, did("a", 350, "click", project="p", on="search", seq=5, rank=1, link="surg"))
+    assert reread() == ["a"]
+    log.execute("INSERT INTO visits (visit, first, edge, city) VALUES ('a', now(), true, 'Evanston')")
+    assert reread() == ["a"] and counted()["where"]["places"] == [{"name": "Evanston", "visits": 1}]
+    log.execute("UPDATE visits SET referrer = 'example.org' WHERE visit = 'a'")
+    assert reread() == ["a"] and counted()["where"]["referrers"] == [{"name": "example.org", "visits": 1}]
+    log.execute("DELETE FROM events WHERE visit = 'c' AND kind = 'share'")
+    assert reread() == ["c"]
+    log.execute("DELETE FROM events WHERE visit = 'b'")
+    assert reread() == [] and counted()["visits"] == 2
+    with log.transaction():
+        log.execute("UPDATE events SET internal = true WHERE visit = 'c'")
+        log.execute("SELECT pg_stat_force_next_flush()")
+    assert reread() == ["a", "c"] and counted()["visits"] == 1
+
+
+def test_what_is_kept_changes_no_number(log):
+    r = random.Random(3)
+    for step in range(60):
+        visit, when = f"v{r.randrange(12)}", r.choice([0, 0, r.uniform(0, 5000)])
+        match r.randrange(8):
+            case 0 | 1 | 2:
+                store(log, *typed(visit, when, r.choice(["coral", "reef", "zzz"]), first_seq=step * 10, total=r.choice([0, 3, None]), device=r.choice(["desktop", "mobile", "bot"] if visit == "v1" else ["desktop"]), internal=visit == "v2"))
+            case 3:
+                store(log, did(visit, when, r.choice(["click", "expand", "share"]), project="p", on="search", seq=r.randrange(step * 10 + 1), rank=2, link="surg"))
+            case 4:
+                store(log, did(visit, when, r.choice(["ask", "dismiss"]), seq=1, cause="wait"))
+            case 5:
+                log.execute("INSERT INTO visits (visit, first, edge, bot, city) VALUES (%s, now(), true, %s, 'Evanston') ON CONFLICT (visit) DO UPDATE SET city = 'Chicago'", (visit, visit == "v3"))
+            case 6:
+                log.execute("INSERT INTO feedback (response, created, updated, visit, internal, found, context) VALUES (%s, %s, now(), %s, false, 'yes', '{}')", (f"response-{step}", at(when + 1), visit))
+            case 7:
+                table = r.choice(["events", "feedback"])
+                log.execute(f"DELETE FROM {table} WHERE id = (SELECT max(id) FROM {table})")
+        for internal in (False, True):
+            got = json.dumps(counted(internal=internal))
+            before, analytics.kept = analytics.kept, {}
+            assert got == json.dumps(counted(internal=internal))
+            analytics.kept = before
+
+
+def test_what_is_kept_is_let_go(log, monkeypatch):
+    monkeypatch.setattr(analytics, "KEEP", 0.3)
+    store(log, *typed("a", 0, "coral"))
+    counted()
+    assert analytics.kept
+    time.sleep(0.2)
+    counted()
+    time.sleep(0.2)
+    assert analytics.kept
+    time.sleep(0.3)
+    assert not analytics.kept
+    monkeypatch.setattr(analytics, "KEEP", 0)  # a read that takes longer than KEEP
+    counted()
+    time.sleep(0.1)
+    assert not analytics.kept
+
+
 def test_the_first_read_does_not_hold_up_the_writer(log):
     import psycopg
 
@@ -291,9 +369,11 @@ def test_the_first_read_does_not_hold_up_the_writer(log):
     reading.join()
 
 
-def test_nothing_is_read_without_a_database():
-    assert analytics.read(None, None) is None
-    assert analytics.read("postgresql://nobody@127.0.0.1:1/none", None) is None
+def test_nothing_is_read_without_a_database(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    assert analytics.summary("all", False, named) is None
+    monkeypatch.setenv("DATABASE_URL", "postgresql://nobody@127.0.0.1:1/none")
+    assert analytics.summary("all", False, named) is None
 
 
 def test_a_bots_search_is_not_logged():

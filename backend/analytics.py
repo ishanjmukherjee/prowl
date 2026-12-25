@@ -1,9 +1,17 @@
 """Analytics: how the site is used, counted from the query log and the feedback.
 
 The site shows this at /analytics (analytics.html, served by app) to whoever
-gives the password in FEEDBACK_KEY. Nothing is stored for it: read takes the
-events of the visits to count from the query log (see querylog) and the
+gives the password in FEEDBACK_KEY. Nothing is stored for it: summary takes
+the events of the visits to count from the query log (see querylog) and the
 responses those visits gave (see feedback), and summarize counts them.
+
+The page asks again every few seconds, so what the counts need of a visit (its
+digest) is kept in memory between requests, and only the visits whose mark
+(see MARKS) has changed are read again, READ at a time. The marks are asked for
+at every request, and every change to the log changes them: an event stored
+late or out of order, a visit's row that arrives or is filled in, and rows
+deleted or changed by hand. Feedback is read whole every
+time. What is kept is let go KEEP seconds after the last request.
 
 What is counted, and the numbers that decide it:
 
@@ -50,9 +58,12 @@ What is counted, and the numbers that decide it:
 
 import hashlib
 import os
+import random
 import statistics
+import threading
 from collections import Counter, defaultdict
 from datetime import UTC, datetime, timedelta
+from typing import NamedTuple
 from zoneinfo import ZoneInfo
 
 import feedback
@@ -68,6 +79,8 @@ STORY = 40  # the most that is told of one of them
 RANGES = {"day": 1, "week": 7, "month": 30, "all": None}  # days back
 ZONE = ZoneInfo("America/Chicago")
 NAMES = {id: name for id, name, _ in DISCIPLINES}
+READ = 200  # the visits whose events are in memory at once
+KEEP = 600  # seconds
 BANDS = (("Result 1", 1, 1), ("Results 2 to 3", 2, 3), ("Results 4 to 10", 4, 10), ("Beyond 10", 11, None))
 
 # What marks a visit as one that did something: any search except those the
@@ -75,54 +88,105 @@ BANDS = (("Result 1", 1, 1), ("Results 2 to 3", 2, 3), ("Results 4 to 10", 4, 10
 # a few among the millions of page loads, so finding the visits to count does
 # not read the whole log. Its name carries a hash of ACTED, as Postgres uses a
 # partial index only for queries that imply its predicate: a changed ACTED gets
-# a new index, and read drops the old ones.
+# a new index, and prepare drops the old ones.
 ACTED = "(kind IN ('click', 'expand', 'share', 'ask', 'dismiss') OR (kind = 'search' AND data->>'cause' <> 'load'))"
 ACTED_INDEX = f"events_acted_{hashlib.sha1(ACTED.encode()).hexdigest()[:8]}"
 INDEX = f"CREATE INDEX IF NOT EXISTS {ACTED_INDEX} ON events (at) WHERE {ACTED}"
+# The visits that did something since a time (ever, for null), each with its
+# mark: how many events it has, when its latest was, which version of its row
+# the visits table holds (Postgres's own xmin, new each time a row is written),
+# and how many events were ever changed in place, which only a hand does and
+# Postgres counts up to ten seconds or so late.
+MARKS = f"""
+SELECT acted.visit, mine.n, mine.last,
+    (SELECT xmin::text FROM visits WHERE visits.visit = acted.visit) AS version,
+    (SELECT pg_stat_get_tuples_updated('events'::regclass)) AS changed
+FROM (SELECT DISTINCT visit FROM events WHERE {ACTED} AND visit IS NOT NULL AND (%s::timestamptz IS NULL OR at >= %s)) AS acted
+CROSS JOIN LATERAL (SELECT count(*) AS n, max(at) AS last FROM events WHERE events.visit = acted.visit) AS mine
+"""
+# What a search or a project's page logs that nothing here reads, most of it by size.
+UNREAD = ["results", "similar", "sha", "n", "offset", "weaker", "all", "sort", "verbatim", "record", "number"]
 made = False  # whether the tables and the index are known to exist
+kept: dict[str, tuple[list, "Visit | None"]] = {}  # each visit's mark and digest
+letting_go: threading.Timer | None = None
 
 
-def read(url: str | None, since: datetime | None) -> tuple[list[dict], list[dict], dict[str, dict]] | None:
-    """The events of the visits that did something since then (ever, for
-    None), oldest first, without the lists of results, every response that
-    names a visit, and those visits' rows of the visits table, by visit;
-    None when they could not be read."""
+class Visit(NamedTuple):
+    """What the counts need of a visit: its digest."""
+
+    id: str
+    begun: tuple[datetime, int]  # its first event's time and id, the order visits are counted in
+    last: datetime
+    device: str | None
+    internal: bool
+    searches: list[tuple[str, str, int | None, bool]]  # those settled on: key, q, total and whether one of the results was clicked
+    ms: list[float]  # how long each search took, settled on or not
+    clicks: list[tuple]  # project, on, rank, link
+    ask: tuple[datetime, str | None] | None  # when the feedback question was first shown, and why
+    dismissed: bool
+    who: tuple | None  # campus, place, network, browser and referrer, as the lists name them
+
+
+def prepare(conn) -> None:
+    """Make the tables and the index where they are missing, and drop the
+    indexes of an ACTED before this one. The connection commits each statement,
+    so that no lock on the log outlasts it."""
     global made
-    if not url:
-        return None
-    import psycopg
     from psycopg import sql
-    from psycopg.rows import dict_row
 
-    try:
-        with psycopg.connect(url, connect_timeout=5, row_factory=dict_row) as conn:
-            if not made:
-                conn.execute(querylog.SCHEMA)
-                conn.execute(feedback.SCHEMA)
-                conn.execute(INDEX)
-                stale = conn.execute(
-                    "SELECT indexname FROM pg_indexes WHERE tablename = 'events' AND indexname LIKE 'events\\_acted%%' AND indexname <> %s",
-                    (ACTED_INDEX,),
-                ).fetchall()
-                for row in stale:
-                    conn.execute(sql.SQL("DROP INDEX IF EXISTS {}").format(sql.Identifier(row["indexname"])))
-                conn.commit()  # the schema's locks hold up the log's writer until then
-            visits = conn.execute(
-                f"SELECT DISTINCT visit FROM events WHERE {ACTED} AND visit IS NOT NULL AND (%s::timestamptz IS NULL OR at >= %s)",
-                (since, since),
-            ).fetchall()
-            ids = [v["visit"] for v in visits]
-            events = conn.execute(
-                "SELECT at, visit, kind, internal, data - 'results' - 'similar' AS data FROM events WHERE visit = ANY(%s) ORDER BY at, id",
-                (ids,),
-            ).fetchall()
-            responses = conn.execute("SELECT id, visit, created, found FROM feedback WHERE visit IS NOT NULL ORDER BY created, id").fetchall()
-            who = {r["visit"]: r for r in conn.execute("SELECT * FROM visits WHERE visit = ANY(%s)", (ids,))}
-        made = True
-    except (psycopg.Error, OSError) as e:
-        print(f"analytics: {type(e).__name__}, the log was not read", flush=True)
-        return None
-    return events, responses, who
+    conn.execute(querylog.SCHEMA)
+    conn.execute(feedback.SCHEMA)
+    conn.execute(INDEX)
+    stale = conn.execute(
+        "SELECT indexname FROM pg_indexes WHERE tablename = 'events' AND indexname LIKE 'events\\_acted%%' AND indexname <> %s",
+        (ACTED_INDEX,),
+    ).fetchall()
+    for row in stale:
+        conn.execute(sql.SQL("DROP INDEX IF EXISTS {}").format(sql.Identifier(row["indexname"])))
+    made = True
+
+
+def read(conn, ids: list[str]) -> dict[str, tuple[list[dict], dict | None]]:
+    """Each of these visits' events, oldest first, without what is UNREAD, and
+    its row of the visits table, None for one that has none."""
+    events = defaultdict(list)
+    for e in conn.execute("SELECT id, at, visit, kind, internal, data - %s::text[] AS data FROM events WHERE visit = ANY(%s) ORDER BY at, id", (UNREAD, ids)):
+        events[e["visit"]].append(e)
+    who = {r["visit"]: r for r in conn.execute("SELECT * FROM visits WHERE visit = ANY(%s)", (ids,))}
+    return {id: (mine, who.get(id)) for id, mine in events.items()}
+
+
+def digests(conn, since: datetime | None) -> list[Visit]:
+    """The digests of the visits that did something since then, but a bot's,
+    in the order they began, reading only those not kept as they now are.
+    Requests made at once each read in an order of their own, and skip what
+    another has read meanwhile, so that they share a long read."""
+    marks = {id: mark for id, *mark in (m.values() for m in conn.execute(MARKS, (since, since)))}
+    found: dict[str, Visit | None] = {}
+
+    def missing(ids: list[str]) -> list[str]:
+        """Those of these visits not kept as they now are, once the rest are found."""
+        held = {id: kept.get(id) for id in ids}
+        found.update({id: h[1] for id, h in held.items() if h and h[0] == marks[id]})
+        return [id for id in ids if id not in found]
+
+    left = missing(list(marks))
+    random.shuffle(left)
+    for i in range(0, len(left), READ):
+        for id, (events, row) in read(conn, missing(left[i : i + READ])).items():
+            found[id] = digest(events, row)
+            kept[id] = marks[id], found[id]
+    return sorted((v for v in found.values() if v), key=lambda v: v.begun)
+
+
+def let_go_later() -> None:
+    """Let go of what is kept once KEEP seconds pass without another call."""
+    global letting_go
+    if letting_go:
+        letting_go.cancel()
+    letting_go = threading.Timer(KEEP, kept.clear)
+    letting_go.daemon = True
+    letting_go.start()
 
 
 def same(q) -> str:
@@ -204,32 +268,48 @@ def share(part: int, whole: int) -> float | None:
     return part / whole if whole else None
 
 
-def summarize(
-    events: list[dict], responses: list[dict], since: datetime | None, now: datetime, internal: bool, named, page: int = 1, who: dict[str, dict] | None = None
-) -> dict:
-    """What the page shows, from what read returns, with the page-th PAGE of
-    visits replayed. named gives a project's {title, number} from the id an
-    event names it by, or None."""
-    who = who or {}
-    by_visit = defaultdict(list)
-    for e in events:
-        by_visit[e["visit"]].append(e)
+def digest(events: list[dict], row: dict | None) -> Visit | None:
+    """One visit's digest, from its events in order and its row of the visits
+    table; None for a bot's."""
+    if any(e["data"].get("device") == "bot" for e in events) or (row or {}).get("bot"):
+        return None
+    ask = next((e for e in events if e["kind"] == "ask"), None)
+    w = visitors.describe(row)
+    return Visit(
+        id=events[0]["visit"],
+        begun=(events[0]["at"], events[0]["id"]),
+        last=events[-1]["at"],
+        device=events[0]["data"].get("device"),
+        internal=any(e["internal"] for e in events),
+        searches=[(s["key"], s["q"], s["total"], bool(s["clicks"])) for s in settled(events)],
+        ms=[e["data"]["ms"] for e in events if e["kind"] == "search" and isinstance(e["data"].get("ms"), (int, float))],
+        clicks=[tuple(e["data"].get(k) for k in ("project", "on", "rank", "link")) for e in events if e["kind"] == "click"],
+        ask=(ask["at"], ask["data"].get("cause")) if ask else None,
+        dismissed=any(e["kind"] == "dismiss" for e in events),
+        who=w
+        and (
+            w["campus"],
+            w["place"],
+            w["network"] or (w["asn"] and f"AS{w['asn']}"),
+            w["browser"] and " on ".join(unversioned(x) for x in (w["browser"], w["os"]) if x),
+            w["referrer"],
+        ),
+    )
+
+
+def summarize(visits: list[Visit], responses: list[dict], since: datetime | None, now: datetime, internal: bool, named, page: int, events_of) -> dict:
+    """What the page shows, from the digests of the visits that did something,
+    in the order they began, and every response that names a visit, oldest
+    first, with the page-th PAGE of visits replayed. named gives a project's
+    {title, number} from the id an event names it by, or None, and events_of
+    what read returns for the visits replayed."""
     answers = defaultdict(list)
     for r in responses:
         answers[r["visit"]].append(r)
+    visits = [v for v in visits if (internal or not v.internal) and (since is None or v.last >= since)]
 
-    visits = []
-    for id, mine in by_visit.items():
-        if any(e["data"].get("device") == "bot" for e in mine) or (who.get(id) or {}).get("bot") or (not internal and any(e["internal"] for e in mine)):
-            continue
-        if since is not None and mine[-1]["at"] < since:
-            continue
-        visits.append(
-            {"id": id, "events": mine, "searches": settled(mine), "at": mine[0]["at"], "device": mine[0]["data"].get("device"), "who": visitors.describe(who.get(id))}
-        )
-
-    searches = [s for v in visits for s in v["searches"]]
-    took = [e["data"]["ms"] for v in visits for e in v["events"] if e["kind"] == "search" and isinstance(e["data"].get("ms"), (int, float))]
+    searches = [s for v in visits for s in v.searches]
+    took = [ms for v in visits for ms in v.ms]
 
     hourly = since is not None and now - since <= timedelta(days=1)
     step = timedelta(hours=1) if hourly else timedelta(days=1)
@@ -239,8 +319,8 @@ def summarize(
         local = at.astimezone(ZONE).replace(tzinfo=None, minute=0, second=0, microsecond=0)
         return local if hourly else local.replace(hour=0)
 
-    per = Counter(bucket(v["at"]) for v in visits)
-    at = bucket(since if since is not None else min((v["at"] for v in visits), default=now))
+    per = Counter(bucket(v.begun[0]) for v in visits)
+    at = bucket(since if since is not None else min((v.begun[0] for v in visits), default=now))
     over = []
     while at <= bucket(now):
         over.append({"at": at.isoformat(), "visits": per.get(at, 0)})
@@ -248,14 +328,14 @@ def summarize(
 
     queries = defaultdict(lambda: {"visits": set(), "searches": 0, "clicked": 0, "nothing": set(), "found": False, "said": Counter()})
     for v in visits:
-        for s in v["searches"]:
-            q = queries[s["key"]]
-            q["visits"].add(v["id"])
+        for key, said, total, clicked in v.searches:
+            q = queries[key]
+            q["visits"].add(v.id)
             q["searches"] += 1
-            q["clicked"] += bool(s["clicks"])
-            q["said"][s["q"]] += 1
-            if s["total"] == 0:
-                q["nothing"].add(v["id"])
+            q["clicked"] += clicked
+            q["said"][said] += 1
+            if total == 0:
+                q["nothing"].add(v.id)
             else:
                 q["found"] = True
 
@@ -265,74 +345,83 @@ def summarize(
     ranked = sorted(queries.values(), key=lambda q: (-len(q["visits"]), -q["searches"], q["said"].most_common(1)[0][0]))
     nothing = sorted((q for q in queries.values() if q["nothing"]), key=lambda q: (-len(q["nothing"]), q["said"].most_common(1)[0][0]))
 
-    clicks = [e for v in visits for e in v["events"] if e["kind"] == "click"]
+    clicks = [c for v in visits for c in v.clicks]
     opened = defaultdict(set)
     for v in visits:
-        for e in v["events"]:
-            if e["kind"] == "click":
-                project = named(e["data"].get("project"))
-                if project:
-                    opened[(project["number"], project["title"])].add(v["id"])
-    ranks = [e["data"]["rank"] for e in clicks if e["data"].get("on") == "search" and isinstance(e["data"].get("rank"), int)]
-    left = Counter(e["data"]["link"] for e in clicks if e["data"].get("link") not in (None, "page"))
+        for id, _, _, _ in v.clicks:
+            project = named(id)
+            if project:
+                opened[(project["number"], project["title"])].add(v.id)
+    ranks = [rank for _, on, rank, _ in clicks if on == "search" and isinstance(rank, int)]
+    left = Counter(link for _, _, _, link in clicks if link not in (None, "page"))
 
     asked = []
     for v in visits:
-        ask = next((e for e in v["events"] if e["kind"] == "ask"), None)
-        if ask is None:
+        if v.ask is None:
             continue
-        answer = next((r for r in answers[v["id"]] if r["created"] >= ask["at"]), None)
-        closed = any(e["kind"] == "dismiss" for e in v["events"])
-        asked.append({"cause": ask["data"].get("cause"), "outcome": "answered" if answer else "closed" if closed else "alone", "found": answer and answer["found"]})
+        shown, cause = v.ask
+        answer = next((r for r in answers[v.id] if r["created"] >= shown), None)
+        asked.append({"cause": cause, "outcome": "answered" if answer else "closed" if v.dismissed else "alone", "found": answer and answer["found"]})
 
     def outcomes(of: list[dict]) -> dict:
         count = Counter(a["outcome"] for a in of)
         return {"shown": len(of), "answered": count["answered"], "closed": count["closed"], "alone": count["alone"]}
 
-    def story(v: dict) -> list[dict]:
-        told = [{"at": s["at"], "kind": "search", "q": s["q"], "total": s["total"]} for s in v["searches"]] + browsed(v["events"])
-        for e in v["events"]:
+    def story(id: str, events: list[dict]) -> list[dict]:
+        told = [{"at": s["at"], "kind": "search", "q": s["q"], "total": s["total"]} for s in settled(events)] + browsed(events)
+        for e in events:
             if e["kind"] == "project":
                 told.append({"at": e["at"], "kind": "project", "project": named(e["data"].get("project"))})
             elif e["kind"] in querylog.KINDS:
                 told.append({"at": e["at"], "kind": e["kind"], "project": named(e["data"].get("project")), "rank": e["data"].get("rank") if e["data"].get("on") == "search" else None, "link": e["data"].get("link")})
             elif e["kind"] in querylog.ASKS:
                 told.append({"at": e["at"], "kind": e["kind"]})
-        told += [{"at": r["created"], "kind": "answer", "found": r["found"], "response": r["id"]} for r in answers[v["id"]]]
+        told += [{"at": r["created"], "kind": "answer", "found": r["found"], "response": r["id"]} for r in answers[id]]
         told.sort(key=lambda t: t["at"])
         # A page opened by clicking a result is told by the click.
         told = [t for i, t in enumerate(told) if not (t["kind"] == "project" and i and told[i - 1]["kind"] == "click" and told[i - 1]["link"] == "page" and told[i - 1]["project"] == t["project"])]
         return [t | {"at": t["at"].isoformat()} for t in told[:STORY]]
 
-    described = [v["who"] for v in visits if v["who"]]
+    def replay(id: str, events: list[dict], row: dict | None) -> dict:
+        return {
+            "at": events[-1]["at"].isoformat(),
+            "started": events[0]["at"].isoformat(),
+            "device": events[0]["data"].get("device"),
+            "internal": any(e["internal"] for e in events),
+            "who": visitors.describe(row),
+            "story": story(id, events),
+        }
+
+    described = [v.who for v in visits if v.who]
 
     def most(values) -> list[dict]:
         return [{"name": name, "visits": n} for name, n in Counter(x for x in values if x).most_common(LIST)]
 
-    campus = Counter(w["campus"] for w in described)
+    campus = Counter(on_campus for on_campus, *_ in described)
     where = {
         "described": len(described),
         "campus": {"on": campus[True], "off": campus[False]},
-        "places": most(w["place"] for w in described),
-        "networks": most(w["network"] or (w["asn"] and f"AS{w['asn']}") for w in described),
-        "browsers": most(w["browser"] and " on ".join(unversioned(x) for x in (w["browser"], w["os"]) if x) for w in described),
-        "referrers": most(w["referrer"] for w in described),
-        "unreferred": sum(1 for w in described if not w["referrer"]),
+        "places": most(place for _, place, _, _, _ in described),
+        "networks": most(network for _, _, network, _, _ in described),
+        "browsers": most(browser for _, _, _, browser, _ in described),
+        "referrers": most(referrer for *_, referrer in described),
+        "unreferred": sum(1 for *_, referrer in described if not referrer),
     }
 
-    replayed = sorted(visits, key=lambda v: v["events"][-1]["at"], reverse=True)
+    replayed = sorted(visits, key=lambda v: v.last, reverse=True)
     pages = max(1, -(-len(replayed) // PAGE))
     page = min(max(page, 1), pages)
-    recent = replayed[(page - 1) * PAGE : page * PAGE]
+    recent = [v.id for v in replayed[(page - 1) * PAGE : page * PAGE]]
+    events = events_of(recent)
     return {
         "visits": len(visits),
         "searches": len(searches),
-        "clicked": share(sum(bool(s["clicks"]) for s in searches), len(searches)),
-        "nothing": share(sum(s["total"] == 0 for s in searches), len(searches)),
+        "clicked": share(sum(clicked for _, _, _, clicked in searches), len(searches)),
+        "nothing": share(sum(total == 0 for _, _, total, _ in searches), len(searches)),
         "ms": round(statistics.median(took)) if took else None,
         "hourly": hourly,
         "over": over,
-        "devices": dict(Counter(v["device"] or "unknown" for v in visits)),
+        "devices": dict(Counter(v.device or "unknown" for v in visits)),
         "queries": [row(q) for q in ranked[:LIST]],
         "found_nothing": [row(q, visits=len(q["nothing"])) for q in nothing[:LIST]],
         "unclicked": [row(q) for q in ranked if len(q["visits"]) >= UNCLICKED and q["found"] and not q["clicked"]][:LIST],
@@ -345,17 +434,7 @@ def summarize(
             "found": dict(Counter(a["found"] or "unsaid" for a in asked if a["outcome"] == "answered")),
         },
         "where": where,
-        "recent": [
-            {
-                "at": v["events"][-1]["at"].isoformat(),
-                "started": v["at"].isoformat(),
-                "device": v["device"],
-                "internal": any(e["internal"] for e in v["events"]),
-                "who": v["who"],
-                "story": story(v),
-            }
-            for v in recent
-        ],
+        "recent": [replay(id, *events[id]) for id in recent if id in events],
         "page": page,
         "pages": pages,
         "unclicked_visits": UNCLICKED,
@@ -368,8 +447,22 @@ def summary(span: str, internal: bool, named, page: int = 1) -> dict | None:
     now = datetime.now(UTC)
     days = RANGES[span]
     since = now - timedelta(days=days) if days is not None else None
-    got = read(os.environ.get("DATABASE_URL"), since)
-    if got is None:
+    url = os.environ.get("DATABASE_URL")
+    if not url:
         return None
-    events, responses, who = got
-    return summarize(events, responses, since, now, internal, named, page, who)
+    import psycopg
+    from psycopg.rows import dict_row
+
+    try:
+        # Postgres would spend longer compiling MARKS than running it.
+        with psycopg.connect(url, connect_timeout=5, autocommit=True, options="-c jit=off", row_factory=dict_row) as conn:
+            if not made:
+                prepare(conn)
+            visits = digests(conn, since)
+            responses = conn.execute("SELECT id, visit, created, found FROM feedback WHERE visit IS NOT NULL ORDER BY created, id").fetchall()
+            return summarize(visits, responses, since, now, internal, named, page, lambda ids: read(conn, ids))
+    except (psycopg.Error, OSError) as e:
+        print(f"analytics: {type(e).__name__}, the log was not read", flush=True)
+        return None
+    finally:
+        let_go_later()
