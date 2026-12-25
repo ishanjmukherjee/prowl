@@ -11,24 +11,29 @@ declare global {
     // What the server drew a project's page from, where it did (see
     // backend/prerender.py).
     drawn?: ProjectResponse
-    // The button of that page last pressed before the app had come.
+    // The address the search page's frame was shown for, where it was (see
+    // search/frame.ts).
+    framed?: string | null
+    // The button of a drawn page last pressed before the app had come.
     pressed?: HTMLButtonElement | null
   }
 }
 
 const root = document.getElementById('root')!
-// A visitor who went forward to a search while the app was on its way has the
-// project still on screen but not in the address.
-if (window.drawn && projectNumber(window.location.pathname))
-  hydrateRoot(
-    root,
-    <StrictMode>
-      <App drawn={window.drawn} />
-    </StrictMode>,
-  )
-else
-  createRoot(root).render(
-    <StrictMode>
-      <App />
-    </StrictMode>,
-  )
+const app = (
+  <StrictMode>
+    <App drawn={window.drawn} />
+  </StrictMode>
+)
+const { pathname, href } = window.location
+// A visitor who went back or forward to another search or a project while the
+// app was on its way has a page on screen that is not the address's.
+if (window.framed === href || (window.drawn && projectNumber(pathname))) hydrateRoot(root, app)
+else {
+  // What was left on that page is not for this one.
+  window.framed = null
+  createRoot(root).render(app)
+}
+// From here on React holds what is pressed until it can answer it, and the app
+// says for itself what goes wrong.
+window.onclick = window.onerror = null

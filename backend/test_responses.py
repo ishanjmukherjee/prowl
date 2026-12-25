@@ -77,6 +77,17 @@ def test_a_drawn_page_adds_what_the_api_answers_and_no_more(client, index, tmp_p
     assert page.replace(script, "").replace(app.font_tag, "") == plain
 
 
+@pytest.mark.skipif(not app.FRONTEND_DIR.exists(), reason="the frontend is not built")
+def test_the_drawn_search_page_adds_only_a_script(client, index, tmp_path, monkeypatch):
+    monkeypatch.setattr(app.app.state, "home", "", raising=False)
+    monkeypatch.setattr(app, "drawn", None)
+    plain = client.get("/").text
+    monkeypatch.setattr(app, "drawn", draw(tmp_path / "drawn.db", index.corpus.projects))
+    script = app.drawn.search(len(index.corpus.projects))
+    for address in ["/", "/?q=sleep"]:
+        assert client.get(address).text == plain.replace("</body>", f"{script}</body>")
+
+
 def test_the_schema_is_current():
     assert responses.SCHEMA.read_text() == responses.schema_text(), "run uv run python -m responses"
 

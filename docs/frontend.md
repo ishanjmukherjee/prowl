@@ -16,11 +16,21 @@ The HTML itself sends the page's first request (`frontend/src/early.ts`), so tha
 
 ## A project's page before the app
 
-A project's page arrives drawn, so it can be read at the first paint, and the app takes it over as it stands (`Drawn` in `backend/prerender.py`, `frontend/src/draw.tsx`). It is drawn by the app's own components when the site is built, not by the server in Python: a second account of how a project looks would have to be kept like the first by hand. The search page isn't drawn, since its results are the query's.
+A project's page arrives drawn, so it can be read at the first paint, and the app takes it over as it stands (`Drawn` in `backend/prerender.py`, `frontend/src/draw.tsx`). It is drawn by the app's own components when the site is built, not by the server in Python: a second account of how a project looks would have to be kept like the first by hand.
 
 - The drawn page comes in a script, beside the plain HTML for readers that run none (`AGENTS.md`), so that they are sent nothing twice.
 - The page holds the answer it was drawn from, so it needs nothing more: when no answer comes to the request, it says nothing.
-- Without `frontend/drawn.db` the app draws the page itself once it has the answer, as in development. To see the drawn page there, run `uv run python -m prerender` in `backend/`, then `npm run build` and `npm run draw` in `frontend/`, and open the server's own port; run them again after changing how a project looks.
+- Without `frontend/drawn.db` the app draws the page itself once it has the answer, as in development. To see the drawn page there, run `uv run python -m prerender` in `backend/`, then `npm run build` and `npm run draw` in `frontend/`, and open the server's own port; run them again after changing how a project or the search page looks.
+
+## The search page before the app
+
+The search page arrives with its frame drawn, everything but what the search answers, and the app takes that over too (`frontend/src/search/frame.ts`). It is drawn when the site is built, like a project's page, and its script puts the address's query in the box, so the HTML is the same for every search.
+
+- An address with a filter is left to the app: the script would need its own account of how each chosen filter looks, and the disciplines' row is laid out by measuring it. A visitor probably comes to such an address from the site itself, with the app already in the browser's cache, where the frame saves little.
+- What a visitor types or chooses on the frame is searched once the app has come, after the address's own search, as if they had been quick on a page that was ready.
+- Where the app's script can't be had, the frame says so where the count goes, and trying again loads the address of what was typed and chosen. The likeliest cause is a deploy: the page names a script that the server answering no longer has, or doesn't have yet. The server therefore marks a missing file as not to be kept: Cloudflare otherwise tells browsers to keep the 404 for four hours, and in tests Chromium then didn't ask for the script again, even on a reload. Firefox and WebKitGTK did.
+- The footer waits for the results, which would push it away.
+- It doesn't ask for the font early, as a project's page does: there is little to read yet, and on a slow link the font held up the app by about 0.2 s.
 
 ## When no answer comes
 

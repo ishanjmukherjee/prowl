@@ -190,11 +190,13 @@ def project(r: dict, similar: list[dict]) -> str:
 
 
 class Drawn:
-    """A project's page as the app draws it, so that a visitor can read it
-    before the app has come. The app's own components draw it, once for each
-    project when the site is built (frontend/scripts/draw.ts): the page's
-    frame, and each project's card as its own page shows it and as others'
-    show it among the projects like it."""
+    """Pages as the app draws them, so that a visitor can read them before the
+    app has come. The app's own components draw them, once when the site is
+    built (frontend/scripts/draw.ts): the frame of a project's page, each
+    project's card as its own page shows it and as others' show it among the
+    projects like it, and the search page's frame, which says how many
+    projects there are, as the script that shows it for the query in the
+    address (frontend/src/search/frame.ts)."""
 
     def __init__(self, path: Path) -> None:
         # The server answers on several threads, which can't use one
@@ -202,10 +204,16 @@ class Drawn:
         self.lock = threading.Lock()
         self.db = sqlite3.connect(f"file:{path}?mode=ro", uri=True, check_same_thread=False)
         self.before, self.between, self.after = (html for (html,) in self.db.execute("SELECT html FROM frame ORDER BY rowid"))
+        self.searches = dict(self.db.execute("SELECT projects, script FROM search"))
 
     def card(self, r: dict, look: str) -> str | None:
         found = self.db.execute(f"SELECT {look} FROM cards WHERE share = ?", (r["share"],)).fetchone()
         return found and found[0]
+
+    def search(self, projects: int) -> str:
+        """The script that shows the search page's frame, or nothing where it
+        was drawn for another number of projects."""
+        return self.searches.get(projects, "")
 
     def script(self, r: dict, similar: list[dict]) -> str:
         """The script that puts the drawn page in #root, in place of what

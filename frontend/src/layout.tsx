@@ -6,7 +6,7 @@ export const SITE = 'Prowl'
 
 // How many projects the index holds, which the server writes in the page's
 // head; NaN where another server serves the page, as Vite's does.
-const PROJECTS = Number(document.querySelector<HTMLMetaElement>('meta[name="projects"]')?.content)
+const projects = () => Number(document.querySelector<HTMLMetaElement>('meta[name="projects"]')?.content)
 
 // The site's name as drawn letters, not type: design/wordmark/draw.py draws
 // them and writes the outline. It takes the text colour, and its name is the
@@ -33,6 +33,7 @@ export function Footer() {
 }
 
 export function Header({ lede }: { lede?: boolean }) {
+  const count = lede ? projects() : NaN
   return (
     <header>
       <h1>
@@ -45,7 +46,7 @@ export function Header({ lede }: { lede?: boolean }) {
           <p className="lede">
             {/* The index's size, rounded down to a hundred so that it holds
                 as projects are added. */}
-            {PROJECTS >= 100 && `${(Math.floor(PROJECTS / 100) * 100).toLocaleString('en-US')} `}
+            {count >= 100 && `${(Math.floor(count / 100) * 100).toLocaleString('en-US')} `}
             Northwestern undergraduate research projects since {FIRST_YEAR}:{' '}
             <a href="https://undergradresearch.northwestern.edu/funding/surg/">SURG</a> and academic-year grants,{' '}
             <a href="https://undergradresearch.northwestern.edu/share/expo/">Expo</a> projects, honors theses,{' '}

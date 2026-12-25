@@ -9,7 +9,7 @@ __pycache__/
 node_modules/
 dist/
 
-# Every project, and each as the app draws it, for the server's project pages
+# Every project, and the pages as the app draws them, for the server to send
 frontend/projects.jsonl
 frontend/drawn.db
 

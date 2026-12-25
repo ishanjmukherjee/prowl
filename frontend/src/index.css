@@ -38,6 +38,8 @@
   --text-small: 0.75rem; /* 12px */
   /* Scrollbars and the browser's own controls follow the theme too. */
   color-scheme: light dark;
+  /* Keeps the page in place when results make it long enough to scroll. */
+  scrollbar-gutter: stable;
   font-family: 'Instrument Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
   color: var(--text);

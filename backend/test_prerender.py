@@ -19,10 +19,12 @@ PROJECTS = [{"share": n, "title": f"</script><!--<script> {n} “é\u2028"} for 
 
 def draw(path: Path, projects: list[dict]) -> prerender.Drawn:
     """What npm run draw writes, but for the cards, which hold only the
-    projects' numbers."""
+    projects' numbers, and the search page's script, which does nothing."""
     with sqlite3.connect(path) as db:
         db.execute("CREATE TABLE frame (html)")
         db.execute("CREATE TABLE cards (share INTEGER PRIMARY KEY, open, closed)")
+        db.execute("CREATE TABLE search (projects, script)")
+        db.execute("INSERT INTO search VALUES (?, ?)", (len(projects), "<script>1</script>"))
         db.executemany("INSERT INTO frame VALUES (?)", [("<main>",), ("<h2>",), ("</main>",)])
         db.executemany("INSERT INTO cards VALUES (?, ?, ?)", [(p["share"], f"<b>{p['share']}</b>", f"<i>{p['share']}</i>") for p in projects])
     return prerender.Drawn(path)
@@ -49,6 +51,11 @@ def test_a_drawn_page_holds_its_cards_and_what_they_were_drawn_from(drawn):
 
 def test_a_page_with_a_project_that_is_not_drawn_is_left_to_the_app(drawn):
     assert drawn.script({"share": 99}, []) == drawn.script(PROJECTS[0], [{"share": 99}]) == ""
+
+
+def test_the_search_page_is_drawn_only_for_the_number_of_projects_it_says(drawn):
+    assert drawn.search(len(PROJECTS)) == "<script>1</script>"
+    assert drawn.search(len(PROJECTS) + 1) == ""
 
 
 def test_pages_are_drawn_on_several_threads(drawn):

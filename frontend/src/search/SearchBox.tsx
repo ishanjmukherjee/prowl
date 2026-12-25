@@ -27,19 +27,23 @@ function useVisible() {
 // animation that holds it in full view for the restarted timer before fading
 // it out, rather than fading in a prompt already read.
 function usePrompt({ once = false, shown = true } = {}) {
+  const el = useRef<HTMLSpanElement>(null)
   const { visible, returns } = useVisible()
   const [{ prompt, since }, setPrompt] = useState({ prompt: 0, since: returns })
   const held = once && ROTATION[prompt] === REST
   useEffect(() => {
     if (held || !visible || !shown) return
+    // One on a page that came drawn has been on show since before the app came.
+    const past = Number(el.current?.getAnimations?.()[0]?.currentTime ?? 0)
     const timer = setTimeout(
       () => setPrompt({ prompt: (prompt + 1) % ROTATION.length, since: returns }),
-      ROTATION[prompt] === REST ? REST_MS : PROMPT_MS,
+      (ROTATION[prompt] === REST ? REST_MS : PROMPT_MS) - past,
     )
     return () => clearTimeout(timer)
   }, [prompt, held, visible, shown, returns])
   const resumed = returns !== since ? ' resumed' : ''
   return {
+    el,
     prompt,
     key: held ? `${prompt}` : `${prompt}.${returns}`,
     className: held ? 'prompt held' : ROTATION[prompt] === REST ? `prompt rest${resumed}` : `prompt${resumed}`,
@@ -74,7 +78,7 @@ export function SearchBox({
   once?: boolean
   waiting?: boolean
 }) {
-  const { prompt, key, className } = usePrompt({ once, shown: !value })
+  const { el, prompt, key, className } = usePrompt({ once, shown: !value })
   const input = useRef<HTMLInputElement>(null)
   const [names, setNames] = useState<NameIndex | null>(null)
   const [focused, setFocused] = useState(false)
@@ -183,7 +187,7 @@ export function SearchBox({
           {ghost ? `${ghost.name}: press Tab to complete` : ''}
         </span>
         {!value && (
-          <span key={key} className={className} aria-hidden="true">
+          <span ref={el} key={key} className={className} aria-hidden="true">
             {ROTATION[prompt]}
           </span>
         )}

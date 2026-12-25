@@ -60,7 +60,7 @@ export function ProjectPage({
     const typed = document.querySelector<HTMLInputElement>('.searchbox input')!.value
     if (typed) onSearch(typed)
     else window.pressed?.click()
-    window.onclick = window.pressed = null
+    window.pressed = null
   })
   useEffect(() => catchUp(), [])
 

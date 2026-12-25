@@ -67,7 +67,8 @@
 - GET / serves the frontend's page with the number of projects in the index
   in its head, which the page's opening sentence gives, and a description of
   the site and its card for search results and link previews (see
-  prerender.home).
+  prerender.home), and in its body the page as the app draws it before any
+  answer (see prerender.Drawn).
 - GET / and GET /p/NUMBER answer a request that asks for Markdown before
   HTML (Accept: text/markdown), as an agent's fetch can: / with /llms.txt,
   and /p/NUMBER with the project as Markdown (see
@@ -473,7 +474,17 @@ def health() -> dict:
 class Assets(StaticFiles):
     """The frontend's scripts, styles and fonts. The build puts a hash of
     what is in each in its name, so a browser may keep one for good rather
-    than ask on a later visit whether it has changed."""
+    than ask on a later visit whether it has changed. One that isn't here is
+    not to be remembered as missing, as Cloudflare would have a browser do for
+    four hours: while a deploy is under way, a page from one server may ask
+    the other for a file it lacks."""
+
+    async def get_response(self, *args, **kwargs) -> Response:
+        try:
+            return await super().get_response(*args, **kwargs)
+        except StarletteHTTPException as e:
+            e.headers = {**(e.headers or {}), "Cache-Control": "no-store"}
+            raise
 
     def file_response(self, *args, **kwargs) -> Response:
         response = super().file_response(*args, **kwargs)
@@ -536,8 +547,12 @@ if FRONTEND_DIR.exists():
     def search_page(request: Request) -> Response:
         if wants_markdown(request):
             return markdown(llms)
-        held = f'<meta name="projects" content="{len(app.state.index.corpus.projects)}" /><link rel="canonical" href="{prerender.ORIGIN}/" />{app.state.home}'
-        return HTMLResponse(page.replace("<title>", f"{held}<title>", 1), headers=VARY)
+        projects = len(app.state.index.corpus.projects)
+        held = f'<meta name="projects" content="{projects}" /><link rel="canonical" href="{prerender.ORIGIN}/" />{app.state.home}'
+        html = page.replace("<title>", f"{held}<title>", 1)
+        if drawn:
+            html = html.replace("</body>", f"{drawn.search(projects)}</body>")
+        return HTMLResponse(html, headers=VARY)
 
     # A browse page is the page's shell without its scripts, which would make
     # a search and draw it over the list: its head, less those but with the
