@@ -27,6 +27,8 @@ What isn't public stays in private repositories, also in Git LFS:
 
 Railway deploys the `Dockerfile` as the `web` service on every push to `main`. Its health check path, `/api/health`, is set in the Railway service settings, not in the repository; it keeps traffic on the old container until the new one has loaded the index, where without it each deploy served 502s for 10 to 25 seconds.
 
+After a push to `main`, run `python3 backend/deployed.py` to wait until the site serves it. It ends within seconds of that, or within half a minute of the deploy failing.
+
 Cloudflare proxies prowl.nu. Railway bills by the byte served, and Cloudflare serves `/assets/` from its cache for nothing. It caches `robots.txt` too, so a change to it reaches crawlers only once its cached copy expires, unless it is purged.
 
 ## Crawlers and agents
