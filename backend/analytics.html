@@ -361,7 +361,11 @@
     <script>
       const EVERY_MS = 10000
       const FOUND = { yes: 'found it', partly: 'found it partly', no: 'did not find it', browsing: 'just browsing', unsaid: 'wrote without choosing' }
-      const SOURCES = { surg: 'SURG', expo: 'Expo', theses: 'Theses', nurj: 'NURJ', leopold: 'Leopold', symposium: 'Symposium' }
+      // The sources searches are filtered by, and what clicks leave for (see sourceLink in the frontend).
+      const SOURCES = {
+        surg: 'SURG', ay_urg: 'AY URG', expo: 'Expo', theses: 'Theses', nurj: 'NURJ', leopold: 'Leopold', symposium: 'Symposium', abstract: 'Abstract source',
+        'expo-pdf': 'Expo PDF', 'thesis-pdf': 'Thesis PDF', 'nurj-pdf': 'NURJ PDF', 'leopold-offered': 'Leopold project descriptions',
+      }
       const CAUSES = { back: 'Shown after coming back from a link', wait: 'Shown after 20 seconds of results' }
       const $ = (id) => document.getElementById(id)
 

@@ -47,7 +47,8 @@ without it (development, scripts) nothing is logged. Each row is
     result's rank in its whole ranking, from 1), "project" (the project a
     page is for) or "similar" (listed under it, with its rank there). A
     click adds link, "page" for the title, which opens the project's page,
-    or else the source a link leaves the site for, and record, the record or
+    or else the source a link leaves the site for ("nurj-pdf" and the like
+    for a file Prowl hosts), and record, the record or
     listing the link is for. An expand adds record, the abstract's.
   - ask, dismiss: seq (the number of the search whose results were on
     screen) and cause, why the question was put: "back" (the visitor came
@@ -164,7 +165,7 @@ VISIT_INSERT = (
 
 VISIT = re.compile(r"[A-Za-z0-9_-]{8,40}")
 ID = re.compile(r"[a-z_]+-\d{4}-\d+")
-LINK = re.compile(r"[a-z_]{1,20}")
+LINK = re.compile(r"[a-z_-]{1,20}")
 BOT = re.compile(r"bot|crawl|spider|slurp|preview|facebookexternalhit|curl|wget|python|httpx|headless", re.IGNORECASE)
 MOBILE = re.compile(r"Mobi|Android|iPhone|iPad")
 
