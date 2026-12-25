@@ -1,17 +1,21 @@
 """Checks of how the search orders results by the disciplines chosen (see search.parts),
 fuses its two rankings (search.fuse), reads a word no project uses (search.Spelling),
-finds quoted phrases (search.shown_text) and names as words (search.bm25_text), and what
-each mode returns (search.Mode).
+finds quoted phrases (search.shown_text) and names as words (search.bm25_text), what
+each mode returns (search.Mode), and how a query is embedded (search.QueryModel).
 
 Usage: uv run --with pytest pytest test_search.py
 """
 
 import random
+import sys
+import threading
+import time
 import zlib
 
 import jellyfish
 import numpy as np
 import pytest
+from huggingface_hub import try_to_load_from_cache
 
 import corpus
 import search
@@ -287,3 +291,42 @@ def test_the_filters_keep_a_project_with_one_record_that_meets_them_all(index, q
     newest = index.search(query, sources, years, n=every, mode=search.Mode.RANKING, newest_first=True).results
     if query:
         assert newest == sorted(found, key=lambda p: -meeting[p["id"]])
+
+
+@pytest.fixture(scope="module")
+def query_model() -> search.QueryModel:
+    if not try_to_load_from_cache(search.QUERY_MODEL, "model.safetensors", revision=search.QUERY_MODEL_REVISION):
+        pytest.skip("the query model is not downloaded")
+    return search.QueryModel()
+
+
+@pytest.mark.parametrize("query", ["", "sleep", "a longer question about how sleep helps memory", "“naïve” 睡眠と記憶?", "sleep and memory " * 100])
+def test_the_traced_model_embeds_as_the_model_does(query_model, query):
+    expected = query_model.model.encode_query(query, normalize_embeddings=True)
+    embedded = query_model.embed(query)
+    assert embedded.dtype == expected.dtype
+    np.testing.assert_array_equal(embedded, expected)
+
+
+def test_an_embedding_does_not_wait_on_other_python(query_model):
+    # A thread running Python keeps the lock for the switch interval each
+    # time the embedding asks for it back, which layer by layer is over a
+    # thousand times.
+    interval, done = sys.getswitchinterval(), threading.Event()
+
+    def busy():
+        while not done.is_set():
+            pass
+
+    thread = threading.Thread(target=busy)
+    sys.setswitchinterval(0.02)
+    thread.start()
+    try:
+        start = time.perf_counter()
+        query_model.embed("sleep and memory")
+        took = time.perf_counter() - start
+    finally:
+        done.set()
+        thread.join()
+        sys.setswitchinterval(interval)
+    assert took < 5

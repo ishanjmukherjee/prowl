@@ -39,7 +39,7 @@ import search
 from pipeline.common import DATA_DIR
 
 CACHE = DATA_DIR / "eval" / "work" / "embeddings.npz"
-CODE = inspect.getsource(search.Dense.model.func) + inspect.getsource(search.Dense.embed)
+CODE = inspect.getsource(search.QueryModel)
 MODEL = " ".join([
     search.QUERY_MODEL,
     search.QUERY_MODEL_REVISION,

@@ -129,6 +129,7 @@ import hashlib
 import itertools
 import json
 import re
+import warnings
 from collections import Counter
 from dataclasses import dataclass
 from enum import StrEnum
@@ -616,6 +617,59 @@ class Spelling:
         return [(w, read) for w in words if (read := self.reading(w)) != w]
 
 
+class QueryModel:
+    """QUERY_MODEL on the CPU, which embeds a query into the index's space.
+
+    The model is traced when it loads, and embeds a query in one call. Run
+    layer by layer from Python it gives up Python's global lock some 1,500
+    times a query, and while another request is running Python it can wait
+    each time for up to 5 ms to get the lock back.
+
+    Its library takes seconds to import, so that waits until one is made. A
+    model already downloaded is loaded without asking the Hub about it: its
+    revision is pinned, so nothing there can be newer."""
+
+    def __init__(self) -> None:
+        from sentence_transformers import SentenceTransformer
+
+        def load(local: bool) -> SentenceTransformer:
+            return SentenceTransformer(QUERY_MODEL, revision=QUERY_MODEL_REVISION, trust_remote_code=True, truncate_dim=DIM, device="cpu", local_files_only=local)
+
+        try:
+            self.model = load(local=True)
+        except OSError:  # not downloaded yet, or not all of it
+            self.model = load(local=False)
+        self.model.requires_grad_(False)  # a trace can't hold weights that ask for gradients
+        example = self.tokens("sleep and memory")
+        with torch.inference_mode(), warnings.catch_warnings():
+            # Of comparisons it takes as settled: each is of what no query's length changes.
+            warnings.simplefilter("ignore", torch.jit.TracerWarning)
+            self.run = torch.jit.trace(self.forward, (example,), check_trace=False)
+            # torch profiles a trace's first two runs, which are slow.
+            for _ in range(2):
+                self.run(example)
+
+    def tokens(self, query: str) -> torch.Tensor:
+        return self.model.preprocess([query], prompt=self.model.prompts["query"])["input_ids"]
+
+    def forward(self, tokens: torch.Tensor) -> torch.Tensor:
+        """What the model's encode_query does with one query's tokens. The
+        attention mask only hides padding, which one query has none of, and
+        tracing can't follow how the model builds it, so there is none."""
+        encoder, *rest = self.model
+        encoder = encoder.model
+        hidden = encoder.model(input_ids=tokens, attention_mask={"full_attention": None}, use_cache=False).last_hidden_state
+        features = {"token_embeddings": encoder.linear(hidden), "attention_mask": torch.ones_like(tokens)}
+        for module in rest:  # pooling, then normalizing
+            features = module(features)
+        return torch.nn.functional.normalize(features["sentence_embedding"][:, :DIM], dim=1).float()
+
+    def embed(self, query: str) -> np.ndarray:
+        """The query's embedding, to the bit what encode_query gives."""
+        with torch.inference_mode():
+            return self.run(self.tokens(query))[0].numpy()
+
+
 class Dense:
     """The dense side: the index's vectors, and the query model that embeds
     a query into their space."""
@@ -646,25 +700,14 @@ class Dense:
         self.doc_project = self.row_project[self.row_is_doc]
 
     @functools.cached_property
-    def model(self):
+    def model(self) -> QueryModel:
         """The query model, loaded when a query is first embedded: the server
         embeds one before it takes requests (app.lifespan), and an eval whose
-        queries' embeddings are kept (eval_index) never needs it. Its library
-        takes seconds to import, so that waits too. A model already downloaded
-        is loaded without asking the Hub about it: its revision is pinned, so
-        nothing there can be newer."""
-        from sentence_transformers import SentenceTransformer
-
-        def load(local: bool) -> SentenceTransformer:
-            return SentenceTransformer(QUERY_MODEL, revision=QUERY_MODEL_REVISION, trust_remote_code=True, truncate_dim=DIM, device="cpu", local_files_only=local)
-
-        try:
-            return load(local=True)
-        except OSError:  # not downloaded yet, or not all of it
-            return load(local=False)
+        queries' embeddings are kept (eval_index) never needs it."""
+        return QueryModel()
 
     def embed(self, query: str) -> np.ndarray:
-        return self.model.encode_query(query, normalize_embeddings=True)
+        return self.model.embed(query)
 
     def scores(self, query: str) -> np.ndarray:
         """Per project, its dense score for the query; -inf for projects
