@@ -3,7 +3,7 @@
 Two reports, each made to be rerun when a source is added or ranking changes.
 Neither is a measure of how good the ranking is: the known items are too few
 and too easy for that (see README, "A proper eval set for ranking"). They
-are floors, there to show a change that breaks something.
+are there to show a change that breaks something.
 
 items: data/eval/known_items.jsonl holds hand-written queries, each with the
 one project it was written for ({query, relevant: [record id], kind}). A

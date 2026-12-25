@@ -28,7 +28,7 @@
 - [ ] Let visitors upload papers or their own research done at Northwestern that is not indexed yet, reviewed before it is indexed.
 - [ ] Google Analytics.
 - [ ] A proper eval set for ranking.
-  - `data/eval/topics.jsonl` and its judgments are a first one (`docs/eval.md`): `backend/eval_rank.py` scores a ranking on them and compares two. The older sets stay as floors: names (`eval_names.py`), known items and broad searches (`eval_topics.py`), and `data/eval/acronyms.jsonl`, which checks only what text a query is embedded as (`docs/search.md`).
+  - `data/eval/topics.jsonl` and its judgments are a first one (`docs/eval.md`): `backend/eval_rank.py` scores a ranking on them and compares two. The older sets stay beside it: names (`eval_names.py`), known items and broad searches (`eval_topics.py`), and `data/eval/acronyms.jsonl`, which checks only what text a query is embedded as (`docs/search.md`).
   - Topics from students, written before they have seen the site. The first set's were written by a model.
   - A person's labels for a sample of the judges' grades (`eval_judge label`, then `eval_judge agreement`), to say how far the judges' "relevant" can be trusted.
   - Searches for a person are still measured only by the names set.

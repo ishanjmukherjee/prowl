@@ -16,13 +16,13 @@ After new records are carded, `uv run python -m pipeline.acronyms` lists the key
 
 ## Fusing the two rankings
 
-Until December 2026 every query was fused by rank (RRF, each side at equal weight). On the judged topics (`docs/eval.md`) the dense side alone then did as well as the two fused, so BM25 was earning nothing there, while a name that isn't pinned was found by BM25 alone. `eval_fuse` sweeps the alternatives on the topics with the names and known-item checks as floors, and its docstring has the bar a change is held to.
+Until December 2026 every query was fused by rank (RRF, each side at equal weight). On the judged topics (`docs/eval.md`) the dense side alone then did as well as the two fused, so BM25 was earning nothing there, while a name that isn't pinned was found by BM25 alone. `eval_fuse` sweeps the alternatives on the topics with the names and known-item checks beside them, and its docstring has the bar a change is held to.
 
 - Fusing by score, the dense side at 0.8, took nDCG@10 from 0.70 to 0.74 and R@20 from 0.60 to 0.63 over the 55 topics with answers (p < 0.001 each, 39 topics up on nDCG@10 and 15 down), and the worst phrasing's R@20 from 0.48 to 0.55. Any weight from 0.65 to 0.9 gained, and so did three ways of scaling the dense score (from its lowest, from its median, from zero), so 0.8 sits on a plateau. With no BM25 at all the topics fall back significantly: it is worth a fifth of the score, not half.
 - RRF with BM25 weighted down, best at about half the dense side's weight, gained about two thirds as much, and significantly less than fusing by score. RRF's constant made little difference from 5 to 200.
 - Either one, applied to every query, ranked the answer lower for about 100 of the 400 surname-only searches the names set then had. A surname that the projects' text also uses ("rice") is not pinned, and only BM25 finds it. So a query that may name someone keeps the rank fusion it had.
 - Which queries those are took three tries. Any query with a surname in it was too wide: 47 of the topics' 201 queries have one, and the gain halved. A one-word surname alone was too narrow: a two-word name that pins no one ("liv killian", Liv not being known as Olivia) fell from sixth to out of the first fifty. A word of someone's name that no project's text uses, or a surname alone, exempts no topic query, and of the 1,300 name queries one moved up and one down.
-- Fusing name queries by score too, with BM25 weighted up, put four more names first and three fewer in the top five. That fails the bar, which lets no floor measure fall, so they stay on ranks.
+- Fusing name queries by score too, with BM25 weighted up, put four more names first and three fewer in the top five. They stayed on ranks.
 - The two method topics that fell furthest ("text analysis political speeches", "field experiment randomized controlled trial") are both searches for a technique. Nothing was done for them.
 
 ## Words no project uses

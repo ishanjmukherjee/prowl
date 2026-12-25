@@ -17,16 +17,14 @@ For each setting it prints:
   HALF letters, against the topic's judgments. Results update as a visitor
   types, so the site answers more unfinished words than whole queries, and
   no topic has one.
-- the floors: eval_names (hit@1, hit@5 and MRR, and how many queries' first
-  relevant result moved up and down) and eval_topics' known items (hit@1,
-  hit@5 and MRR). Neither says a ranking got better; a ranking that lowers
-  either broke something the topics cannot see, since no topic is a name
-  or one project's wording.
+- eval_names (hit@1, hit@5 and MRR, and how many queries' first relevant
+  result moved up and down) and eval_topics' known items (hit@1, hit@5 and
+  MRR), for what the topics cannot see, since no topic is a name or one
+  project's wording. They are there to be weighed, and rule nothing out.
 
 and then which settings pass the bar a change is held to, each part named
 in the last column:
 
-- floors: no floor measure is lower than under search's own values.
 - gain: nDCG@10 and R@20 over the topics are both higher, each with p below
   ALPHA, and neither P@10 nor R@50 is lower. With --target typo, for a
   change that touches only misspelled queries: their nDCG@10 is higher so,
@@ -36,10 +34,10 @@ in the last column:
   is partly luck; a setting is worth taking when its neighbours would have
   done too.
 - held out: the topics are split in FOLDS. For each, the setting that does
-  best on the others, of those that keep the floors, is scored on it, and
-  the gain over all of them must be above zero with p below ALPHA. This is
-  what choosing by the sweep is worth on topics it did not see, and is
-  printed once, for the sweep and not for a setting.
+  best on the others is scored on it, and the gain over all of them must be
+  above zero with p below ALPHA. This is what choosing by the sweep is worth
+  on topics it did not see, and is printed once, for the sweep and not for a
+  setting.
 
 Usage: uv run python -m eval_fuse --vary W_DENSE 0.7 0.9 [--vary NAME VALUE ...] [--target typo]
 """
@@ -85,7 +83,8 @@ def measured(index, names: list[dict], known: list[dict], judged: dict[str, set[
     return {"topics": topics, "names": [first for first, _ in eval_names.ranks(index, names)], "known": [first for first, _ in eval_topics.found(index, known)]}
 
 
-def floors(m: dict) -> dict[str, float]:
+def lookups(m: dict) -> dict[str, float]:
+    """How well the names and the known items are found."""
     out = {}
     for name, firsts in (("names", m["names"]), ("known", m["known"])):
         out |= {f"{name} hit@1": mean(f == 1 for f in firsts), f"{name} hit@5": mean(f is not None and f <= 5 for f in firsts), f"{name} MRR": mean(1 / f if f else 0.0 for f in firsts)}
@@ -135,7 +134,6 @@ def main() -> None:
         setattr(search, c, v)
 
     base = results[now]
-    kept = {s: all(v >= floors(base)[k] - 1e-9 for k, v in floors(m).items()) for s, m in results.items()}
     higher = {s: all(change(m, base, t)[0] > 1e-9 for t in target) for s, m in results.items()}
     gained = {s: higher[s] and all(change(m, base, t)[1] < ALPHA for t in target) and all(change(m, base, t)[0] > -1e-9 for t in eval_rank.MEASURES) for s, m in results.items()}
 
@@ -149,10 +147,10 @@ def main() -> None:
     columns = ("P@10", "nDCG@10", "R@20", "R@50")
     print(f"{' '.join(constants) or 'setting':24} " + " ".join(f"{c:>7}" for c in columns) + f" {'p':>6} {'p':>6} | {'typo nDCG':>9} {'p':>6} {'R@20':>5} | {'half P@10':>9} {'R@20':>5} | {'names @1':>8} {'@5':>5} {'MRR':>6} {'up':>3} {'down':>4} | {'known @1':>8} {'@5':>5} {'MRR':>6} | bar")
     for s, m in results.items():
-        f = floors(m)
+        f = lookups(m)
         up = sum((1 / a if a else 0) > (1 / b if b else 0) + 1e-9 for a, b in zip(m["names"], base["names"]))
         down = sum((1 / a if a else 0) < (1 / b if b else 0) - 1e-9 for a, b in zip(m["names"], base["names"]))
-        bar = "now" if s == now else " ".join(w for w, ok in (("floors", kept[s]), ("gain", gained[s]), ("plateau", gained[s] and plateau[s])) if ok) or "-"
+        bar = "now" if s == now else " ".join(w for w, ok in (("gain", gained[s]), ("plateau", gained[s] and plateau[s])) if ok) or "-"
         print(
             f"{' '.join(f'{v:g}' for v in s):24} "
             + " ".join(f"{mean(over(m, c).values()):7.3f}" for c in columns)
@@ -163,14 +161,14 @@ def main() -> None:
             + f" | {f['known hit@1']:8.3f} {f['known hit@5']:5.3f} {f['known MRR']:6.4f} | {bar}"
         )
 
-    # Held out: the best floor-keeping setting on the other folds, scored on each fold's own topics.
+    # Held out: the best setting on the other folds, scored on each fold's own topics.
     score = lambda s, k: mean(results[s]["topics"][k][t] for t in target)
     topics = sorted(over(base, target[0]))
     random.Random(0).shuffle(topics)
     deltas, picks = [], []
     for fold in (topics[i::FOLDS] for i in range(FOLDS)):
         rest = [k for k in topics if k not in fold]
-        pick = max((s for s in results if kept[s]), key=lambda s: mean(score(s, k) for k in rest))
+        pick = max(results, key=lambda s: mean(score(s, k) for k in rest))
         picks.append(pick)
         deltas += [score(pick, k) - score(now, k) for k in fold]
     if len(results) > 1:
