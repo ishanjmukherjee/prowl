@@ -28,7 +28,8 @@ What a request says of its visitor:
   - X-Edge-Bot: whether Cloudflare knows the client for a crawler or other
     well-behaved bot (its cf.client.bot), "true" or "false". Crawlers that
     run the page's scripts, as Google's does, get a visit id as a person's
-    browser does; the analytics page leaves out the visits this marks.
+    browser does; the analytics page leaves out the visits this marks, and
+    those of the crawler that automated() knows by its window.
 - Its User-Agent, kept whole.
 - Its Client Hints, which Chrome, Edge and the browsers built on Chromium
   send in place of what their User-Agent no longer says: it gives every Mac
@@ -116,6 +117,9 @@ CLIENT = {
     "view": ("view", re.compile(r"\d{1,5}x\d{1,5}")),
     "referrer": ("ref", re.compile(r"[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*")),
 }
+# The crawler automated() describes: its screen and window, and its User-Agent.
+CRAWLER_WINDOW = ("1920x1080@1", "1919x992")
+CRAWLER_AGENT = re.compile(r"\(X11; Linux x86_64\).* Chrome/")
 LONGEST = 100  # characters of any one field
 LONGEST_AGENT = 1000  # characters of a User-Agent, which run to about 300
 
@@ -215,6 +219,22 @@ def on_campus(ip, asn: int | None) -> bool | None:
         return None
     ip = ipaddress.ip_address(str(ip))
     return any(ip in n for n in NORTHWESTERN)
+
+
+def automated(row: dict | None) -> bool:
+    """Whether a visit, from its row of the visits table, is a program's:
+    one Cloudflare knows for a crawler, or one of the crawler that calls
+    itself Chrome on Linux and comes through proxies in many countries.
+    Nothing that crawler sends names it, and its addresses and time zones
+    change with each visit, but its window is always 1919 by 992 on a
+    1920 by 1080 screen, a pixel narrower than a maximized one. All three
+    must match, since people do have that screen and that system; Chrome's
+    version is left out, as it moves with each release."""
+    if not row:
+        return False
+    if row.get("bot"):
+        return True
+    return (row.get("screen"), row.get("view")) == CRAWLER_WINDOW and bool(CRAWLER_AGENT.search(row.get("user_agent") or ""))
 
 
 def version(*parts) -> str:

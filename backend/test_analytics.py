@@ -159,6 +159,30 @@ def test_a_crawler_cloudflare_knows_is_left_out():
     assert got["visits"] == 2 and sorted(t["q"] for v in got["recent"] for t in v["story"]) == ["kelp", "reef"]
 
 
+def test_the_crawler_known_by_its_window_is_left_out():
+    import visitors
+
+    linux = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/{}.0.0.0 Safari/537.36"
+    windows = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+
+    def visitor(agent, screen="1920x1080@1", view="1919x992"):
+        headers = {"x-edge-key": "k", "cf-connecting-ip": "192.0.2.1", "x-edge-bot": "false", "user-agent": agent}
+        return visitors.request(headers | {"x-client": f"tz=America%2FPhoenix&lang=en-US&screen={screen}&view={view}"}, None, "k")
+
+    crawlers = {"c1": visitor(linux.format(159)), "c2": visitor(linux.format(160))}
+    people = {
+        "maximized": visitor(linux.format(159), view="1920x993"),
+        "other screen": visitor(linux.format(159), screen="2560x1440@1"),
+        "windows": visitor(windows),
+        "no window": visitors.request({"user-agent": linux.format(159)}, "192.0.2.1", "k"),
+    }
+    # The crawler opens a page of results past the last, and the site moves it to the last.
+    events = [e for v in crawlers for e in (search(v, 0, "coral", 1, cause="load"), search(v, 1, "coral", 2, cause="page"))]
+    events += [e for v in people for e in typed(v, 100, v)]
+    got = analytics.summarize(sorted(events, key=lambda e: e["at"]), [], None, at(3600), False, named, who=crawlers | people)
+    assert got["visits"] == len(people) and {q["q"] for q in got["queries"]} == set(people)
+
+
 def test_a_search_nobody_clicked_on_needs_enough_visits():
     events = [e for i in range(analytics.UNCLICKED) for e in typed(f"v{i}", 100 * i, "reef")]
     assert [q["q"] for q in count(events)["unclicked"]] == ["reef"]
