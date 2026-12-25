@@ -140,6 +140,11 @@ def test_a_query_is_embedded_once_across_runs(tmp_path, monkeypatch):
     third = eval_index.Kept(embed)
     assert (third("sleep").tolist(), third("memory").tolist()) == ([5, 5, 5], [6, 6, 6])
     assert asked == ["sleep", "memory"]
-    # Another model's are not read.
+    # Those made with another model, code or library are not read, and the
+    # next run writes the store anew.
     monkeypatch.setattr(eval_index, "MODEL", "another")
-    assert eval_index.Kept(embed).vectors == {}
+    fourth = eval_index.Kept(embed)
+    assert fourth.vectors == {}
+    fourth("sleep")
+    fourth.save()
+    assert list(eval_index.Kept(embed).vectors) == ["sleep"]
