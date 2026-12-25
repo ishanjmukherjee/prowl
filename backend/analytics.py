@@ -15,7 +15,9 @@ What is counted, and the numbers that decide it:
   User-Agent says, and one that is a person's cannot be told from those. A
   visit any of whose events is a bot's is left out, as is one Cloudflare
   knows for a crawler (see visitors), and so is the site's own testing
-  unless it is asked for.
+  unless it is asked for. Agents' visits (device "agent", see querylog) are
+  people's doing at one remove, so they are left out of the visitors but
+  counted, and with agents they join them.
 - Results update as a visitor types, so most searches are of a query half
   typed. A visit's searches that were on screen (see querylog) are taken in
   order, those in a row with the same query, lowercased and its spaces
@@ -204,7 +206,7 @@ def share(part: int, whole: int) -> float | None:
 
 
 def summarize(
-    events: list[dict], responses: list[dict], since: datetime | None, now: datetime, internal: bool, named, page: int = 1, who: dict[str, dict] | None = None
+    events: list[dict], responses: list[dict], since: datetime | None, now: datetime, internal: bool, named, page: int = 1, who: dict[str, dict] | None = None, agents: bool = False
 ) -> dict:
     """What the page shows, from what read returns, with the page-th PAGE of
     visits replayed. named gives a project's {title, number} from the id an
@@ -218,11 +220,18 @@ def summarize(
         answers[r["visit"]].append(r)
 
     visits = []
+    driven = 0  # agents' visits
     for id, mine in by_visit.items():
-        if any(e["data"].get("device") == "bot" for e in mine) or (who.get(id) or {}).get("bot") or (not internal and any(e["internal"] for e in mine)):
+        agent = any(e["data"].get("device") == "agent" for e in mine)
+        # Cloudflare knows some agents too, and flags them as it does crawlers.
+        if any(e["data"].get("device") == "bot" for e in mine) or ((who.get(id) or {}).get("bot") and not agent) or (not internal and any(e["internal"] for e in mine)):
             continue
         if since is not None and mine[-1]["at"] < since:
             continue
+        if agent:
+            driven += 1
+            if not agents:
+                continue
         visits.append(
             {"id": id, "events": mine, "searches": settled(mine), "at": mine[0]["at"], "device": mine[0]["data"].get("device"), "who": visitors.describe(who.get(id))}
         )
@@ -325,6 +334,7 @@ def summarize(
     recent = replayed[(page - 1) * PAGE : page * PAGE]
     return {
         "visits": len(visits),
+        "agents": driven,
         "searches": len(searches),
         "clicked": share(sum(bool(s["clicks"]) for s in searches), len(searches)),
         "nothing": share(sum(s["total"] == 0 for s in searches), len(searches)),
@@ -361,7 +371,7 @@ def summarize(
     }
 
 
-def summary(span: str, internal: bool, named, page: int = 1) -> dict | None:
+def summary(span: str, internal: bool, named, page: int = 1, agents: bool = False) -> dict | None:
     """The page's numbers for one of RANGES, with the page-th PAGE of visits
     replayed; None when the log could not be read."""
     now = datetime.now(UTC)
@@ -371,4 +381,4 @@ def summary(span: str, internal: bool, named, page: int = 1) -> dict | None:
     if got is None:
         return None
     events, responses, who = got
-    return summarize(events, responses, since, now, internal, named, page, who)
+    return summarize(events, responses, since, now, internal, named, page, who, agents)

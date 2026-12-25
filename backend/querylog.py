@@ -14,12 +14,13 @@ without it (development, scripts) nothing is logged. Each row is
   a visitor (see Ask in frontend/src/feedback/Ask.tsx): "ask" (it came
   into view) or "dismiss" (the visitor closed it). An answer to it is a row
   of the feedback table (see feedback) with the same visit.
-- internal: the visitor marked their browser as the site's own (opening
-  /?internal=1 once sets it, /?internal=0 clears it), so that building and
-  testing the site can be left out of what visitors do
+- internal: the browser is one the site is built and tested on, so that this
+  can be left out of what visitors do: it was marked as the site's own
+  (opening /?internal=1 once sets it, /?internal=0 clears it), or has the
+  page from its own machine (see internal in frontend/src/telemetry.ts)
 - data: the rest, as JSON:
-  - every kind: device ("mobile", "desktop" or "bot", read from the
-    User-Agent, which is not kept) and sha, the commit the server runs
+  - every kind: device ("mobile", "desktop", "agent" or "bot", see
+    device) and sha, the commit the server runs
   - search: q as sent, source (the source filters chosen, empty for none;
     before 2026-11-25 the one chosen, or None), from, to, discipline (the ids of the
     disciplines chosen, empty for none), n, offset, total, results (the ids
@@ -55,9 +56,10 @@ without it (development, scripts) nothing is logged. Each row is
     back from a link they followed out of a result) or "wait" (a search's
     results had been on screen for a while)
 
-A search whose User-Agent is a bot's (see device) is not logged: crawlers
-that run the page's scripts load it hundreds of thousands of times a day,
-each load a search and a visit of its own. Whatever else a bot does is
+A search a bot made (see device) is not logged, nor is the one a page opened
+on in an agent's headless browser: crawlers that run the page's scripts load
+it hundreds of thousands of times a day, each load a search and a visit of
+its own. Whatever else a bot does is
 logged, as device "bot".
 
 Results update as a visitor types, so most searches are of a query half
@@ -161,10 +163,11 @@ ALTER TABLE visits ADD COLUMN IF NOT EXISTS platform text;
 ALTER TABLE visits ADD COLUMN IF NOT EXISTS platform_version text;
 ALTER TABLE visits ADD COLUMN IF NOT EXISTS model text;
 ALTER TABLE visits ADD COLUMN IF NOT EXISTS brands text;
+ALTER TABLE visits ADD COLUMN IF NOT EXISTS driven boolean;
 """
 EVENT_INSERT = "INSERT INTO events (at, visit, kind, internal, data, ip) VALUES (%s, %s, %s, %s, %s, %s)"
 # A visit's first row stands; the browser's fields fill in where it lacked them.
-FILL = ("timezone", "language", "screen", "view", "referrer", "platform", "platform_version", "model", "brands")
+FILL = ("timezone", "language", "screen", "view", "referrer", "platform", "platform_version", "model", "brands", "driven")
 VISIT_INSERT = (
     f"INSERT INTO visits (visit, first, {', '.join(visitors.FIELDS)}) VALUES ({', '.join(['%s'] * (len(visitors.FIELDS) + 2))}) "
     f"ON CONFLICT (visit) DO UPDATE SET {', '.join(f'{c} = COALESCE(visits.{c}, EXCLUDED.{c})' for c in FILL)}"
@@ -173,16 +176,30 @@ VISIT_INSERT = (
 VISIT = re.compile(r"[A-Za-z0-9_-]{8,40}")
 ID = re.compile(r"[a-z_]+-\d{4}-\d+")
 LINK = re.compile(r"[a-z_-]{1,20}")
+# Agents that fetch or browse for someone (ChatGPT-User, Claude-User,
+# Claude-Agent), and the browser panes of the apps coding agents work in,
+# which add the app's name.
+AGENT = re.compile(r"-(user|agent)\b|\b(claude|code|codex|cursor|windsurf|antigravity)/", re.IGNORECASE)
 BOT = re.compile(r"bot|crawl|spider|slurp|preview|facebookexternalhit|curl|wget|python|httpx|headless", re.IGNORECASE)
+HEADLESS = re.compile("headless", re.IGNORECASE)
 MOBILE = re.compile(r"Mobi|Android|iPhone|iPad")
 
 
-def device(user_agent: str | None) -> str:
-    """What a User-Agent says made a request: "bot" for none at all or one
-    with any of BOT's words, which crawlers, link previews and scripts name
-    themselves with; else "mobile" or "desktop"."""
+def device(user_agent: str | None, driven: bool | None = None) -> str:
+    """What made a request: "agent" for a User-Agent with any of AGENT's names
+    (looked for first, as ChatGPT-User's links to a page called bot), and for
+    a browser that says a program drives it (driven, see visitors), headless
+    or not; "bot" for a User-Agent that is missing or has any of BOT's words,
+    which crawlers, link previews and scripts name themselves with; else
+    "mobile" or "desktop"."""
+    if user_agent and AGENT.search(user_agent):
+        return "agent"
+    if driven and user_agent:
+        user_agent = HEADLESS.sub("", user_agent)
     if not user_agent or BOT.search(user_agent):
         return "bot"
+    if driven:
+        return "agent"
     return "mobile" if MOBILE.search(user_agent) else "desktop"
 
 
@@ -250,10 +267,12 @@ class QueryLog:
 
     def put(self, visit: str | None, kind: str, internal: bool, user_agent: str | None, data: dict, who: dict | None = None) -> None:
         """Queue an event, with what visitors.request says of its visitor
-        (who); dropped when logging is off, when it is a bot's search, or
-        when the queue is full."""
-        by = device(user_agent)
-        if not self.thread or (kind == "search" and by == "bot"):
+        (who); dropped when logging is off, when it is a search not logged
+        (see the module's docstring), or when the queue is full."""
+        by = device(user_agent, who and who["driven"])
+        if not self.thread:
+            return
+        if kind == "search" and (by == "bot" or (HEADLESS.search(user_agent or "") and data.get("cause") in (None, "load"))):
             return
         at = datetime.now(UTC)
         row = (at, visit, kind, internal, json.dumps(data | {"device": by, "sha": self.sha}), who and who["ip"])

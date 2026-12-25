@@ -87,7 +87,7 @@ test.each([true, false])('the app opens on the early search, sent as its own wou
     expect(visit).toBeTruthy()
     expect(headers).toEqual({ ...own.headers, 'X-Visit': visit })
     expect(headers).toMatchObject({ 'X-Seq': '1', 'X-Cause': 'load' })
-    expect(headers['X-Internal']).toBe(storage && path === '/?internal=1' ? '1' : undefined)
+    expect(headers['X-Internal']).toBe(path === '/?internal=1' ? '1' : undefined)
 
     // The next is of the same visit, and numbered after it.
     const next = await appSearch()

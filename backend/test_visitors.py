@@ -67,9 +67,10 @@ def test_a_city_in_utf8_is_read_as_such():
 
 def test_only_well_formed_browser_fields_are_kept():
     bad = "tz=../../etc&lang=<script>&screen=big&view=1x1&ref=Evil.COM%2Fpath"
-    assert visitors.client(bad) == {"timezone": None, "language": None, "screen": None, "view": "1x1", "referrer": None}
+    assert visitors.client(bad) == {"timezone": None, "language": None, "screen": None, "view": "1x1", "referrer": None, "driven": None}
+    assert visitors.client("auto=1")["driven"] is True and visitors.client("auto=yes")["driven"] is None
     assert visitors.client("ref=Mail.Google.com")["referrer"] == "mail.google.com"
-    assert visitors.client(None) == visitors.client(12) == dict.fromkeys(visitors.CLIENT)
+    assert visitors.client(None) == visitors.client(12) == dict.fromkeys((*visitors.CLIENT, "driven"))
     # A report's client field stands in for the header, which a beacon cannot send.
     assert visitors.request({}, None, KEY, sent="tz=Asia%2FKolkata")["timezone"] == "Asia/Kolkata"
 

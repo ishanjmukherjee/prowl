@@ -23,23 +23,29 @@ function nextSeq() {
   return seq
 }
 
+const LOCAL = ['localhost', '127.0.0.1', '[::1]']
+
 // Whether this browser is one the site is built and tested on, whose searches
 // the log sets apart from visitors': opening /?internal=1 once marks it so
-// from then on, and /?internal=0 unmarks it.
+// from then on, and /?internal=0 unmarks it. A page served from this machine
+// is always so.
 export const internal = (() => {
+  if (LOCAL.includes(window.location.hostname)) return true
+  const mark = new URLSearchParams(window.location.search).get('internal')
   try {
-    const mark = new URLSearchParams(window.location.search).get('internal')
     if (mark === '1') window.localStorage.setItem('internal', '1')
     if (mark === '0') window.localStorage.removeItem('internal')
     return window.localStorage.getItem('internal') === '1'
   } catch {
-    return false
+    // Storage is refused, so the mark lasts until the page is left.
+    return mark === '1'
   }
 })()
 
 // What the browser says of where it is and what it shows, for the log's
 // visits table (see backend/visitors.py): its time zone, first language,
-// screen and window, and the site that linked here, if another.
+// screen and window, the site that linked here, if another, and whether a
+// program drives it, as an agent's browser says (navigator.webdriver).
 export const clientInfo = (() => {
   const info = new URLSearchParams()
   try {
@@ -57,6 +63,7 @@ export const clientInfo = (() => {
   } catch {
     // Left out.
   }
+  if (navigator.webdriver) info.set('auto', '1')
   return info.toString()
 })()
 

@@ -165,6 +165,18 @@ def test_a_crawler_cloudflare_knows_is_left_out():
     assert got["visits"] == 2 and sorted(t["q"] for v in got["recent"] for t in v["story"]) == ["kelp", "reef"]
 
 
+def test_agents_visits_are_apart_unless_asked_for():
+    events = typed("person", 0, "coral") + typed("theirs", 100, "reef", device="agent") + [e | {"internal": True} for e in typed("ours", 200, "kelp", device="agent")]
+    # Cloudflare flags some agents as it does crawlers.
+    who = {"theirs": {"bot": True, "driven": True}}
+
+    def got(**more):
+        return analytics.summarize(events, [], None, at(3600), False, named, who=who, **more)
+
+    assert (got()["visits"], got()["agents"], got()["devices"]) == (1, 1, {"desktop": 1})
+    assert (got(agents=True)["visits"], got(agents=True)["devices"]) == (2, {"desktop": 1, "agent": 1})
+
+
 def test_a_search_nobody_clicked_on_needs_enough_visits():
     events = [e for i in range(analytics.UNCLICKED) for e in typed(f"v{i}", 100 * i, "reef")]
     assert [q["q"] for q in count(events)["unclicked"]] == ["reef"]
