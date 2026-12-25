@@ -49,6 +49,14 @@ def test_a_search_answers_as_a_search_response(client, params):
     responses.SearchResponse.model_validate(resp.json())
 
 
+def test_a_search_sent_ahead_of_its_visitor_is_answered_and_not_logged(client, monkeypatch):
+    logged = []
+    monkeypatch.setattr(app.app.state.log, "put", lambda visit, kind, *_: logged.append((visit, kind)))
+    sent = [client.get("/api/search", params={"q": "sleep"}, headers={"X-Visit": f"visit-{cause}", "X-Cause": cause}).json() for cause in ("ahead", "page")]
+    assert sent[0] == sent[1] and sent[0]["results"]
+    assert logged == [("visit-page", "search")]
+
+
 def test_the_searches_show_what_they_check(client):
     # Else the parameters above leave a part of SearchResponse unchecked.
     assert client.get("/api/search", params={"q": "mahler", "discipline": ["music", "history"]}).json()["filed"]

@@ -2,7 +2,8 @@ import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState }
 import { load, type Trouble } from '../api/request.ts'
 import type { SearchResponse } from '../api/types.ts'
 import { type Kept, show } from '../kept.ts'
-import { type Cause, onScreen, searchHeaders } from '../telemetry.ts'
+import { type Cause, lastSeq, onScreen, searchHeaders } from '../telemetry.ts'
+import { takeAhead } from './ahead.ts'
 import { apiUrl, PAGE, type Query, searchUrl } from './query.ts'
 import { type Answer, shown } from './shown.ts'
 
@@ -19,7 +20,8 @@ const DEBOUNCE_MS = 200
 // gives what the latest answer shows. A search returned to shows the answer
 // kept of it, and is sent all the same, since that is what logs it: nothing on
 // the page then waits for the answer or says that none came, and the same
-// answer again changes nothing. A search for a page past the last, as
+// answer again changes nothing. So it is with a search that was asked for
+// ahead, once either answer has come. A search for a page past the last, as
 // from a link made when there were more results or fewer to a page, is not
 // shown: onPastLast is told the last page instead.
 export function useSearch(nav: Nav, onPastLast: (last: number) => void) {
@@ -49,23 +51,32 @@ export function useSearch(nav: Nav, onPastLast: (last: number) => void) {
       filtered.current = now
     }
     const controller = new AbortController()
+    const ahead = takeAhead(query)
+    const answer = (response: SearchResponse, seq: number) => {
+      onScreen.seq = seq
+      setAnswered({ request: { query, seq, url }, response, opened: new Set() })
+      setTrouble(null)
+    }
     const timer = setTimeout(
       async () => {
         setLoading(true)
         setTrouble((t) => (t === 'stopped' ? 'retrying' : t))
+        // What was asked for ahead goes by the number of the search sent now,
+        // unless that one's own answer comes first, which ends it.
+        ahead?.answer.then((response) => {
+          if (response && !ahead.turn.signal.aborted) answer(response, lastSeq())
+        })
         try {
           const { resp, headers } = await load(apiUrl(query), controller.signal, setTrouble, () => searchHeaders(cause, left))
           if (!resp.ok) throw new Error(`/api/search returned ${resp.status}`)
           const response: SearchResponse = await resp.json()
           if (controller.signal.aborted) return
+          ahead?.turn.abort()
           if (response.results.length === 0 && response.total > 0) {
             pastLast(Math.ceil(response.total / PAGE))
             return
           }
-          const seq = Number(headers['X-Seq'])
-          onScreen.seq = seq
-          setAnswered({ request: { query, seq, url }, response, opened: new Set() })
-          setTrouble(null)
+          answer(response, Number(headers['X-Seq']))
         } catch (e) {
           if (controller.signal.aborted) return
           console.error(e)
@@ -78,6 +89,7 @@ export function useSearch(nav: Nav, onPastLast: (last: number) => void) {
     return () => {
       clearTimeout(timer)
       controller.abort()
+      ahead?.turn.abort()
     }
   }, [nav])
 
@@ -89,6 +101,6 @@ export function useSearch(nav: Nav, onPastLast: (last: number) => void) {
     return () => show(null)
   }, [answered])
   const opened = answered?.opened ?? null
-  if (nav.kept) return { view, opened, loading: false, trouble: null }
+  if (nav.kept || answered?.request.query === nav.query) return { view, opened, loading: false, trouble: null }
   return { view, opened, loading: loading && trouble !== 'stopped', trouble }
 }

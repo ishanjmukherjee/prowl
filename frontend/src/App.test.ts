@@ -15,7 +15,8 @@ import { onScreen } from './telemetry.ts'
 const projects = Object.keys(data).map(fixture)
 const HEIGHT = 1000 // of each result, under a header as tall
 
-type Sent = { url: string; headers: Record<string, string>; answer: (body: SearchResponse | number) => void }
+type Init = { headers: Record<string, string>; signal: AbortSignal; priority?: string }
+type Sent = Init & { url: string; answer: (body: SearchResponse | number) => void }
 let sent: Sent[]
 let root: Root
 
@@ -29,6 +30,7 @@ const titles = () => [...document.querySelectorAll('main .result h2')].map((h) =
 const asked = () => sent.map(({ url, headers: h }) => [new URL(url, 'https://prowl.nu').search, h['X-Cause'], h['X-Seq'], h['X-Shown']])
 const last = () => sent[sent.length - 1]
 const next = () => document.querySelector<HTMLElement>('.pager a[rel=next]')!.click()
+const notice = () => document.querySelector('main [role=status]')!.textContent
 
 // Waits for the next search to be sent, and answers it unless told not to.
 async function searched(n: number, answered = true) {
@@ -45,6 +47,20 @@ async function go(delta: number) {
   window.history.go(delta)
   await turn()
 }
+// As a visitor does. happy-dom tells no one of a scroll.
+function scroll(y: number) {
+  window.scrollTo(0, y)
+  window.dispatchEvent(new Event('scroll'))
+}
+// What changes in the results while act runs.
+async function changes(act: () => Promise<unknown>) {
+  const seen: MutationRecord[] = []
+  const observer = new MutationObserver((l) => seen.push(...l))
+  observer.observe(document.querySelector('main')!, { subtree: true, childList: true, characterData: true, attributes: true })
+  await act()
+  observer.disconnect()
+  return seen
+}
 
 beforeEach(async () => {
   sent = []
@@ -55,19 +71,19 @@ beforeEach(async () => {
   localStorage.setItem('asked', JSON.stringify({ at: Date.now(), answered: true }))
   vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { sendBeacon: () => true }))
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  vi.stubGlobal('fetch', (url: string, { headers, signal }: { headers: Record<string, string>; signal: AbortSignal }) => {
+  vi.stubGlobal('fetch', (url: string, { headers, signal, priority }: Init) => {
     if (url === `/api/project/${projects[0].share}`) return Promise.resolve(new Response(JSON.stringify({ project: projects[0], similar: [] })))
     if (!url.startsWith('/api/search')) return new Promise(() => {}) // the names, or an event
     return new Promise((resolve, reject) => {
       signal.addEventListener('abort', () => reject(signal.reason))
       const answer = (body: SearchResponse | number) =>
         resolve(typeof body === 'number' ? new Response('error', { status: body }) : new Response(JSON.stringify(body)))
-      sent.push({ url, headers, answer })
+      sent.push({ url, headers, signal, priority, answer })
     })
   })
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const main = document.querySelector('main')!
-    const top = HEIGHT * (1 + [...main.children].filter((el) => el.matches('.result, .ask')).indexOf(this)) - window.scrollY
+    const top = HEIGHT * (1 + [...main.children].filter((el) => el.matches('.result, .ask, .pager')).indexOf(this)) - window.scrollY
     return new DOMRect(0, top, 100, HEIGHT)
   })
   // Which happy-dom hasn't got.
@@ -105,12 +121,7 @@ test('Back shows the page before at once, where the visitor was, and the log is 
   expect([titles(), window.scrollY]).toEqual([two, 1200])
   await searched(4, false)
   // The answer changes nothing on the page.
-  const changes: MutationRecord[] = []
-  const observer = new MutationObserver((l) => changes.push(...l))
-  observer.observe(document.querySelector('main')!, { subtree: true, childList: true, characterData: true, attributes: true })
-  await searched(4)
-  observer.disconnect()
-  expect(changes).toEqual([])
+  expect(await changes(() => searched(4))).toEqual([])
   expect(window.scrollY).toBe(1200)
 
   await go(-1)
@@ -136,14 +147,14 @@ test('nothing is said of an answer that doesn’t come, until the visitor asks f
   last().answer(500)
   await new Promise((r) => setTimeout(r, 20))
   expect(titles()).toEqual(one)
-  expect(document.querySelector('main [role=status]')!.textContent).toBe('')
+  expect(notice()).toBe('')
   // What is on screen is still the first search's.
   expect(onScreen.seq).toBe(1)
 
   next()
   await searched(4, false)
   last().answer(500)
-  await vi.waitFor(() => expect(document.querySelector('main [role=status]')!.textContent).toContain('went wrong'))
+  await vi.waitFor(() => expect(notice()).toContain('went wrong'))
 })
 
 test('Back before an answer came asks again, and doesn’t show the search before as if it were its answer', async () => {
@@ -216,4 +227,121 @@ test('a filter is searched at once, and of several changed in a row only the fir
     ['?q=sleep&source=surg', 'filter'],
     [expect.stringMatching(/^\?q=sleep(&source=\w+){4}$/), 'filter'],
   ])
+})
+
+const NEAR = 4 * HEIGHT - 2 * window.innerHeight + 1 // the pager comes after three results
+
+// Each has a search of its own: what one leaves is kept, and shown if asked for again.
+test('the next page, asked for near the end of this one, is shown on the press, and the log is told as ever', async () => {
+  await open('/?q=reef')
+  await searched(1)
+  const one = titles()
+  scroll(NEAR - 1)
+  scroll(NEAR - 2)
+  expect(sent).toHaveLength(1)
+  scroll(NEAR)
+  scroll(NEAR + 500)
+  expect(sent).toHaveLength(2)
+  expect(last().priority).toBe('low')
+  const body = answer(last().url)
+  last().answer(body)
+  await turn()
+  expect(titles()).toEqual(one)
+
+  next()
+  await searched(3, false)
+  await turn()
+  expect([titles(), window.scrollY, onScreen.seq]).toEqual([body.results.map((p) => p.title), 0, 2])
+  expect(document.querySelector('.searchbox.loading')).toBe(null)
+  expect(
+    await changes(async () => {
+      last().answer(body)
+      await turn()
+      await turn()
+    }),
+  ).toEqual([])
+
+  // Back puts the page where the visitor was, which is no sign of going on.
+  await go(-1)
+  scroll(window.scrollY)
+  await searched(4, false)
+  expect([titles(), window.scrollY]).toEqual([one, NEAR + 500])
+  expect(asked().slice(1)).toEqual([
+    ['?q=reef&n=30&offset=30', 'ahead', undefined, undefined],
+    ['?q=reef&n=30&offset=30', 'page', '2', '1'],
+    ['?q=reef&n=30&offset=0', 'back', '3', '2'],
+  ])
+})
+
+test('after a press, whichever answer comes first is shown, and nothing is said of the other', async () => {
+  await open('/?q=memory')
+  await searched(1)
+  scroll(NEAR)
+  next()
+  await searched(3, false)
+  const [, ahead, pressed] = sent
+  const body = answer(ahead.url)
+  ahead.answer(body)
+  await turn()
+  await turn()
+  expect([titles(), onScreen.seq]).toEqual([body.results.map((p) => p.title), 2])
+  pressed.answer(500)
+  await new Promise((r) => setTimeout(r, 20))
+  expect(notice()).toBe('')
+
+  scroll(0)
+  scroll(NEAR)
+  next()
+  await searched(5, false)
+  const real = answer(last().url)
+  last().answer(real)
+  await vi.waitFor(() => expect(titles()).toEqual(real.results.map((p) => p.title)))
+  expect(sent[3].signal.aborted).toBe(true)
+})
+
+test('a next page that doesn’t come ahead is asked for once, and waited for on the press', async () => {
+  await open('/?q=coral')
+  await searched(1)
+  const one = titles()
+  scroll(NEAR)
+  last().answer(500)
+  await turn()
+  scroll(NEAR + 1)
+  expect(sent).toHaveLength(2)
+  expect(notice()).toBe('')
+  next()
+  await searched(3, false)
+  await turn()
+  expect(titles()).toEqual(one)
+  last().answer(500)
+  await vi.waitFor(() => expect(notice()).toContain('went wrong'))
+})
+
+test('a next page asked for ahead is given up when the search changes, and never shown for another', async () => {
+  await open('/?q=jazz')
+  await searched(1)
+  scroll(NEAR)
+  const [, ahead] = sent
+  document.querySelector<HTMLElement>('.sources .chip')!.click()
+  await turn()
+  expect(ahead.signal.aborted).toBe(true)
+  // Nor is one asked for while that search is on its way.
+  scroll(NEAR + 1)
+  await searched(3, false)
+  const body = answer(last().url)
+  last().answer(body)
+  await vi.waitFor(() => expect(titles()).toEqual(body.results.map((p) => p.title)))
+  expect(asked().map(([, cause]) => cause)).toEqual(['load', 'ahead', 'filter'])
+})
+
+test('no next page is asked for ahead at the last one, or where the browser saves data', async () => {
+  await open('/?q=opera&page=3')
+  await searched(1)
+  scroll(NEAR)
+  Object.assign(navigator, { connection: { saveData: true } })
+  document.querySelector<HTMLElement>('.pager a[rel=prev]')!.click()
+  await searched(2)
+  scroll(0)
+  scroll(NEAR)
+  expect(sent).toHaveLength(2)
 })

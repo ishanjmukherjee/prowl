@@ -8,6 +8,7 @@ import { Filter, NameSearch, Opened, Quotes } from '../result/context.ts'
 import { Result } from '../result/Result.tsx'
 import { type Cause } from '../telemetry.ts'
 import { TroubleNotice } from '../TroubleNotice.tsx'
+import { askAhead } from './ahead.ts'
 import { Disciplines } from './Disciplines.tsx'
 import { Pager } from './Pager.tsx'
 import { MAX_QUERY, type Query, readUrl, searchUrl } from './query.ts'
@@ -194,6 +195,10 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
             pages={view.pages}
             href={(n) => searchUrl(query, n)}
             onGo={(n) => go({ page: n }, { cause: 'page', push: true })}
+            onNear={() => {
+              // Not while another search is on its way, which may have no such page.
+              if (page < view.pages && shownUrl === searchUrl(query, page)) askAhead({ ...query, page: page + 1 })
+            }}
           />
         )}
       </main>

@@ -37,6 +37,14 @@ Going Back to a search shows what was on screen when the visitor left it, at onc
 - Nothing is said when that answer is late or lost, since nothing on screen waits for it.
 - The page goes back to the result the visitor was at, not to a distance down the page: the feedback question may have been put or closed above it since.
 
+## The next page
+
+The next page of results is asked for as the visitor nears the end of the one before, and shown when they press for it (`frontend/src/search/ahead.ts`).
+
+- Scrolling down to within a screen of the pager is the sign. A page that is only loaded asks for nothing more: crawlers that run the page's scripts are most of the traffic, and some have a window as tall as the page, so the pager's being in view says nothing. A pointer on a link isn't a sign of its own, since no one can point at the pager before scrolling to it.
+- Only the next page is asked for, not the others the pager links.
+- The search is still sent on the press, as on Back, so that the query log tells what visitors asked for. A next page that is pressed for is therefore sent twice, and one that isn't is sent once for nothing.
+
 ## A word read as another
 
 When the search matches a word other than the one typed (`docs/search.md`), the page says so as Google does, which visitors already know: "62 results for sleep and *memory*", the whole query with the word matched slanted and heavier, and under it "Search instead for sleep and memroy". After that link is taken it is "62 results. Did you mean sleep and *memory*?".
