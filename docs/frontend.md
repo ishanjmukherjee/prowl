@@ -6,6 +6,13 @@ The decisions behind how results and the controls around them look and behave. `
 
 Results update as a visitor types, so whatever is on screen must stay put: the discipline row keeps one line and its height whatever is chosen or offered, the list of all disciplines doesn't scroll the page while it is open, and the feedback question goes in below what is in view.
 
+## When no answer comes
+
+A search or a project's page that gets no answer is asked for again by the page itself, for about a minute, and then whenever the browser comes back online or the visitor asks (`frontend/src/api/request.ts`). It says so in the place of the count, which is the last search's, on the count's own line: the notice comes and goes by itself, so it must not move the results under it.
+
+- An answer that is slow to begin can't be told from one that will never come. The page gives up on a try after 15 seconds without a byte, so where the server needs 20 seconds the results come after 36. That was taken as the lesser harm: a phone that changes networks is left with a connection nothing comes back on, and in Chromium a page that only waited still had no results after nearly two minutes.
+- Coming back online is taken from the browser, but not being offline: a request that can go nowhere costs no one anything, and browsers can be wrong about it.
+
 ## A word read as another
 
 When the search matches a word other than the one typed (`docs/search.md`), the page says so as Google does, which visitors already know: "62 results for sleep and *memory*", the whole query with the word matched slanted and heavier, and under it "Search instead for sleep and memroy". After that link is taken it is "62 results. Did you mean sleep and *memory*?".

@@ -67,6 +67,12 @@ keystroke aborts still reaches the server, so shown says which results were
 really on screen: a search is seen if a later event of its visit names its
 seq as shown, or as its own seq.
 
+The page sends a search or a project's page again when no answer comes, so
+one whose answer was lost on the way is logged each time it reached the
+server. A search sent again has the next seq, with the same q, cause and
+shown: of its rows only the one whose answer came is seen. One that never
+reached the server leaves no row, only a gap in the seqs.
+
 Every event keeps the address its request came from (ip, the visitor's, not
 Cloudflare's), and the visits table keeps, once a visit, what its requests
 say of it: its address, User-Agent, where Cloudflare places the address and
