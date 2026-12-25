@@ -106,6 +106,7 @@ def read(url: str | None, since: datetime | None) -> tuple[list[dict], list[dict
                 ).fetchall()
                 for row in stale:
                     conn.execute(sql.SQL("DROP INDEX IF EXISTS {}").format(sql.Identifier(row["indexname"])))
+                conn.commit()  # the schema's locks hold up the log's writer until then
             visits = conn.execute(
                 f"SELECT DISTINCT visit FROM events WHERE {ACTED} AND visit IS NOT NULL AND (%s::timestamptz IS NULL OR at >= %s)",
                 (since, since),

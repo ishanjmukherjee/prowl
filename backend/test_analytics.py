@@ -2,12 +2,14 @@
 
 Usage: uv run --with pytest pytest test_analytics.py
 
-The check of what is read needs a Postgres, as test_feedback's do, and is
+The checks of what is read need a Postgres, as test_feedback's do, and are
 skipped without TEST_DATABASE_URL.
 """
 
 import json
 import os
+import threading
+import time
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -234,6 +236,59 @@ def test_only_the_visits_that_did_something_are_read():
     finally:
         clear()
         analytics.made = False
+
+
+@pytest.fixture
+def log(monkeypatch):
+    """A connection to an empty log that summary reads."""
+    url = os.environ.get("TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("TEST_DATABASE_URL is not set")
+    import psycopg
+
+    import feedback
+    import querylog
+
+    def clear():
+        conn.execute("DROP TABLE IF EXISTS events, feedback, visits")
+        analytics.made = False
+
+    monkeypatch.setenv("DATABASE_URL", url)
+    with psycopg.connect(url, autocommit=True) as conn:
+        clear()
+        conn.execute(querylog.SCHEMA)
+        conn.execute(feedback.SCHEMA)
+        try:
+            yield conn
+        finally:
+            clear()
+
+
+def store(conn, *events):
+    for e in events:
+        conn.execute("INSERT INTO events (at, visit, kind, internal, data) VALUES (%s, %s, %s, %s, %s)", (e["at"], e["visit"], e["kind"], e["internal"], json.dumps(e["data"] | {"results": ["x"]})))
+
+
+def counted(page=1, internal=False):
+    got = analytics.summary("all", internal, named, page)
+    assert got is not None
+    return got
+
+
+def test_the_first_read_does_not_hold_up_the_writer(log):
+    import psycopg
+
+    store(log, *typed("a", 0, "coral"))
+    with psycopg.connect(os.environ["DATABASE_URL"]) as other:
+        other.execute("LOCK TABLE feedback")  # the read makes the tables, then waits here
+        reading = threading.Thread(target=counted)
+        reading.start()
+        waiting = "SELECT count(*) FROM pg_locks JOIN pg_class ON oid = relation WHERE relname = 'feedback' AND NOT granted"
+        while not log.execute(waiting).fetchone()[0]:
+            time.sleep(0.01)
+        log.execute("SET lock_timeout = '1s'")
+        store(log, *typed("b", 0, "reef"))
+    reading.join()
 
 
 def test_nothing_is_read_without_a_database():
