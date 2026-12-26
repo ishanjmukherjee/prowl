@@ -3,7 +3,8 @@
 Events go to one append-only Postgres table, events, when DATABASE_URL is set;
 without it (development, scripts) nothing is logged. Each row is
 
-- at: when the server recorded it
+- at: when the server recorded it; for a search, when it arrived, from
+  2026-12-25, as it may then wait for others (see turns)
 - visit: the random id a browser tab sends with its requests (see visit in
   frontend/src/telemetry.ts), kept in the tab's sessionStorage, so it links
   one tab's searches and clicks and ends when the tab closes. None for a
@@ -28,7 +29,8 @@ without it (development, scripts) nothing is logged. Each row is
     out of total) and all (the visitor asked for them after the results, and
     total counts them too), both from 2026-12-18, sort ("relevance" or
     "recent", from 2026-12-18), verbatim (no word was matched as another,
-    from 2026-12-20), ms (how long the search took), and
+    from 2026-12-20), ms (how long the search took, any wait for its turn
+    included, see turns), and
     from the browser seq (the search's number within the visit), shown (the
     seq of the results on screen when it was sent, None before any) and
     cause: "load" (the page opened on it, as from a link), "type", "name" (a
@@ -72,7 +74,8 @@ The page sends a search or a project's page again when no answer comes, so
 one whose answer was lost on the way is logged each time it reached the
 server. A search sent again has the next seq, with the same q, cause and
 shown: of its rows only the one whose answer came is seen. One that never
-reached the server leaves no row, only a gap in the seqs.
+reached the server leaves no row, only a gap in the seqs, and nor does one
+typed past while too many wait to be read (see turns).
 
 Every event keeps the address its request came from (ip, the visitor's, not
 Cloudflare's), and the visits table keeps, once a visit, what its requests
@@ -107,7 +110,7 @@ import sys
 import threading
 import time
 from collections import OrderedDict
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import visitors
 
@@ -248,14 +251,14 @@ class QueryLog:
             self.thread = threading.Thread(target=self.write, name="querylog", daemon=True)
             self.thread.start()
 
-    def put(self, visit: str | None, kind: str, internal: bool, user_agent: str | None, data: dict, who: dict | None = None) -> None:
-        """Queue an event, with what visitors.request says of its visitor
-        (who); dropped when logging is off, when it is a bot's search, or
-        when the queue is full."""
+    def put(self, visit: str | None, kind: str, internal: bool, user_agent: str | None, data: dict, who: dict | None = None, ago: float = 0) -> None:
+        """Queue an event of so many seconds ago, with what visitors.request
+        says of its visitor (who); dropped when logging is off, when it is a
+        bot's search, or when the queue is full."""
         by = device(user_agent)
         if not self.thread or (kind == "search" and by == "bot"):
             return
-        at = datetime.now(UTC)
+        at = datetime.now(UTC) - timedelta(seconds=ago)
         row = (at, visit, kind, internal, json.dumps(data | {"device": by, "sha": self.sha}), who and who["ip"])
         self.enqueue(row, at, visit, who)
 

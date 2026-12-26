@@ -407,6 +407,11 @@ def phrases(query: str) -> list[Phrase]:
     return found
 
 
+def unquoted(query: str) -> str:
+    """A query as Index.scores is asked to read it: without its quote marks, if it quotes a phrase."""
+    return re.sub(f"[{QUOTE_MARKS}]", " ", query) if any(map(str.strip, QUOTED.findall(query))) else query
+
+
 def shown_text(p: dict) -> list[str]:
     """The texts of a project that a result shows and quoted phrases must appear in."""
     r = public(p)
@@ -861,7 +866,7 @@ class Index:
         quoted = phrases(query)
         if quoted:
             keep &= np.array([all(q.within(texts) for q in quoted) for texts in self.shown])
-            query = re.sub(f"[{QUOTE_MARKS}]", " ", query)
+            query = unquoted(query)
         if not query.strip():
             order = self.browse_orders[frozenset(sources)]
             order = order[keep[order]]
