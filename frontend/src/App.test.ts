@@ -637,3 +637,103 @@ test('no next page is asked for ahead at the last one, or where the browser save
   scroll(NEAR)
   expect(sent).toHaveLength(2)
 })
+
+// An answer with these results, by number, and those on screen.
+const page = (numbers: number[]): SearchResponse => ({
+  ...answer(''),
+  results: numbers.map((n) => ({ ...projects[n % projects.length], id: `p${n}`, share: n, named: [] })),
+})
+const results = () => [...document.querySelectorAll('main .result')]
+const numbers = () => results().map((r) => Number(r.querySelector('h2 a')!.getAttribute('href')!.slice(3)))
+const run = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => from + i)
+const source = () => document.querySelector<HTMLElement>('.sources .chip')!.click()
+// Holds the page's frames until they are drawn.
+function frames() {
+  const waiting = new Map<number, () => void>()
+  let n = 0
+  vi.stubGlobal('requestAnimationFrame', (draw: () => void) => (waiting.set(++n, draw), n))
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => waiting.delete(id))
+  return () => {
+    const due = [...waiting.values()]
+    waiting.clear()
+    for (const draw of due) draw()
+  }
+}
+
+test('an answer’s first results are shown before the rest, which come once they are', async () => {
+  const draw = frames()
+  await open('/?q=tides')
+  await searched(1, false)
+  last().answer(page(run(0, 30)))
+  await vi.waitFor(() => expect(numbers()).toEqual(run(0, 6)))
+  // What follows the results stays under where the rest will be.
+  const rest = () => document.querySelector('main .rest')
+  const pager = document.querySelector('.pager')!
+  expect(rest()!.previousElementSibling).toBe(results()[5])
+  expect(rest()!.compareDocumentPosition(pager) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  const first = results()
+  await new Promise((r) => setTimeout(r, 50))
+  expect(results()).toEqual(first)
+  draw()
+  await vi.waitFor(() => expect(numbers()).toEqual(run(0, 30)))
+  expect(results().slice(0, 6)).toEqual(first)
+  expect([rest(), document.querySelector('.pager')]).toEqual([null, pager])
+
+  // The next answer, some of which is on screen already and stays as it is.
+  const stays = results()[20]
+  stays.querySelector('a')!.focus()
+  source()
+  await searched(2, false)
+  last().answer(page([...run(50, 70), 20, ...run(70, 79)]))
+  await vi.waitFor(() => expect(numbers()).toEqual([...run(50, 56), 20]))
+  expect(rest()!.nextElementSibling).toBe(stays)
+  expect(stays.contains(document.activeElement)).toBe(true)
+  // Another comes before the rest of that one.
+  source()
+  await searched(3, false)
+  last().answer(page(run(100, 130)))
+  await vi.waitFor(() => expect(numbers()).toEqual(run(100, 106)))
+  draw()
+  await vi.waitFor(() => expect(numbers()).toEqual(run(100, 130)))
+})
+
+test('the results come all at once on Back, in a tab in the background, and while every discipline is listed', async () => {
+  const draw = frames()
+  await open('/?q=comets')
+  await searched(1, false)
+  last().answer(page(run(0, 30)))
+  await vi.waitFor(() => expect(numbers()).toEqual(run(0, 6)))
+  // The tab went to the background meanwhile, so its frame never comes.
+  await vi.waitFor(() => expect(numbers()).toEqual(run(0, 30)), 2000)
+  next()
+  await searched(2, false)
+  last().answer(page(run(30, 60)))
+  await vi.waitFor(() => expect(numbers()).toEqual(run(30, 36)))
+
+  const seen: number[] = []
+  const watch = new MutationObserver(() => seen.push(results().length))
+  watch.observe(document.querySelector('main')!, { childList: true })
+  // Back before the rest of page 2 are drawn.
+  await go(-1)
+  expect(numbers()).toEqual(run(0, 30))
+  await searched(3, false)
+  last().answer(page(run(0, 30)))
+  await turn()
+
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+  source()
+  await searched(4, false)
+  last().answer(page(run(100, 130)))
+  await vi.waitFor(() => expect(numbers()).toEqual(run(100, 130)))
+  hidden.mockRestore()
+
+  document.querySelector<HTMLElement>('[aria-controls=all-disciplines]')!.click()
+  await vi.waitFor(() => expect(document.querySelector('#all-disciplines')).not.toBeNull())
+  source()
+  await searched(5, false)
+  last().answer(page(run(200, 230)))
+  await vi.waitFor(() => expect(numbers()).toEqual(run(200, 230)))
+  watch.disconnect()
+  expect(new Set(seen)).toEqual(new Set([30]))
+  draw()
+})

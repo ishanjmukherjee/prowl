@@ -22,6 +22,13 @@ A project's page arrives drawn, so it can be read at the first paint, and the ap
 - The page holds the answer it was drawn from, so it needs nothing more: when no answer comes to the request, it says nothing.
 - Without `frontend/drawn.db` the app draws the page itself once it has the answer, as in development. To see the drawn page there, run `uv run python -m prerender` in `backend/`, then `npm run build` and `npm run draw` in `frontend/`, and open the server's own port; run them again after changing how a project looks.
 
+## An answer's first results
+
+A page of thirty results is drawn in two steps, its first few and then the rest (`first` in `frontend/src/search/useSearch.ts`), since the browser shows nothing until a step is done, and a slow phone needs a third of a second for all of them.
+
+- The rest are drawn as a React transition, which gives way to a key pressed meanwhile. Drawn in one go after the first few, they came a little sooner but kept the page busy for about twice as long at a stretch.
+- Results that the last answer had too stay on the page through both steps, though drawing them again with the first few puts those off a little. Taken away and drawn anew, an abstract that was open would close, and the keyboard's place in the page be lost.
+
 ## When no answer comes
 
 A search or a project's page that gets no answer is asked for again by the page itself, for about a minute, and then whenever the browser comes back online or the visitor asks (`frontend/src/api/request.ts`). It says so in the place of the count, which is the last search's, on the count's own line: the notice comes and goes by itself, so it must not move the results under it.
