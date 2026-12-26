@@ -3,6 +3,7 @@ import { type Project, type SearchResponse } from './api/types.ts'
 import { FIRST_YEAR, LAST_YEAR, SOURCES } from './project.ts'
 import { showFrame, watchScript } from './search/frame.ts'
 import { FILTERS, MAX_QUERY } from './search/query.ts'
+import { FEW } from './search/shown.ts'
 
 // Draws pages as HTML in Node, with the app's own components, for the server
 // to send (see scripts/draw.ts): a project's, and the search page's frame.
@@ -68,13 +69,10 @@ function apart(a: string, b: string) {
   return [a.slice(0, start), a.slice(start, -end), b.slice(start, -end), a.slice(-end)]
 }
 
-// How many results the search page has before the app comes: enough to fill a
-// window 1,400 px high, however short they are.
-const DRAWN = 6
-
-// The answer to a search for every project, but with the newest few alone.
+// The answer to a search for every project, but with the newest few alone, which
+// the search page has before the app comes.
 export const latest = (projects: number, newest: Project[]): SearchResponse => ({
-  results: newest.slice(0, DRAWN).map((project) => ({ ...project, named: [] })),
+  results: newest.slice(0, FEW).map((project) => ({ ...project, named: [] })),
   total: projects,
   weaker: 0,
   disciplines: [],

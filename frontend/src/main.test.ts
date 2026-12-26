@@ -226,6 +226,93 @@ test('the newest projects are not shown for another address the visitor went to'
   expect(results()).toEqual([])
 })
 
+// The answer that has these projects, by number, and those on screen.
+const page = (numbers: number[]) => () =>
+  Response.json({
+    ...NONE,
+    total: 90,
+    weaker: 9,
+    results: numbers.map((n) => ({ ...NEWEST[n % NEWEST.length], id: `p${n}`, share: n, named: [] })),
+  })
+const numbers = () => results().map((r) => Number(r.querySelector('h2 a')!.getAttribute('href')!.slice(3)))
+const run = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => from + i)
+// Holds the page's frames until they are drawn.
+function frames() {
+  const held = new Map<number, () => void>()
+  let n = 0
+  vi.stubGlobal('requestAnimationFrame', (draw: () => void) => (held.set(++n, draw), n))
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => held.delete(id))
+  return () => {
+    const due = [...held.values()]
+    held.clear()
+    for (const draw of due) draw()
+  }
+}
+
+test('an answer’s first results are shown before the rest, which come once they are', async () => {
+  const draw = frames()
+  answer = page(run(0, 30))
+  await open('?q=sleep')
+  await import('./main.tsx')
+  await vi.waitFor(() => expect(numbers()).toEqual(run(0, 6)))
+  // What follows the results stays under where the rest will be.
+  const rest = () => $('main .rest')
+  expect(rest().previousElementSibling).toBe(results()[5])
+  expect(rest().compareDocumentPosition($('.pager')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  const [first, pager] = [results(), $('.pager')]
+  await new Promise((r) => setTimeout(r, 50))
+  expect(results()).toEqual(first)
+  draw()
+  await vi.waitFor(() => expect(numbers()).toEqual(run(0, 30)))
+  expect(results().slice(0, 6)).toEqual(first)
+  expect([rest(), $('.pager')]).toEqual([null, pager])
+
+  // The next answer, some of which is on screen already and stays as it is.
+  const kept = results()[20]
+  kept.querySelector('a')!.focus()
+  answer = page([...run(50, 70), 20, ...run(70, 79)])
+  press('.sources button')
+  await vi.waitFor(() => expect(numbers()).toEqual([...run(50, 56), 20]))
+  expect(rest().nextElementSibling).toBe(kept)
+  expect(kept.contains(document.activeElement)).toBe(true)
+  // Another comes before the rest of that one.
+  answer = page(run(100, 130))
+  press('.sources button')
+  await vi.waitFor(() => expect(numbers()).toEqual(run(100, 106)))
+  draw()
+  await vi.waitFor(() => expect(numbers()).toEqual(run(100, 130)))
+  expect(errors).toEqual([])
+})
+
+test('the results come all at once where no frame is drawn or the page stays where it is', async () => {
+  const draw = frames()
+  answer = page(run(0, 30))
+  await open('?q=sleep')
+  await import('./main.tsx')
+  await vi.waitFor(() => expect(numbers()).toEqual(run(0, 6)))
+  // The tab went to the background meanwhile, so its frame never comes.
+  await vi.waitFor(() => expect(numbers()).toEqual(run(0, 30)), 2000)
+
+  const seen: number[] = []
+  const watch = new MutationObserver(() => seen.push(results().length))
+  watch.observe($('main'), { childList: true })
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+  answer = page(run(100, 130))
+  press('.sources button')
+  await vi.waitFor(() => expect(numbers()).toEqual(run(100, 130)))
+  hidden.mockRestore()
+
+  press('[aria-controls=all-disciplines]')
+  await vi.waitFor(() => expect($('#all-disciplines')).not.toBeNull())
+  answer = page(run(200, 230))
+  press('.sources button')
+  await vi.waitFor(() => expect(numbers()).toEqual(run(200, 230)))
+  watch.disconnect()
+  expect(new Set(seen)).toEqual(new Set([30]))
+  draw()
+  expect(errors).toEqual([])
+})
+
 // The app's script can't be had.
 const fail = () => $('script').dispatchEvent(new Event('error'))
 // Presses a key in the box, and gives whether the box then takes it.

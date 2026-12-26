@@ -1,9 +1,9 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { startTransition, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { load, type Trouble } from '../api/request.ts'
 import type { SearchResponse } from '../api/types.ts'
 import { type Cause, onScreen, searchHeaders } from '../telemetry.ts'
 import { apiUrl, PAGE, type Query, searchUrl } from './query.ts'
-import { type Request, shown } from './shown.ts'
+import { firstFew, type Request, shown } from './shown.ts'
 
 // A move to a search: the query, why it was made, for the query log, and
 // whether it is searched at once or after a pause in typing. A changed filter
@@ -13,6 +13,9 @@ import { type Request, shown } from './shown.ts'
 export type Nav = { query: Query; cause: Cause; instant: boolean }
 
 const DEBOUNCE_MS = 200
+// How long the rest of the results wait for a frame with the first few, which
+// a tab in the background does not draw.
+const FRAME_MS = 1000
 
 // The results the page came with (see frame.ts), as those of the search it
 // sent, whose answer they start.
@@ -26,11 +29,23 @@ function cameWith({ query }: Nav) {
 // gives what the latest answer shows. A search for a page past the last, as
 // from a link made when there were more results or fewer to a page, is not
 // shown: onPastLast is told the last page instead.
-export function useSearch(nav: Nav, onPastLast: (last: number) => void) {
+//
+// A page of results can take a slow phone a third of a second to draw, so the
+// first few of a new one are shown before the rest: until those are drawn,
+// first holds the ids of the results that are (see firstFew). Not where the
+// page stays as far down as it is scrolled, which may be further than they
+// reach: where the same search is answered again, or staysPut says so.
+export function useSearch(nav: Nav, onPastLast: (last: number) => void, staysPut: () => boolean) {
   const [answered, setAnswered] = useState<{ request: Request; response: SearchResponse } | null>(() => cameWith(nav))
   const [loading, setLoading] = useState(false)
   const [trouble, setTrouble] = useState<Trouble | null>(null)
+  const [first, setFirst] = useState<Set<string> | null>(null)
   const pastLast = useEffectEvent(onPastLast)
+  const show = useEffectEvent((answer: { request: Request; response: SearchResponse }) => {
+    const again = answer.request.url === answered?.request.url
+    setFirst(again || document.hidden || staysPut() ? null : firstFew(answer.response.results, answered?.response.results))
+    setAnswered(answer)
+  })
   // When a filter was last changed.
   const filtered = useRef(-Infinity)
 
@@ -60,7 +75,7 @@ export function useSearch(nav: Nav, onPastLast: (last: number) => void) {
           }
           const seq = Number(headers['X-Seq'])
           onScreen.seq = seq
-          setAnswered({ request: { query, seq, url }, response })
+          show({ request: { query, seq, url }, response })
           setTrouble(null)
         } catch (e) {
           if (controller.signal.aborted) return
@@ -77,8 +92,24 @@ export function useSearch(nav: Nav, onPastLast: (last: number) => void) {
     }
   }, [nav])
 
+  // The rest are drawn once the first few are on screen, a little at a time, so
+  // that a key pressed meanwhile is answered first.
+  useLayoutEffect(() => {
+    if (!first) return
+    const rest = () => startTransition(() => setFirst(null))
+    let timer = setTimeout(rest, FRAME_MS)
+    const frame = requestAnimationFrame(() => {
+      clearTimeout(timer)
+      timer = setTimeout(rest)
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      clearTimeout(timer)
+    }
+  }, [first])
+
   // Kept while the answer is, so that what is drawn from it, as the quotes
   // the results mark, changes only with it.
   const view = useMemo(() => answered && shown(answered.request, answered.response), [answered])
-  return { view, loading: loading && trouble !== 'stopped', trouble }
+  return { view, first, loading: loading && trouble !== 'stopped', trouble }
 }

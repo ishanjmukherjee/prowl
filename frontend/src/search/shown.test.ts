@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
-import type { SearchResponse } from '../api/types.ts'
+import type { SearchResponse, SearchResult } from '../api/types.ts'
 import type { Query } from './query.ts'
-import { corrected, countLine, part, reading, shown } from './shown.ts'
+import { corrected, countLine, firstFew, part, reading, shown } from './shown.ts'
 
 const query: Query = { q: 'sleep', sources: [], from: '', to: '', disciplines: [], page: 1, all: false, sort: 'relevance', verbatim: false }
 const response: SearchResponse = { results: [], total: 0, weaker: 0, disciplines: [], empty: [], filed: null, read: [] }
@@ -58,4 +58,13 @@ test('the parts are headed where they start, and at the top of each page', () =>
   expect(part(three, 29)).toBeNull()
   const weaker = view({ all: true, page: 2 }, { total: 50, weaker: 20, filed: { of: 3, all: 0, any: 30 } })
   expect(part(weaker, 0)).toEqual({ label: 'Weaker matches', count: 20 })
+})
+
+test('the first few of a page are drawn before the rest, with what stays from the page before', () => {
+  const page = (...ids: string[]) => ids.map((id) => ({ id })) as SearchResult[]
+  const long = page('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i')
+  expect([...firstFew(long)!]).toEqual(['a', 'b', 'c', 'd', 'e', 'f'])
+  expect(firstFew(long, page('h', 'x', 'a'))!.has('h')).toBe(true)
+  expect(firstFew(long.slice(0, 6))).toBeNull()
+  expect(firstFew(long, long.slice(5))).toBeNull()
 })

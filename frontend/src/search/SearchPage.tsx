@@ -12,6 +12,7 @@ import { leftOnFrame } from './frame.ts'
 import { Pager } from './Pager.tsx'
 import { MAX_QUERY, type Query, readUrl, searchUrl } from './query.ts'
 import { SearchBox } from './SearchBox.tsx'
+import { FEW } from './shown.ts'
 import { End, Part, Tally } from './Tally.tsx'
 import { type Nav, useSearch } from './useSearch.ts'
 import { YearSelect } from './YearSelect.tsx'
@@ -38,7 +39,18 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
   // A changed filter starts again from the first page.
   const refine = (edit: Partial<Query>) => go({ ...edit, page: 1 }, { cause: 'filter' })
 
-  const { view, loading, trouble } = useSearch(nav, (last) => go({ page: last }, { cause: 'page' }))
+  // Whether the list of every discipline is open. New results then leave the
+  // page where it is, so the list does not move while it is chosen from.
+  const listOpen = useRef(false)
+  const onListOpen = useCallback((open: boolean) => {
+    listOpen.current = open
+  }, [])
+
+  const { view, first, loading, trouble } = useSearch(
+    nav,
+    (last) => go({ page: last }, { cause: 'page' }),
+    () => listOpen.current,
+  )
   // Whether every result of the page is here.
   const whole = view !== null && !view.partial
 
@@ -67,12 +79,6 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
     document.title = SITE
   }, [])
 
-  // Whether the list of every discipline is open. New results then leave the
-  // page where it is, so the list does not move while it is chosen from.
-  const listOpen = useRef(false)
-  const onListOpen = useCallback((open: boolean) => {
-    listOpen.current = open
-  }, [])
   // The search box stays in view, so a new search or page can start deep in
   // the old list; show the new list from its top.
   const shownUrl = view?.url
@@ -121,7 +127,7 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
           value={q}
           onChange={(value, filled) => go(fresh(value), filled ? { cause: filled } : { cause: 'type', instant: false })}
           loading={loading}
-          waiting={nav.cause === 'load' && !whole && !trouble}
+          waiting={nav.cause === 'load' && !(whole && !first) && !trouble}
           autoFocus
         />
       </div>
@@ -182,7 +188,10 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
               {view?.results.flatMap((p, i) => [
                 <Part key={`part ${i}`} view={view} i={i} />,
                 i === askAt && <Ask key="ask" asking={asking!} onChange={changeAsking} />,
-                <Result key={p.id} project={p} named={p.named} place={{ on: 'search', seq: view.seq, rank: view.offset + i + 1 }} />,
+                (!first || first.has(p.id)) && (
+                  <Result key={p.id} project={p} named={p.named} place={{ on: 'search', seq: view.seq, rank: view.offset + i + 1 }} />
+                ),
+                first && i === FEW - 1 && <div key="rest" className="rest" />,
               ])}
               {results && askAt === results.length && <Ask key="ask" asking={asking!} onChange={changeAsking} />}
             </NameSearch.Provider>

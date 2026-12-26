@@ -1327,6 +1327,12 @@ h2.section {
   }
 }
 
+/* Where the rest of the results will be: keeps what follows them out of sight
+   until they are drawn. */
+.rest {
+  height: 200vh;
+}
+
 /* Equal side columns keep the numbers centered whatever Prev and Next
    say, so each can be only as wide as its label. */
 .pager {
