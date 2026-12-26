@@ -68,7 +68,7 @@
   in its head, which the page's opening sentence gives, and a description of
   the site and its card for search results and link previews (see
   prerender.home), and in its body the page as the app draws it before any
-  answer (see prerender.Drawn).
+  answer, with the newest projects (see prerender.Drawn).
 - GET / and GET /p/NUMBER answer a request that asks for Markdown before
   HTML (Accept: text/markdown), as an agent's fetch can: / with /llms.txt,
   and /p/NUMBER with the project as Markdown (see

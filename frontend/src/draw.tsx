@@ -1,5 +1,5 @@
 import { renderToString } from 'react-dom/server'
-import { type Project } from './api/types.ts'
+import { type Project, type SearchResponse } from './api/types.ts'
 import { FIRST_YEAR, LAST_YEAR, SOURCES } from './project.ts'
 import { showFrame, watchScript } from './search/frame.ts'
 import { FILTERS, MAX_QUERY } from './search/query.ts'
@@ -39,12 +39,13 @@ export function frame(project: Project, similar: Project): string[] {
 }
 
 // The search page as the app first draws it, before any answer, at an address
-// with these parameters and an index of so many projects.
-export function arrival(params: string, projects: number) {
+// with these parameters and an index of so many projects. newest is the
+// results it has already, if any.
+export function arrival(params: string, projects: number, newest: SearchResponse | null = null) {
   const { location, querySelector } = page
-  Object.assign(page, { location: { pathname: '/', search: params }, querySelector: () => ({ content: String(projects) }) })
+  Object.assign(page, { location: { pathname: '/', search: params }, querySelector: () => ({ content: String(projects) }), newest })
   const html = renderToString(<App />)
-  Object.assign(page, { location, querySelector })
+  Object.assign(page, { location, querySelector, newest: null })
   return html
 }
 
@@ -56,16 +57,41 @@ const notice = (trouble: 'stopped' | 'broken') =>
 const called = (f: (...given: never[]) => void, ...given: unknown[]) =>
   `(${f})(...${JSON.stringify(given).replaceAll('<', '\\u003c')})`
 
-// The script that shows the search page's frame, and watches for the app's.
-export function search(projects: number) {
-  const empty = arrival('', projects)
-  const asked = arrival('?q=x', projects).replace(' value="x"', ' value=""')
+// Where two pages differ: what comes before that, what each has there, and
+// what comes after.
+function apart(a: string, b: string) {
   let start = 0
-  while (empty[start] === asked[start]) start++
+  while (a[start] === b[start]) start++
+  const most = Math.min(a.length, b.length) - start
   let end = 0
-  while (empty.at(-1 - end) === asked.at(-1 - end)) end++
-  const parts = [empty.slice(0, start), empty.slice(start, -end), asked.slice(start, -end), empty.slice(-end)]
-  const show = called(showFrame, ...parts, FILTERS, MAX_QUERY)
+  while (end < most && a.at(-1 - end) === b.at(-1 - end)) end++
+  return [a.slice(0, start), a.slice(start, -end), b.slice(start, -end), a.slice(-end)]
+}
+
+// How many results the search page has before the app comes: enough to fill a
+// window 1,400 px high, however short they are.
+const DRAWN = 6
+
+// The answer to a search for every project, but with the newest few alone.
+export const latest = (projects: number, newest: Project[]): SearchResponse => ({
+  results: newest.slice(0, DRAWN).map((project) => ({ ...project, named: [] })),
+  total: projects,
+  weaker: 0,
+  disciplines: [],
+  empty: [],
+  filed: null,
+  read: [],
+})
+
+// The script that shows the search page's frame, and watches for the app's,
+// for an index of so many projects, of which newest are the first in its order.
+export function search(projects: number, newest: Project[]) {
+  const answer = latest(projects, newest)
+  const plain = arrival('', projects)
+  const [start, empty, asked] = apart(plain, arrival('?q=x', projects).replace(' value="x"', ' value=""'))
+  const [before, , results, end] = apart(plain, arrival('', projects, answer))
+  const rest = before.slice(start.length + empty.length)
+  const show = called(showFrame, start, empty, asked, rest, results, end, FILTERS, MAX_QUERY, answer)
   const ids = SOURCES.map(([s]) => s)
   const watch = called(watchScript, notice('stopped'), notice('broken'), ids, [`${FIRST_YEAR}`, `${LAST_YEAR}`])
   return `<script>${show};${watch}</script>`

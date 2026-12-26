@@ -195,8 +195,8 @@ class Drawn:
     built (frontend/scripts/draw.ts): the frame of a project's page, each
     project's card as its own page shows it and as others' show it among the
     projects like it, and the search page's frame, which says how many
-    projects there are, as the script that shows it for the query in the
-    address (frontend/src/search/frame.ts)."""
+    projects there are and shows the newest, as the script that shows it for
+    the query in the address (frontend/src/search/frame.ts)."""
 
     def __init__(self, path: Path) -> None:
         # The server answers on several threads, which can't use one
@@ -456,15 +456,16 @@ def sitemap(shares: list[int], browsing: list[str]) -> bytes:
 
 
 def main() -> None:
-    """Write every project, as search.public gives it, for the frontend's
-    npm run draw (see Drawn)."""
+    """Write every project, as search.public gives it and in the order a
+    search for everything does, for the frontend's npm run draw (see Drawn)."""
     import corpus
     import search
 
     PROJECTS.parent.mkdir(exist_ok=True)  # the image has it only later
+    projects = corpus.load().projects
     with PROJECTS.open("w") as f:
-        for p in corpus.load().projects:
-            f.write(json.dumps(search.public(p), ensure_ascii=False) + "\n")
+        for i in search.browse_orders(projects)[frozenset()]:
+            f.write(json.dumps(search.public(projects[i]), ensure_ascii=False) + "\n")
 
 
 if __name__ == "__main__":

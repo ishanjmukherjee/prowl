@@ -1,22 +1,38 @@
+import { type SearchResponse } from '../api/types.ts'
 import { FIRST_YEAR, LAST_YEAR, SOURCES } from '../project.ts'
 import { type Query } from './query.ts'
 
 // The search page's frame: the page as the app first draws it, before any
 // answer. The server sends it in the HTML, so that a visitor sees the page
 // and can type before the app has come, and the app then takes it over as it
-// stands (see main.tsx).
+// stands (see main.tsx). Where the address asks for every project, the frame
+// holds the newest of them too, which are the same for every visitor.
 
 // Shows the frame with the query in the address. draw.tsx writes this and
 // watchScript into the HTML as text, so they can use nothing from outside
 // themselves. The page with a query and the one without differ only between
-// start and end. An address that shows more than its query, a filter or the
-// notice that the query is too long, is left to the app.
-export function showFrame(start: string, empty: string, asked: string, end: string, filters: string[], longest: number) {
+// start and rest, and the results go in before end. They are drawn from
+// newest, which the app is left to draw them from until its answer comes. An
+// address that shows more than its query, a filter or the notice that the
+// query is too long, is left to the app.
+export function showFrame(
+  start: string,
+  empty: string,
+  asked: string,
+  rest: string,
+  results: string,
+  end: string,
+  filters: string[],
+  longest: number,
+  newest: SearchResponse,
+) {
   const params = new URLSearchParams(window.location.search)
   const q = params.get('q') ?? ''
   if (filters.some((name) => params.has(name)) || q.trim().length > longest) return
   const root = document.getElementById('root')!
-  root.innerHTML = start + (q ? asked : empty) + end
+  const every = !q && !params.has('page')
+  root.innerHTML = start + (q ? asked : empty) + rest + (every ? results : '') + end
+  if (every) window.newest = newest
   const box = root.querySelector('input')!
   // Filled and focused as the app does it, which leaves the caret at the end.
   box.value = q
@@ -60,6 +76,8 @@ export function watchScript(stopped: string, broken: string, sources: string[], 
   const say = (notice: string) => {
     const region = document.querySelector('main [role=status]')
     const place = region ?? document.getElementById('root')!
+    // It takes the place of the count, where there is one.
+    document.querySelector('main .tally')?.remove()
     place.className = region ? 'tally' : 'page'
     place.innerHTML = notice
     const button = place.querySelector('button')

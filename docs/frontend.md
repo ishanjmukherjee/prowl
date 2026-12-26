@@ -24,13 +24,16 @@ A project's page arrives drawn, so it can be read at the first paint, and the ap
 
 ## The search page before the app
 
-The search page arrives with its frame drawn, everything but what the search answers, and the app takes that over too (`frontend/src/search/frame.ts`). It is drawn when the site is built, like a project's page, and its script puts the address's query in the box, so the HTML is the same for every search.
+The search page arrives with its frame drawn, everything but what the search answers, and the app takes that over too (`frontend/src/search/frame.ts`). It is drawn when the site is built, like a project's page, and its script puts the address's query in the box, so the HTML is the same for every search. Where there is no query or filter, the frame holds the newest projects as well, which are the same for every visitor until the next deploy.
 
 - An address with a filter is left to the app: the script would need its own account of how each chosen filter looks, and the disciplines' row is laid out by measuring it. A visitor probably comes to such an address from the site itself, with the app already in the browser's cache, where the frame saves little.
 - What a visitor types or chooses on the frame is searched once the app has come, after the address's own search, as if they had been quick on a page that was ready.
 - Where the app's script can't be had, the frame says so where the count goes, and trying again loads the address of what was typed and chosen. The likeliest cause is a deploy: the page names a script that the server answering no longer has, or doesn't have yet. The server therefore marks a missing file as not to be kept: Cloudflare otherwise tells browsers to keep the 404 for four hours, and in tests Chromium then didn't ask for the script again, even on a reload. Firefox and WebKitGTK did.
-- The footer waits for the results, which would push it away.
-- It doesn't ask for the font early, as a project's page does: there is little to read yet, and on a slow link the font held up the app by about 0.2 s.
+- The newest projects are a start on the answer, not in place of it: the search is still sent, since that is what the query log counts, and the log says of a search that its results were on screen only once its answer came.
+- Six are drawn, which fill a window 1,400 px high however short they are. With ten, the HTML would be more than the 14 KB or so that a server sends before it hears back from the browser.
+- The footer waits for all of the results, which would push it away, and so do the pages' numbers.
+- A link on one of the newest projects works before the app has come, but the click isn't logged, as on a project's page.
+- It doesn't ask for the font early, as a project's page does: on a slow link that held up the app by about 0.2 s, and the first paint a little.
 
 ## When no answer comes
 

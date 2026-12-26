@@ -14,12 +14,20 @@ export type Nav = { query: Query; cause: Cause; instant: boolean }
 
 const DEBOUNCE_MS = 200
 
+// The results the page came with (see frame.ts), as those of the search it
+// sent, whose answer they start.
+function cameWith({ query }: Nav) {
+  if (!window.newest) return null
+  const seq = Number(window.early?.headers['X-Seq'])
+  return { request: { query, seq, url: searchUrl(query, query.page), partial: true }, response: window.newest }
+}
+
 // Searches for each Nav as it comes, keeping the page's URL in step, and
 // gives what the latest answer shows. A search for a page past the last, as
 // from a link made when there were more results or fewer to a page, is not
 // shown: onPastLast is told the last page instead.
 export function useSearch(nav: Nav, onPastLast: (last: number) => void) {
-  const [answered, setAnswered] = useState<{ request: Request; response: SearchResponse } | null>(null)
+  const [answered, setAnswered] = useState<{ request: Request; response: SearchResponse } | null>(() => cameWith(nav))
   const [loading, setLoading] = useState(false)
   const [trouble, setTrouble] = useState<Trouble | null>(null)
   const pastLast = useEffectEvent(onPastLast)

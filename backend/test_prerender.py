@@ -11,7 +11,9 @@ from pathlib import Path
 
 import pytest
 
+import corpus
 import prerender
+import search
 
 # A title that would end the script, were it not escaped.
 PROJECTS = [{"share": n, "title": f"</script><!--<script> {n} “é\u2028"} for n in range(1, 41)]
@@ -63,3 +65,13 @@ def test_pages_are_drawn_on_several_threads(drawn):
     expected = [drawn.script(*x) for x in asked]
     with ThreadPoolExecutor(16) as pool:
         assert list(pool.map(lambda x: drawn.script(*x), asked)) == expected
+
+
+def test_projects_are_written_for_drawing_as_a_search_for_everything_orders_them(index, tmp_path, monkeypatch):
+    monkeypatch.setattr(prerender, "PROJECTS", tmp_path / "projects.jsonl")
+    monkeypatch.setattr(corpus, "load", lambda: index.corpus)
+    prerender.main()
+    written = [json.loads(line) for line in prerender.PROJECTS.read_text().splitlines()]
+    found = index.search("", n=30)
+    assert len(written) == found.total
+    assert written[:30] == [search.public(p) for p in found.results]

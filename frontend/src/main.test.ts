@@ -3,6 +3,9 @@ import { type RootOptions } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { builtinEnvironments } from 'vitest/runtime'
+import { type SearchResponse } from './api/types.ts'
+import data from './result/fixtures.json'
+import { fixture } from './result/fixtures.ts'
 import { readUrl, searchUrl } from './search/query.ts'
 
 // The search page from its HTML on: the script that shows its frame, what a
@@ -11,7 +14,8 @@ import { readUrl, searchUrl } from './search/query.ts'
 const PROJECTS = 7821
 // Drawn in Node, as the build does it, before there is a browser.
 const { search } = await import('./draw.tsx')
-const [, code] = search(PROJECTS).match(/^<script>(.*)<\/script>$/s)!
+const NEWEST = Object.keys(data).map(fixture)
+const [, code] = search(PROJECTS, NEWEST).match(/^<script>(.*)<\/script>$/s)!
 await builtinEnvironments['happy-dom'].setup(globalThis, {
   happyDOM: { settings: { handleDisabledFileLoadingAsSuccess: true } },
 })
@@ -22,6 +26,9 @@ const { TroubleNotice } = await import('./TroubleNotice.tsx')
 // What React and the app report as errors, and the searches sent.
 let errors: unknown[]
 let sent: (string | null)[][]
+// What each search is answered with.
+const NONE: SearchResponse = { results: [], total: 0, weaker: 0, disciplines: [], empty: [], filed: null, read: [] }
+let answer: () => Response | Promise<Response>
 let unmount = () => {}
 // Whether the app may draw the page anew.
 let anew = false
@@ -45,11 +52,13 @@ const $ = <T extends HTMLElement>(which: string) => document.querySelector<T>(wh
 const box = () => $<HTMLInputElement>('.searchbox input')
 const years = () => [...document.querySelectorAll<HTMLSelectElement>('.years select')]
 const chosen = () => [...document.querySelectorAll('.sources .on')].map((chip) => chip.textContent)
+const results = () => [...document.querySelectorAll('main .result')]
 const region = () => $('main [role=status]')
 
 beforeEach(() => {
   errors = []
   sent = []
+  answer = () => Response.json(NONE)
   sessionStorage.clear()
   window.kept?.clear()
   vi.resetModules()
@@ -57,8 +66,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', async (url: string, { headers }: { headers: Record<string, string> }) => {
     if (!url.startsWith('/api/search')) return new Promise(() => {}) // the names, or an event
     sent.push([url.replace(/^.*\?|&?n=30&offset=0$/g, ''), headers['X-Cause'], headers['X-Seq']])
-    const none = { results: [], total: 0, weaker: 0, disciplines: [], empty: [], filed: null, read: [] }
-    return new Response(JSON.stringify(none))
+    return answer()
   })
 })
 afterEach(() => {
@@ -144,6 +152,7 @@ test('a filter alone is searched as one, and a button that needs the app is pres
     ['source=expo', 'filter', '2'],
   ])
   expect($('.sheet')).not.toBeNull()
+  expect(results()).toEqual([])
 })
 
 test('a frame left alone is searched once', async () => {
@@ -161,6 +170,60 @@ test('a visitor who went back while the app was on its way is shown that address
     ['q=sleep', 'load', '1'],
     ['q=coral&source=expo&n=30&offset=30', 'load', '2'],
   ])
+})
+
+// The answer to a search for every project, and one that is held until it is let go.
+const all = () => Response.json({ ...NONE, total: PROJECTS, results: NEWEST.map((p) => ({ ...p, named: [] })) })
+function wait(make: () => Response) {
+  let go = () => {}
+  answer = () => new Promise((r) => (go = () => r(make())))
+  return () => go()
+}
+const taken = () => vi.waitFor(() => expect(window.framed).toBeNull())
+
+test('the newest projects are there before the app, which adds the rest without moving them', async () => {
+  const go = wait(all)
+  const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  const beacon = vi.fn<(url: string, body: string) => boolean>(() => true)
+  Object.assign(navigator, { sendBeacon: beacon })
+  await open('')
+  const before = results()
+  const [count, shown] = [$('.tally').textContent, before.map((r) => r.querySelector('h2')!.textContent)]
+  expect(count).toBe('7,821 projects')
+  await import('./main.tsx')
+  await taken()
+  expect([results(), $('.pager'), $('footer')]).toEqual([before, null, null])
+  // Logged as a click on a result of the search the page sent, here one that
+  // opens the project in a tab of its own.
+  before[2].querySelector('h2 a')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }))
+  expect(JSON.parse(beacon.mock.calls[0][1])).toMatchObject({ kind: 'click', project: NEWEST[2].id, on: 'search', seq: 1, rank: 3, link: 'page' })
+  go()
+  await vi.waitFor(() => expect(results()).toHaveLength(NEWEST.length))
+  expect(results().slice(0, before.length)).toEqual(before)
+  expect(before.map((r) => r.querySelector('h2')!.textContent)).toEqual(shown)
+  expect([$('.tally').textContent, !!$('.pager'), !!$('footer')]).toEqual([count, true, true])
+  expect(scroll).not.toHaveBeenCalled()
+  expect([sent, errors]).toEqual([[['', 'load', '1']], []])
+})
+
+test('the newest projects stay when no answer can be had, which the page says', async () => {
+  answer = () => new Response('error', { status: 500 })
+  await open('')
+  const before = results()
+  await import('./main.tsx')
+  await vi.waitFor(() => expect(region().outerHTML).toBe(said('broken')))
+  expect([results(), document.querySelectorAll('.tally').length]).toEqual([before, 1])
+})
+
+test('the newest projects are not shown for another address the visitor went to', async () => {
+  wait(all)
+  await open('')
+  expect(results()).not.toEqual([])
+  window.history.replaceState(null, '', '/?q=coral')
+  anew = true
+  await import('./main.tsx')
+  await vi.waitFor(() => expect(box().value).toBe('coral'))
+  expect(results()).toEqual([])
 })
 
 // The app's script can't be had.
@@ -194,6 +257,11 @@ test('the page says so when the app can’t be had, or fails as it starts', asyn
   window.onerror!('', $<HTMLScriptElement>('script').src)
   expect(region().outerHTML).toBe(said('broken'))
   expect(gone(enter)).toEqual(['?q=sleep'])
+
+  await open('')
+  const drawn = results()
+  fail()
+  expect([$('main').children[0].outerHTML, [...$('main').children].slice(1)]).toEqual([said('stopped'), drawn])
 })
 
 test('a page left to the app says so too, and tries its own address again', async () => {

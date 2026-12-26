@@ -3,8 +3,8 @@ import { counted, quotePattern } from '../text.ts'
 import { PAGE, type Query, usedQuery } from './query.ts'
 
 // A search as it was sent: its query, its number in the query log, and the
-// page's URL for it.
-export type Request = { query: Query; seq: number; url: string }
+// page's URL for it, and whether only the first of its results are here yet.
+export type Request = { query: Query; seq: number; url: string; partial?: boolean }
 
 // What the page shows of a search's answer. Everything here describes the
 // results on screen, not a query still being typed.

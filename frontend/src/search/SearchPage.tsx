@@ -39,6 +39,8 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
   const refine = (edit: Partial<Query>) => go({ ...edit, page: 1 }, { cause: 'filter' })
 
   const { view, loading, trouble } = useSearch(nav, (last) => go({ page: last }, { cause: 'page' }))
+  // Whether every result of the page is here.
+  const whole = view !== null && !view.partial
 
   useEffect(() => {
     const back = () => setNav({ query: readUrl(), cause: 'back', instant: true })
@@ -52,7 +54,7 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
     if (left !== undefined) go({ ...fresh(left), ...filters }, { cause: 'type', instant: false })
     else if (Object.keys(filters).length) refine(filters)
     window.pressed?.click()
-    window.framed = window.pressed = null
+    window.framed = window.pressed = window.newest = null
   })
   useEffect(() => {
     // It is the page that holds this, and only once the app has taken it over.
@@ -74,8 +76,12 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
   // The search box stays in view, so a new search or page can start deep in
   // the old list; show the new list from its top.
   const shownUrl = view?.url
+  // Results the page came with may have been scrolled already.
+  const topped = useRef(shownUrl)
   useLayoutEffect(() => {
-    if (shownUrl !== undefined && !listOpen.current) window.scrollTo(0, 0)
+    if (shownUrl === topped.current) return
+    topped.current = shownUrl
+    if (!listOpen.current) window.scrollTo(0, 0)
   }, [shownUrl])
 
   // The feedback question, once it is put, and how many results come before it.
@@ -115,7 +121,7 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
           value={q}
           onChange={(value, filled) => go(fresh(value), filled ? { cause: filled } : { cause: 'type', instant: false })}
           loading={loading}
-          waiting={nav.cause === 'load' && !view && !trouble}
+          waiting={nav.cause === 'load' && !whole && !trouble}
           autoFocus
         />
       </div>
@@ -183,7 +189,7 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
           </Filter.Provider>
         </Quotes.Provider>
         {view && !trouble && <End view={view} onWeaker={showWeaker} />}
-        {view && view.pages > 1 && (
+        {whole && view.pages > 1 && (
           <Pager
             page={page}
             pages={view.pages}
@@ -193,7 +199,7 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
         )}
       </main>
       {/* Not before there is something over it, which would push it away. */}
-      {(view || trouble) && <Footer />}
+      {(whole || trouble) && <Footer />}
     </div>
   )
 }
