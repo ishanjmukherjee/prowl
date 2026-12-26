@@ -1,21 +1,26 @@
 import { afterEach, expect, test, vi } from 'vitest'
+import { type SearchResponse } from '../api/types.ts'
 import { AREAS, MEMBERS } from '../disciplines.ts'
-import { arrival, search } from '../draw.tsx'
+import { arrival, latest, search } from '../draw.tsx'
+import data from '../result/fixtures.json'
+import { fixture } from '../result/fixtures.ts'
 import { leftOnFrame } from './frame.ts'
 import { MAX_QUERY, type Query, searchUrl } from './query.ts'
 
 const PROJECTS = 7821
-const script = search(PROJECTS)
+const NEWEST = Object.keys(data).map(fixture)
+const script = search(PROJECTS, NEWEST)
 
-// What the script in the HTML leaves on the page at an address: the HTML, and
-// what is in the search box. Nothing, where it leaves the page to the app.
+// What the script in the HTML leaves on the page at an address: the HTML, what
+// is in the search box, and the results it leaves the app. Nothing, where it
+// leaves the page to the app.
 function shown(params: string) {
   const box = { value: '', focus: () => {} }
   const root = { innerHTML: '', querySelector: () => box }
-  const window = { location: new URL(`https://prowl.nu/${params}`) }
+  const window: { location: URL; newest?: SearchResponse } = { location: new URL(`https://prowl.nu/${params}`) }
   const [, code] = script.match(/^<script>(.*)<\/script>$/s)!
   new Function('window', 'document', code)(window, { getElementById: () => root, querySelector: () => ({}) })
-  return root.innerHTML ? { html: root.innerHTML, q: box.value } : null
+  return root.innerHTML ? { html: root.innerHTML, q: box.value, newest: window.newest } : null
 }
 // The page as the app draws it there, but for the query in the box.
 const drawn = (params: string) => arrival(params, PROJECTS).replace(/(<input[^>]* value=")[^"]*/, '$1')
@@ -46,11 +51,19 @@ test('the frame is the page as the app first draws it, or is left to the app', (
 })
 
 test('the frame shows the query as the app reads it', () => {
-  for (const [params, q] of [['', ''], ['?q=', ''], ['?q=+', ' '], ['?q=a&q=b', 'a'], ['?q=%E0%A4%A', '\ufffd%A'], ['?ref=x&q=sleep#top', 'sleep']])
+  for (const [params, q] of [['?q=+', ' '], ['?q=a&q=b', 'a'], ['?q=%E0%A4%A', '\ufffd%A'], ['?ref=x&q=sleep#top', 'sleep']])
     expect(shown(params)).toEqual({ html: drawn(params), q })
   expect(shown(searchUrl({ ...PLAIN, disciplines: MEMBERS.get(AREAS[0])! }, 1))).toBeNull()
   expect(shown(`?q=${'x'.repeat(MAX_QUERY)}`)).not.toBeNull()
   expect(shown(`?q=${'x'.repeat(MAX_QUERY + 1)}`)).toBeNull()
+})
+
+test('the frame holds the newest projects where the address asks for every project', () => {
+  const newest = latest(PROJECTS, NEWEST)
+  // As the app reads these addresses, they ask for no less.
+  for (const params of ['', '?q=', '?ref=x', '?sort=recent&all=1&verbatim=1'])
+    expect(shown(params)).toEqual({ html: arrival('', PROJECTS, newest), q: '', newest })
+  expect(shown('?page=2')).toEqual({ html: drawn('?page=2'), q: '' })
 })
 
 test('the script ends only where it should', () => {

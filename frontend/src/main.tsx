@@ -2,7 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import '@fontsource-variable/instrument-sans'
 import './index.css'
-import { type ProjectResponse } from './api/types.ts'
+import { type ProjectResponse, type SearchResponse } from './api/types.ts'
 import { App } from './App.tsx'
 import { projectNumber } from './project.ts'
 
@@ -14,6 +14,8 @@ declare global {
     // The address the search page's frame was shown for, where it was (see
     // search/frame.ts).
     framed?: string | null
+    // What that frame's results were drawn from, where it has any.
+    newest?: SearchResponse | null
     // The button of a drawn page last pressed before the app had come.
     pressed?: HTMLButtonElement | null
   }
@@ -31,7 +33,7 @@ const { pathname, href } = window.location
 if (window.framed === href || (window.drawn && projectNumber(pathname))) hydrateRoot(root, app)
 else {
   // What was left on that page is not for this one.
-  window.framed = null
+  window.framed = window.newest = null
   createRoot(root).render(app)
 }
 // From here on React holds what is pressed until it can answer it, and the app

@@ -1,7 +1,7 @@
 // Draws every project and the search page's frame as the app does, into
 // drawn.db, which the server makes its pages from (see Drawn in
 // backend/prerender.py). The projects are those backend/prerender.py writes as
-// projects.jsonl.
+// projects.jsonl, newest first.
 //
 // Usage: npm run draw
 import { readFileSync, rmSync } from 'node:fs'
@@ -25,7 +25,7 @@ rmSync(path('drawn.db'), { force: true })
 const db = new DatabaseSync(path('drawn.db'))
 db.exec('CREATE TABLE frame (html); CREATE TABLE cards (share INTEGER PRIMARY KEY, open, closed); CREATE TABLE search (projects, script); BEGIN')
 for (const html of frame(projects[0], projects[1])) db.prepare('INSERT INTO frame VALUES (?)').run(html)
-db.prepare('INSERT INTO search VALUES (?, ?)').run(projects.length, search(projects.length))
+db.prepare('INSERT INTO search VALUES (?, ?)').run(projects.length, search(projects.length, projects))
 const add = db.prepare('INSERT INTO cards VALUES (?, ?, ?)')
 for (const p of projects) add.run(p.share, card(p, true), card(p, false))
 db.exec('COMMIT')
