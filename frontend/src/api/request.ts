@@ -48,19 +48,29 @@ export function send(url: string, more: Record<string, string> = {}, priority?: 
   return { url, headers, turn, answer: fetch(url, { signal: turn.signal, headers, priority }) }
 }
 
-// The early request, if it is for this URL. Only the app's first request can
-// have it: if that is for another, as when the visitor went back while the
-// app was on its way, the early one is ended.
+// A request sent by begin that load hasn't taken over yet.
+let begun: Sent | undefined
+
+// Sends a request before what will load it is there.
+export function begin(url: string, headers: Record<string, string>) {
+  begun = send(url, headers)
+  // A failure is for load to find.
+  begun.answer.catch(() => {})
+}
+
+// The request already sent, by begin or by early.ts, if it is for this URL.
+// Only the next request can have it: if that is for another, as when the
+// visitor went back meanwhile, the one sent is ended.
 function takeEarly(url: string) {
-  const early = window.early
-  window.early = undefined
+  const early = begun ?? window.early
+  begun = window.early = undefined
   if (early?.url === url) return early
   early?.turn.abort(new Error(`${early.url} is no longer wanted`))
 }
 
 // A URL's response, and the headers that brought it. It is asked for again
 // while the server can't be reached, with headers made anew each time; the
-// first try is the early request, if that was for the same URL. Tells
+// first try is the one already sent, if that was for the same URL. Tells
 // onTrouble how that goes. It rejects only on an abort, which the caller
 // checks for itself.
 export async function load(

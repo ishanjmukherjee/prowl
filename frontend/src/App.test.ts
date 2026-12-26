@@ -23,6 +23,8 @@ let held: boolean
 // The app's script as the server names it, and what it was sent of feedback.
 let app: string
 let answers: object[]
+// Whether the visitor points with a finger.
+let coarse: boolean
 let root: Root
 
 // Every page of every search has other results.
@@ -66,6 +68,8 @@ beforeEach(async () => {
   localStorage.setItem('asked', JSON.stringify({ at: Date.now(), answered: true }))
   vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { sendBeacon: () => true }))
   vi.spyOn(console, 'error').mockImplementation(() => {})
+  coarse = false
+  vi.stubGlobal('matchMedia', () => ({ matches: coarse }))
   vi.stubGlobal('fetch', (url: string, { headers, signal, body }: { headers: Record<string, string>; signal: AbortSignal; body?: string }) => {
     if (url === '/api/feedback') {
       answers.push(JSON.parse(body!))
@@ -332,6 +336,132 @@ test('a click that opens a title elsewhere is left to the browser', async () => 
   click({})
   document.removeEventListener('click', see)
   expect(taken).toEqual([false, false, false, false, true])
+})
+
+// The first tag on a project's page, and the first discipline of a project like it.
+const tag = () => document.querySelector<HTMLElement>('main .result a.tag')!
+const filed = () => document.querySelector<HTMLElement>('main .result ~ .result .filed a')!
+const chosen = () => [...document.querySelectorAll('.sources [aria-pressed=true]')].map((c) => c.textContent)
+
+test('a tag on a project’s page shows its search in place, as the page it links to', async () => {
+  await open(`/p/${projects[0].share}`)
+  await vi.waitFor(() => expect(titles()).toHaveLength(3))
+  window.scrollTo(0, 300)
+  const href = tag().getAttribute('href')!
+  tag().click()
+  // It is asked for before the page is drawn.
+  expect(sent).toHaveLength(1)
+  await searched(1)
+  expect(window.location.pathname + window.location.search).toBe(href)
+  expect(titles()).toEqual(answer(last().url).results.map((p) => p.title))
+  expect([window.scrollY, document.title, chosen().length]).toEqual([0, 'Prowl', 1])
+  expect(document.activeElement).toBe(document.querySelector('.searchbox input'))
+  expect(asked()).toEqual([[`${href.slice(1)}&n=30&offset=0`, 'filter', '1', undefined]])
+  expect(pages).toHaveLength(1)
+})
+
+test('a tag or a name tapped on a phone leaves the search box alone, whose focus would open the keyboard', async () => {
+  coarse = true
+  await open(`/p/${projects[0].share}`)
+  const name = () => document.querySelector<HTMLElement>('main .result a.name')!
+  for (const link of [tag, name]) {
+    await vi.waitFor(() => expect(titles()).toHaveLength(3))
+    link().click()
+    await turn()
+    expect(window.location.pathname).toBe('/')
+    expect(document.activeElement).toBe(document.querySelector('main'))
+    await go(-1)
+  }
+  // Typing goes on in the box.
+  const box = () => document.querySelector<HTMLInputElement>('.searchbox input')!
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(box(), 's')
+  box().dispatchEvent(new Event('input', { bubbles: true }))
+  await turn()
+  expect([window.location.pathname, box().value]).toEqual(['/', 's'])
+  expect(document.activeElement).toBe(box())
+})
+
+test('Back from a tag’s search shows the project as it was left, and Forward the results, and neither asks', async () => {
+  await open('/?q=doze')
+  await searched(1)
+  await openProject(0)
+  const { pathname } = window.location
+  window.scrollTo(0, 1300)
+  filed().click()
+  await searched(2)
+  expect(window.location.search).toMatch(/^\?discipline=/)
+  const found = titles()
+  window.scrollTo(0, 2300)
+  await go(-1)
+  expect([window.location.pathname, titles().length, window.scrollY]).toEqual([pathname, 3, 1300])
+  await go(1)
+  expect([titles(), window.scrollY]).toEqual([found, 2300])
+  await go(-2)
+  expect(window.location.search).toBe('?q=doze')
+  await new Promise((r) => setTimeout(r, 20))
+  expect([sent.length, pages.length]).toEqual([2, 1])
+  expect(asked()[1].slice(1)).toEqual(['filter', '2', undefined])
+})
+
+test('Back before a tag’s search is answered shows the project, and a tag then its own search', async () => {
+  await open(`/p/${projects[0].share}`)
+  await vi.waitFor(() => expect(titles()).toHaveLength(3))
+  tag().click()
+  window.history.back()
+  await turn()
+  await turn()
+  expect(titles()).toHaveLength(3)
+  filed().click()
+  await turn()
+  await turn()
+  const { url } = last()
+  expect(url).toMatch(/\?discipline=/)
+  // The first one's answer, come late, isn't shown.
+  sent[0].answer(answer(sent[0].url))
+  await turn()
+  expect(titles()).toEqual([])
+  await searched(sent.length)
+  expect(titles()).toEqual(answer(url).results.map((p) => p.title))
+})
+
+test('a click that opens a tag elsewhere is left to the browser, as is any once the server has another app', async () => {
+  vi.stubEnv('PROD', true)
+  await open(`/p/${projects[0].share}`)
+  await vi.waitFor(() => expect(titles()).toHaveLength(3))
+  const { pathname } = window.location
+  const taken: boolean[] = []
+  const see = (e: Event) => {
+    taken.push(e.defaultPrevented)
+    e.preventDefault()
+  }
+  document.addEventListener('click', see)
+  const click = (how: MouseEventInit) => tag().dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ...how }))
+  for (const how of [{ metaKey: true }, { ctrlKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) click(how)
+  app = '/assets/index-new.js'
+  await openProject(1)
+  await vi.waitFor(() => expect(pages).toHaveLength(2))
+  await go(-1)
+  expect(window.location.pathname).toBe(pathname)
+  click({})
+  document.removeEventListener('click', see)
+  // Among them the title's own click, which was taken.
+  expect(taken).toEqual([false, false, false, false, false, true, false])
+  expect(sent).toHaveLength(0)
+})
+
+test('the second click of a double click on a tag does nothing to the search it opened', async () => {
+  await open(`/p/${projects[0].share}`)
+  await vi.waitFor(() => expect(titles()).toHaveLength(3))
+  const click = (el: Element, detail: number) => el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail }))
+  click(tag(), 1)
+  await turn()
+  const chip = () => document.querySelector('.sources [aria-pressed=false]')!
+  click(chip(), 2)
+  await turn()
+  expect(chosen()).toHaveLength(1)
+  click(chip(), 1)
+  await turn()
+  expect(chosen()).toHaveLength(2)
 })
 
 test('the second click of a double click on a title does nothing to the page it opened', async () => {

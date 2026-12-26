@@ -64,6 +64,15 @@ def test_a_project_answers_as_a_project_response(client, index):
 
 
 @pytest.mark.skipif(not app.FRONTEND_DIR.exists(), reason="the frontend is not built")
+def test_a_project_page_gives_the_count_a_search_from_it_opens_with(client, index, monkeypatch):
+    for name in ("preview_tags", "home"):
+        monkeypatch.setattr(app.app.state, name, "", raising=False)
+    count = f'<meta name="projects" content="{len(index.corpus.projects)}" />'
+    assert count in client.get("/").text
+    assert count in client.get(f"/p/{index.corpus.projects[0]['share']}").text
+
+
+@pytest.mark.skipif(not app.FRONTEND_DIR.exists(), reason="the frontend is not built")
 def test_a_drawn_page_adds_what_the_api_answers_and_no_more(client, index, tmp_path, monkeypatch):
     share = index.corpus.projects[0]["share"]
     answer = client.get(f"/api/project/{share}").json()

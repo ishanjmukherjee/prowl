@@ -523,6 +523,8 @@ if FRONTEND_DIR.exists():
         # A project reached by another of its numbers names its own page.
         canonical = prerender.url(r["share"])
         head = (
+            # For the opening sentence of a search shown in place from here.
+            f'<meta name="projects" content="{len(app.state.index.corpus.projects)}" />'
             f'<link rel="canonical" href="{canonical}" />'
             f'<meta name="description" content="{desc}" />'
             f'<meta property="og:title" content="{escape(name)}" />'

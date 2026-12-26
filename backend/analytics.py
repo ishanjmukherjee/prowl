@@ -9,8 +9,9 @@ What is counted, and the numbers that decide it:
 
 - A visit is one tab's stay, as in the query log. Only a visit that did
   something is counted: typed a search, clicked a name, completed one in
-  the search box, took an example query, changed a filter, turned a page,
-  clicked, opened an abstract, shared, or was shown the feedback question.
+  the search box, took an example query, changed a filter, followed a tag or
+  discipline from a project's page, turned a page, clicked, opened an
+  abstract, shared, or was shown the feedback question.
   Nearly every visit that only opened a page is a crawler's, whatever its
   User-Agent says, and one that is a person's cannot be told from those. A
   visit any of whose events is a bot's is left out, as is one Cloudflare

@@ -68,10 +68,10 @@ export function visitHeaders(): Record<string, string> {
 
 // Why a search was sent: the page opened on it (as from a link), the query
 // was typed, a name on a result was clicked, a name was completed in the
-// search box, the example query it showed was taken, a filter was changed, a
-// page of results was chosen, the weaker matches were shown or left out, the
-// results were put in another order, or the visitor went back or forward to
-// it.
+// search box, the example query it showed was taken, a filter was changed, or
+// a tag or discipline clicked on a project's page, a page of results was
+// chosen, the weaker matches were shown or left out, the results were put in
+// another order, or the visitor went back or forward to it.
 export type Cause =
   | 'load'
   | 'type'

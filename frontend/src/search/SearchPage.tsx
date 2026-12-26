@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useDoubled } from '../doubled.ts'
 import { Ask } from '../feedback/Ask.tsx'
 import { useAsk } from '../feedback/asking.ts'
 import { arrive, push as pushEntry, returned, returnTo, show } from '../kept.ts'
@@ -62,6 +63,20 @@ export function SearchPage({ arrival, resumed }: { arrival: Cause; resumed: bool
     return () => window.removeEventListener('popstate', back)
   }, [])
 
+  // Whether a tap on a project's page, on a name, a tag or a discipline, brought
+  // the visitor here. Had the box the focus then, a phone could open its
+  // keyboard over the results, which it doesn't on a page just loaded.
+  const [tapped] = useState(
+    () => !nav.kept && (arrival === 'name' || arrival === 'filter') && window.matchMedia('(pointer: coarse)').matches,
+  )
+  // The results have it instead, for a screen reader to go on from.
+  useLayoutEffect(() => {
+    if (!tapped) return
+    const results = document.querySelector('main')!
+    results.tabIndex = -1
+    results.focus({ preventScroll: true })
+  }, [tapped])
+
   // Arriving from a project page, which titles the tab after the project.
   useEffect(() => {
     document.title = SITE
@@ -118,7 +133,7 @@ export function SearchPage({ arrival, resumed }: { arrival: Cause; resumed: bool
   }
 
   return (
-    <div className="page">
+    <div className="page" onClickCapture={useDoubled(arrival !== 'load')}>
       <Header lede />
 
       <div className="controls">
@@ -127,7 +142,7 @@ export function SearchPage({ arrival, resumed }: { arrival: Cause; resumed: bool
           onChange={(value, filled) => go(fresh(value), filled ? { cause: filled } : { cause: 'type', instant: false })}
           loading={loading}
           waiting={nav.cause === 'load' && !view && !trouble}
-          autoFocus={!kept}
+          autoFocus={!kept && !tapped}
         />
       </div>
       <div className="filters">

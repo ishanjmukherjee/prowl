@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
+import { begin } from './api/request.ts'
 import { type Project } from './api/types.ts'
 import { ProjectPage } from './ProjectPage.tsx'
 import { arrive, type Known, push } from './kept.ts'
 import { SITE } from './layout.tsx'
 import { projectNumber } from './project.ts'
 import { OpenProject } from './result/context.ts'
+import { apiUrl, readUrl } from './search/query.ts'
 import { SearchPage } from './search/SearchPage.tsx'
-import { type Cause } from './telemetry.ts'
+import { type Cause, searchHeaders } from './telemetry.ts'
 
 // What only Safari's window has, and that of every browser on an iPhone. Opening
 // a project in place hasn't been tried in them, so there a title loads its page.
@@ -18,8 +20,8 @@ const UNTRIED = 'GestureEvent'
 type At = {
   path: string
   // The cause of the search the search page opens on: typing on a project
-  // page, or clicking a name there, switches to it with what was typed or
-  // clicked. Any other way onto the search page is a load.
+  // page, or clicking a name, a tag or a discipline there, switches to it with
+  // what was typed or clicked. Any other way onto the search page is a load.
   arrival: Cause
   resumed: boolean
   // What a result opened, or the page's HTML, already holds of a project's page.
@@ -56,6 +58,15 @@ export function App({ drawn = null }: { drawn?: Known | null }) {
     push(`/?${new URLSearchParams({ q })}`)
     go({ arrival })
   }
+  // A tag or a discipline on a project page is a link to a search. Followed in
+  // place, that starts a page, as it does where it is loaded (see kept.ts). The
+  // search is sent before the page for it is drawn, which takes a slow phone a
+  // tenth of a second.
+  const follow = (url: string) => {
+    push(url, true)
+    begin(apiUrl(readUrl()), searchHeaders('filter'))
+    go({ arrival: 'filter' })
+  }
   // A result already holds all that its project's page shows of the project.
   const open = (project: Project) => {
     push(`/p/${project.share}`, true)
@@ -64,7 +75,7 @@ export function App({ drawn = null }: { drawn?: Known | null }) {
   return (
     <OpenProject.Provider value={UNTRIED in window ? null : open}>
       {number ? (
-        <ProjectPage key={at.move} number={number} known={at.known} resumed={at.resumed} onSearch={search} />
+        <ProjectPage key={at.move} number={number} known={at.known} resumed={at.resumed} onSearch={search} onFollow={follow} />
       ) : (
         <SearchPage key={at.move} arrival={at.arrival} resumed={at.resumed} />
       )}

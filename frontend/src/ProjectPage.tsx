@@ -1,6 +1,7 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
-import { load, type Trouble } from './api/request.ts'
+import { useEffect, useEffectEvent, useLayoutEffect, useState } from 'react'
+import { changed, load, type Trouble } from './api/request.ts'
 import { type ProjectResponse } from './api/types.ts'
+import { useDoubled } from './doubled.ts'
 import { type Known, type Page, returnedPage, returnTo, show } from './kept.ts'
 import { Footer, Header, SITE } from './layout.tsx'
 import { projectUrl, untitled } from './project.ts'
@@ -11,21 +12,24 @@ import { type Cause } from './telemetry.ts'
 import { TroubleNotice } from './TroubleNotice.tsx'
 
 // A project's page: the project with its abstracts open, then the projects
-// most like it. Searching from here goes to the search page. What is known of
-// the page, or was kept of it, is shown at once. The project is asked for all
-// the same, since that is what logs that the page was opened, but once the page
-// is whole nothing on it waits for the answer or says that none came. Only on a
-// return to it from another page (see kept.ts) is it not asked for again.
+// most like it. Searching from here, or following a tag or a discipline, goes
+// to the search page. What is known of the page, or was kept of it, is shown at
+// once. The project is asked for all the same, since that is what logs that the
+// page was opened, but once the page is whole nothing on it waits for the answer
+// or says that none came. Only on a return to it from another page (see kept.ts)
+// is it not asked for again.
 export function ProjectPage({
   number,
   known,
   resumed,
   onSearch,
+  onFollow,
 }: {
   number: string
   known: Known | null
   resumed: boolean
   onSearch: (q: string, cause?: Cause) => void
+  onFollow: (url: string) => void
 }) {
   const [kept] = useState(() => returnedPage(number))
   const [data, setData] = useState<Page | null>(kept ?? (known && { ...known, opened: new Set() }))
@@ -92,14 +96,13 @@ export function ProjectPage({
   })
   useEffect(() => catchUp(), [])
 
-  // The second click of a double click on a title lands on this page, on
-  // whatever has come under it. Any other click starts a count of its own.
-  const doubling = useRef(opened)
-  const doubled = (e: React.MouseEvent) => {
-    if (e.detail < 2) doubling.current = false
-    if (!doubling.current) return
+  // A plain click on a tag or a discipline shows its search in place, unless
+  // the server has another app by now (see api/request.ts).
+  const follow = (e: React.MouseEvent) => {
+    const link = (e.target as Element).closest('a.tag, .filed a')
+    if (!link || changed || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
     e.preventDefault()
-    e.stopPropagation()
+    onFollow(link.getAttribute('href')!)
   }
 
   // What becomes of what is still to come, said where that goes: the similar
@@ -119,12 +122,12 @@ export function ProjectPage({
   )
 
   return (
-    <div className="page" onClickCapture={doubled}>
+    <div className="page" onClickCapture={useDoubled(!!opened)}>
       <Header />
       <div className="controls">
         <SearchBox value="" onChange={(q, filled) => onSearch(q, filled)} once />
       </div>
-      <main>
+      <main onClick={follow}>
         {!partial && waiting}
         {missing && !data && <p className="notice error">No project has this link.</p>}
         {data && (

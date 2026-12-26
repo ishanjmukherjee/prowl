@@ -10,9 +10,10 @@ import { onScreen } from './telemetry.ts'
 // the id push put in its state; the one the document was opened on has none.
 //
 // Each project opened from a result starts a page, to which the searches made
-// from it belong. Back from one page to another is for the log what it is where
-// each is loaded and the browser keeps those left in memory: nothing is asked
-// for again, and results on screen go by the number they had.
+// from it belong, and so does each tag or discipline followed from a project.
+// Back from one page to another is for the log what it is where each is loaded
+// and the browser keeps those left in memory: nothing is asked for again, and
+// results on screen go by the number they had.
 
 // Where the visitor is on the page: at which result, and how far below the
 // window's top that starts, since what is above it may have changed when they

@@ -5,7 +5,8 @@ import { Filter } from './context.ts'
 // A source tag, as "Expo 2026". It is a link to the search filtered to its
 // source and its year alone, or with both dropped if the search is filtered
 // to just that already; on the search page a plain click changes the filters
-// in place, keeping the query and disciplines. The source is the filter the
+// in place, keeping the query and disciplines, and on a project's page it
+// shows that search in place (see ProjectPage). The source is the filter the
 // tag's own source falls under: a Symposium tag filters to Expo projects, as
 // the source filter groups them, and an AY URG tag filters to grants, as a
 // SURG tag does. A Leopold tag stands for all a project's fellowships, from year to

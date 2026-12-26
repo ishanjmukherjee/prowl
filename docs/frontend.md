@@ -48,6 +48,14 @@ A result's title opens its project's page without loading one (`open` in `fronte
 - A tab would stay on the app it was opened with for as long as it is open, since no page is loaded after a deploy. So the server names its app with each answer (`X-App`), and once that isn't the tab's, a title is left to be the link it is, which loads the page and the new app with it. The page never loads itself again, which could go on without end while a deploy has two servers answering.
 - Loaded pages had a fault that these don't: Firefox gives a page it kept in memory the tab's `sessionStorage` as it was when the page was left, so searches made after Back took numbers already used in the visit.
 
+## A tag on a project's page
+
+A tag or a discipline on a project's page shows its search in place, in Safari too, as a name there does.
+
+- To the query log it is a `filter`, where it was a `load` while it loaded a page: `load` is for a page opened on a search, and nearly all visits with nothing else are crawlers', so `/analytics` leaves those out. A visit that followed a tag and did nothing more is counted there only since.
+- Back and Forward ask for nothing, as between pages the browser kept.
+- Where the visitor points with a finger, the results have the focus and not the search box, as they do after a name there: phones open the keyboard for a box focused by a tap, over the results, and not for one on a page just loaded. That is an inference: it hasn't been tried on a phone.
+
 ## A word read as another
 
 When the search matches a word other than the one typed (`docs/search.md`), the page says so as Google does, which visitors already know: "62 results for sleep and *memory*", the whole query with the word matched slanted and heavier, and under it "Search instead for sleep and memroy". After that link is taken it is "62 results. Did you mean sleep and *memory*?".

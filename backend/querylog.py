@@ -34,12 +34,14 @@ without it (development, scripts) nothing is logged. Each row is
     cause: "load" (the page opened on it, as from a link), "type", "name" (a
     name on a result was clicked), "complete" (a name completed in the
     search box, sent at once), "example" (the example query the empty search
-    box showed, taken with Tab and sent at once), "filter", "page", "back" or
-    "weaker" (the visitor asked for the weaker matches, or to leave them out
-    again), "sort" (the visitor changed the order of the results),
-    "verbatim" (the visitor asked for a word as typed, where the search had
-    matched another) or "spelling" (the visitor took the word the search
-    offered for one of theirs).
+    box showed, taken with Tab and sent at once), "filter" (a filter was
+    changed or, from the end of 2026-12, a tag or discipline clicked on a
+    project's page, which was a "load" before), "page", "back" or "weaker"
+    (the visitor asked for the weaker matches, or to leave them out again),
+    "sort" (the visitor changed the order of the results), "verbatim" (the
+    visitor asked for a word as typed, where the search had matched another)
+    or "spelling" (the visitor took the word the search offered for one of
+    theirs).
   - project: number (the share number asked for), project (its id, None if
     there is no such project) and similar (the ids listed under it)
   - click, expand, share: project, and where the result was, as on:
