@@ -37,13 +37,22 @@ export const internal = (() => {
   }
 })()
 
+// The browser's time zone, as Intl names it. The first use of Intl on a page
+// holds up a slow phone some 50 ms, here before anything is drawn, so a
+// browser that has Temporal is asked through that. Chromium's answers "UTC"
+// for GMT too, which Intl names otherwise, so then Intl is still asked.
+function timeZone() {
+  const tz = typeof Temporal === 'undefined' ? 'UTC' : Temporal.Now.timeZoneId()
+  return tz === 'UTC' ? Intl.DateTimeFormat().resolvedOptions().timeZone : tz
+}
+
 // What the browser says of where it is and what it shows, for the log's
 // visits table (see backend/visitors.py): its time zone, first language,
 // screen and window, and the site that linked here, if another.
 export const clientInfo = (() => {
   const info = new URLSearchParams()
   try {
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+    const tz = timeZone()
     if (tz) info.set('tz', tz)
   } catch {
     // Left out.

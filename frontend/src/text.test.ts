@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { fixture, fixtureRecord } from './result/fixtures.ts'
-import { list, namePattern, nearTitle, quotePattern, sameAbstract, sameName, sameTitle } from './text.ts'
+import { commas, findNames, fullNames, list, nearTitle, quotePattern, sameAbstract, sameName, sameTitle } from './text.ts'
 
 describe('sameTitle', () => {
   test('ignores case and punctuation', () => {
@@ -82,15 +82,32 @@ describe('quotePattern', () => {
   })
 })
 
-describe('namePattern', () => {
-  test('matches the longest name first, without an affiliation', () => {
-    const pattern = namePattern(['Ann Lee', 'Ann Lee Smith', 'Mark Witte (Economics)'])!
-    expect('Ann Lee Smith and Mark Witte'.match(pattern)).toEqual(['Ann Lee Smith', 'Mark Witte'])
+describe('findNames', () => {
+  // What the text reads where a name is found.
+  const found = (text: string, ...names: string[]) =>
+    findNames(text, fullNames(names)).map(({ name, index }) => text.slice(index, index + name.length))
+
+  test('finds the longest name first, without an affiliation', () => {
+    const names = ['Ann Lee', 'Ann Lee Smith', 'Mark Witte (Economics)']
+    expect(found('Ann Lee Smith and Mark Witte', ...names)).toEqual(['Ann Lee Smith', 'Mark Witte'])
+  })
+
+  test('finds a name each time it is printed', () => {
+    const text = 'Ann Lee (advised by Mark Witte) and Ann Lee'
+    expect(found(text, 'Ann Lee', 'Mark Witte')).toEqual(['Ann Lee', 'Mark Witte', 'Ann Lee'])
+  })
+
+  test('leaves out a name inside a longer word, but not a shorter one beside it', () => {
+    expect(found('Joann Lee, Ann Leeé, Ann Lee Smithson', 'Ann Lee', 'Ann Lee Smith')).toEqual(['Ann Lee'])
   })
 
   test('leaves out a surname alone', () => {
-    expect(namePattern(['Hendel'])).toBeNull()
+    expect(found('Hendel and Witte', 'Hendel', 'Witte (Economics)')).toEqual([])
   })
+})
+
+test('commas', () => {
+  for (const n of [0, 30, 999, 1000, 7821, 100000, 1234567]) expect(commas(n)).toBe(n.toLocaleString('en-US'))
 })
 
 test('list', () => {

@@ -1,6 +1,7 @@
 import wordmark from './wordmark.json'
 import { Feedback } from './feedback/Feedback.tsx'
 import { FIRST_YEAR } from './project.ts'
+import { commas } from './text.ts'
 
 export const SITE = 'Prowl'
 
@@ -45,7 +46,7 @@ export function Header({ lede }: { lede?: boolean }) {
           <p className="lede">
             {/* The index's size, rounded down to a hundred so that it holds
                 as projects are added. */}
-            {PROJECTS >= 100 && `${(Math.floor(PROJECTS / 100) * 100).toLocaleString('en-US')} `}
+            {PROJECTS >= 100 && `${commas(Math.floor(PROJECTS / 100) * 100)} `}
             Northwestern undergraduate research projects since {FIRST_YEAR}:{' '}
             <a href="https://undergradresearch.northwestern.edu/funding/surg/">SURG</a> and academic-year grants,{' '}
             <a href="https://undergradresearch.northwestern.edu/share/expo/">Expo</a> projects, honors theses,{' '}

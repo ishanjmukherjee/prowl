@@ -96,6 +96,21 @@ test.each([true, false])('the app opens on the early search, sent as its own wou
   }
 })
 
+test('the time zone sent is the one Intl names, with Temporal or without', async () => {
+  const sentWith = async (temporal: string | undefined, intl: string) => {
+    vi.stubGlobal('Temporal', temporal && { Now: { timeZoneId: () => temporal } })
+    vi.stubGlobal('Intl', { DateTimeFormat: () => ({ resolvedOptions: () => ({ timeZone: intl }) }) })
+    sent = []
+    open('/')
+    await early()
+    return new URLSearchParams(sent[0].headers['X-Client']).get('tz')
+  }
+  expect(await sentWith(undefined, 'Asia/Calcutta')).toBe('Asia/Calcutta')
+  expect(await sentWith('Asia/Calcutta', 'Asia/Calcutta')).toBe('Asia/Calcutta')
+  // As Chromium names GMT.
+  expect(await sentWith('UTC', '+00:00')).toBe('+00:00')
+})
+
 test.each(['/p/12', '/p/12/'])('%s opens on its project, which is not numbered', async (path) => {
   open(path)
   await early()

@@ -3,7 +3,7 @@ import { type Fellowship, type Project } from '../api/types.ts'
 import { DISCIPLINE } from '../disciplines.ts'
 import { academicYear, SOURCE_NAMES, untitled } from '../project.ts'
 import { type Place, report } from '../telemetry.ts'
-import { list, namePattern, nearTitle, sameAbstract, sameSet, sameTitle } from '../text.ts'
+import { fullNames, list, nearTitle, sameAbstract, sameSet, sameTitle } from '../text.ts'
 import { Abstract } from './Abstract.tsx'
 import { Filter, PrintedNames } from './context.ts'
 import { Fellows } from './Fellows.tsx'
@@ -40,7 +40,7 @@ export function Result({
   }
   const printed = useMemo(
     () => ({
-      pattern: namePattern(
+      names: fullNames(
         project.records.flatMap((r) =>
           r.kind === 'presentation'
             ? r.listings.flatMap((e) => [...e.presenters, ...e.advisors])

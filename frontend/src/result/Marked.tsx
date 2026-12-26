@@ -1,20 +1,19 @@
 import { useContext } from 'react'
+import { findNames } from '../text.ts'
 import { NameSearch, PrintedNames, Quotes } from './context.ts'
 
 // Text that names people, each name a link to the search for it, marked
 // where the query named them; the rest marked as Marked marks it.
 export function People({ text }: { text: string }) {
-  const { pattern, named } = useContext(PrintedNames)
+  const { names, named } = useContext(PrintedNames)
   const search = useContext(NameSearch)
-  if (!pattern) return <Marked text={text} />
   const parts: React.ReactNode[] = []
   let last = 0
-  for (const m of text.matchAll(pattern)) {
-    const name = m[0]
-    parts.push(<Marked key={`t${last}`} text={text.slice(last, m.index)} />)
+  for (const { name, index } of findNames(text, names)) {
+    parts.push(<Marked key={`t${last}`} text={text.slice(last, index)} />)
     parts.push(
       <a
-        key={m.index}
+        key={index}
         className="name"
         href={`/?${new URLSearchParams({ q: name })}`}
         // A name is not one of the result's links: following it is a search,
@@ -30,7 +29,7 @@ export function People({ text }: { text: string }) {
         {named.has(name) ? <mark>{name}</mark> : <Marked text={name} />}
       </a>,
     )
-    last = m.index + name.length
+    last = index + name.length
   }
   parts.push(<Marked key={`t${last}`} text={text.slice(last)} />)
   return parts

@@ -1,4 +1,5 @@
 import { feedbackForm } from '../feedback/answers.ts'
+import { commas } from '../text.ts'
 import { type Sort, SORTS } from './query.ts'
 import { corrected, countLine, part, reading, type Shown } from './shown.ts'
 
@@ -85,7 +86,7 @@ export function Tally({
       {total === 0 && weaker > 0 && !after && (
         <p className="notice">
           No projects match well. Try different words or widen the filters,{' '}
-          <button onClick={() => onWeaker(true)}>show the {weaker.toLocaleString('en-US')} weaker matches</button>, or{' '}
+          <button onClick={() => onWeaker(true)}>show the {commas(weaker)} weaker matches</button>, or{' '}
           <button onClick={() => feedbackForm.open('no')}>tell us what you were looking for</button>.
         </p>
       )}
@@ -102,7 +103,7 @@ export function Part({ view, i }: { view: Shown; i: number }) {
   return (
     heading && (
       <h2 className="tier">
-        {heading.label} <span>{heading.count.toLocaleString('en-US')}</span>
+        {heading.label} <span>{commas(heading.count)}</span>
       </h2>
     )
   )
@@ -115,7 +116,7 @@ export function End({ view, onWeaker }: { view: Shown; onWeaker: (all: boolean) 
   return (
     <p className="notice">
       That is every project likely to match.{' '}
-      <button onClick={() => onWeaker(true)}>Show {weaker.toLocaleString('en-US')} weaker matches</button>
+      <button onClick={() => onWeaker(true)}>Show {commas(weaker)} weaker matches</button>
     </p>
   )
 }
