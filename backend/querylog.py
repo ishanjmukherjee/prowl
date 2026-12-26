@@ -69,7 +69,8 @@ really on screen: a search is seen if a later event of its visit names its
 seq as shown, or as its own seq.
 
 The page asks for the next page of results as a visitor nears the end of the
-one before, with the cause "ahead". That isn't logged, as they have not asked
+one before, and for the search a control leads to as a mouse rests on it or it
+is pressed, with the cause "ahead". That isn't logged, as they have not asked
 for it: once they do, the search is sent and logged as any other. The results
 may be on screen before its answer comes, so shown and seq can name a search
 that never reached the server.

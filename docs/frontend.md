@@ -37,13 +37,15 @@ Going Back to a search shows what was on screen when the visitor left it, at onc
 - Nothing is said when that answer is late or lost, since nothing on screen waits for it.
 - The page goes back to the result the visitor was at, not to a distance down the page: the feedback question may have been put or closed above it since.
 
-## The next page
+## Asking ahead of a press
 
-The next page of results is asked for as the visitor nears the end of the one before, and shown when they press for it (`frontend/src/search/ahead.ts`).
+A press that searches waits a round trip to the server, so its answer is asked for a little before it (`frontend/src/search/ahead.ts`): the next page of results as the visitor nears the end of the one before; a source, a discipline in the row, the other order or the weaker matches as a mouse rests on the control or as it is pressed; and a link in a result or a page number as a mouse presses it.
 
-- Scrolling down to within a screen of the pager is the sign. A page that is only loaded asks for nothing more: crawlers that run the page's scripts are most of the traffic, and some have a window as tall as the page, so the pager's being in view says nothing. A pointer on a link isn't a sign of its own, since no one can point at the pager before scrolling to it.
-- Only the next page is asked for, not the others the pager links.
-- The search is still sent on the press, as on Back, so that the query log tells what visitors asked for. A next page that is pressed for is therefore sent twice, and one that isn't is sent once for nothing.
+- The search is still sent on the press, as on Back, so that the query log tells what visitors asked for. One that is pressed for is therefore sent twice, and one that isn't is sent once for nothing.
+- Scrolling down to within a screen of the pager is the sign for the next page. A page that is only loaded asks for nothing more: crawlers that run the page's scripts are most of the traffic, and some have a window as tall as the page, so the pager's being in view says nothing. The other pages it links wait for a press.
+- A mouse has to rest on a control for 80 ms. Simulated over the layout of four searches, one moving from the search box to a result at an ordinary speed asks for 2 filters on its way with no rest, 0.3 with the 65 ms that instant.page waits, and 0.1 with 80.
+- Resting on a name, tag or discipline in a result says nothing. They are a twentieth of the results column, so a mouse that follows the text rests on many, and a name is a query new to the server, which takes it some 30 times as long as a filter. A finger put down on one is mostly there to scroll.
+- The list of all disciplines is left out, as a mouse rests on many while the list is read.
 
 ## A word read as another
 

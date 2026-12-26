@@ -29,10 +29,11 @@ export const SORTS: [Sort, string][] = [
   ['recent', 'Newest'],
 ]
 
-// The search in the page's URL. A value the controls can't show, as from an
-// old or hand-edited link, is dropped rather than sent on to the backend.
-export function readUrl(): Query {
-  const p = new URLSearchParams(window.location.search)
+// The search in the page's URL, or in a link's. A value the controls can't
+// show, as from an old or hand-edited link, is dropped rather than sent on to
+// the backend.
+export function readUrl(url: { search: string } = window.location): Query {
+  const p = new URLSearchParams(url.search)
   const sources = p.getAll('source')
   const year = (y: string | null) => (YEARS.some((v) => String(v) === y) ? y! : '')
   const page = Number.parseInt(p.get('page') ?? '')

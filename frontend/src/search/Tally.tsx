@@ -2,6 +2,8 @@ import { feedbackForm } from '../feedback/answers.ts'
 import { type Sort, SORTS } from './query.ts'
 import { corrected, countLine, part, reading, type Shown } from './shown.ts'
 
+type ButtonProps = React.ComponentProps<'button'>
+
 // What is said over a search's results: how many there are and how the
 // search read the query, or that none match, with the order they come in.
 // It is said beside the count, where it moves nothing as the visitor types.
@@ -9,16 +11,17 @@ export function Tally({
   view,
   onMatched,
   onTyped,
-  onWeaker,
-  onSort,
+  showsWeaker,
+  sorts,
 }: {
   view: Shown
   // Searches for the query as the search read it, or as typed.
   onMatched: (q: string) => void
   onTyped: () => void
-  // Shows the weaker matches too, or leaves them out.
-  onWeaker: (all: boolean) => void
-  onSort: (sort: Sort) => void
+  // What a button is given to show the weaker matches too, or leave them
+  // out, and to put the results in an order.
+  showsWeaker: (all: boolean) => ButtonProps
+  sorts: (sort: Sort) => ButtonProps
 }) {
   const { total, weaker, after, filed, offset, browsing, query } = view
   const count = countLine(view)
@@ -58,7 +61,7 @@ export function Tally({
             {count}
             {after ? (
               <>
-                {readAs(true)} <button onClick={() => onWeaker(false)}>Leave them out</button>
+                {readAs(true)} <button {...showsWeaker(false)}>Leave them out</button>
               </>
             ) : (
               readAs(false)
@@ -68,7 +71,7 @@ export function Tally({
           {!browsing && (
             <div className="sort" role="group" aria-label="Order of results">
               {SORTS.map(([value, label]) => (
-                <button key={value} aria-pressed={query.sort === value} onClick={() => query.sort !== value && onSort(value)}>
+                <button key={value} aria-pressed={query.sort === value} {...(query.sort !== value && sorts(value))}>
                   {label}
                 </button>
               ))}
@@ -85,7 +88,7 @@ export function Tally({
       {total === 0 && weaker > 0 && !after && (
         <p className="notice">
           No projects match well. Try different words or widen the filters,{' '}
-          <button onClick={() => onWeaker(true)}>show the {weaker.toLocaleString('en-US')} weaker matches</button>, or{' '}
+          <button {...showsWeaker(true)}>show the {weaker.toLocaleString('en-US')} weaker matches</button>, or{' '}
           <button onClick={() => feedbackForm.open('no')}>tell us what you were looking for</button>.
         </p>
       )}
@@ -109,13 +112,13 @@ export function Part({ view, i }: { view: Shown; i: number }) {
 }
 
 // The way to the weaker matches where the pages of likely ones end.
-export function End({ view, onWeaker }: { view: Shown; onWeaker: (all: boolean) => void }) {
+export function End({ view, showsWeaker }: { view: Shown; showsWeaker: (all: boolean) => ButtonProps }) {
   const { total, weaker, after, pages, query } = view
   if (!(total > 0 && query.page >= pages && weaker > 0 && !after)) return null
   return (
     <p className="notice">
       That is every project likely to match.{' '}
-      <button onClick={() => onWeaker(true)}>Show {weaker.toLocaleString('en-US')} weaker matches</button>
+      <button {...showsWeaker(true)}>Show {weaker.toLocaleString('en-US')} weaker matches</button>
     </p>
   )
 }

@@ -345,3 +345,98 @@ test('no next page is asked for ahead at the last one, or where the browser save
   scroll(NEAR)
   expect(sent).toHaveLength(2)
 })
+
+// What a pointer does on a control, as a browser tells of it: moved by a
+// distance, but for one lying still that the control came under.
+function pointer(type: 'move' | 'out' | 'down', el: Element, more: PointerEventInit = {}) {
+  el.dispatchEvent(new PointerEvent(`pointer${type}`, { bubbles: true, pointerType: 'mouse', button: type === 'down' ? 0 : -1, movementX: 1, ...more }))
+}
+const chip = (n: number) => document.querySelectorAll<HTMLElement>('.sources .chip')[n]
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms))
+const RESTED = 120 // ms, longer than ahead.ts waits
+
+test('a filter a mouse rests on is asked for ahead and shown on the press, and the log is told as ever', async () => {
+  await open('/?q=reef&page=2')
+  await searched(1)
+  const before = titles()
+  // Passing over one, or lying still as one comes under it, asks for nothing.
+  pointer('move', chip(0))
+  pointer('out', chip(0))
+  pointer('move', chip(1), { movementX: 0 })
+  await pause(RESTED)
+  expect(sent).toHaveLength(1)
+
+  pointer('move', chip(1))
+  await pause(RESTED)
+  pointer('move', chip(1))
+  expect(sent).toHaveLength(2)
+  expect(last().priority).toBe('low')
+  const body = answer(last().url)
+  last().answer(body)
+  await turn()
+  expect(titles()).toEqual(before)
+  pointer('down', chip(1))
+  expect(sent).toHaveLength(2)
+
+  chip(1).click()
+  await searched(3, false)
+  await turn()
+  expect([titles(), onScreen.seq]).toEqual([body.results.map((p) => p.title), 2])
+  expect(
+    await changes(async () => {
+      last().answer(body)
+      await turn()
+      await turn()
+    }),
+  ).toEqual([])
+  // Still on it, the mouse says nothing of its being pressed again.
+  pointer('move', chip(1))
+  await pause(RESTED)
+  expect(asked().slice(1)).toEqual([
+    ['?q=reef&source=expo&n=30&offset=0', 'ahead', undefined, undefined],
+    ['?q=reef&source=expo&n=30&offset=0', 'filter', '2', '1'],
+  ])
+})
+
+test('a search asked for ahead ends one still on its way, not one that has come, and a press elsewhere ends it', async () => {
+  await open('/?q=memory')
+  await searched(1)
+  scroll(NEAR)
+  const page2 = answer(last().url)
+  last().answer(page2)
+  await turn()
+  pointer('down', chip(0), { pointerType: 'touch' })
+  pointer('down', chip(1), { pointerType: 'touch' })
+  expect(sent.map((s) => s.signal.aborted)).toEqual([false, false, true, false])
+  scroll(NEAR + 1)
+  expect(sent).toHaveLength(4)
+
+  next()
+  await searched(5, false)
+  await turn()
+  expect(titles()).toEqual(page2.results.map((p) => p.title))
+  expect(sent[3].signal.aborted).toBe(true)
+  expect(asked().map(([, cause]) => cause)).toEqual(['load', 'ahead', 'ahead', 'ahead', 'page'])
+})
+
+test.each([
+  ['a.name', 'name'],
+  ['a.tag', 'filter'],
+  ['.filed a', 'filter'],
+  ['.pager a[rel=next]', 'page'],
+])('%s is asked for ahead as a mouse presses it, for the search its click then makes', async (css, cause) => {
+  await open('/?q=jazz&source=expo&source=theses&discipline=history&discipline=physics&all=1')
+  await searched(1)
+  const link = document.querySelector<HTMLElement>(`main ${css}`)!
+  pointer('move', link)
+  await pause(RESTED)
+  pointer('down', link, { pointerType: 'touch' })
+  pointer('down', link, { ctrlKey: true })
+  pointer('down', link, { button: 2 })
+  expect(sent).toHaveLength(1)
+  pointer('down', link)
+  link.click()
+  await searched(3, false)
+  const [, ahead, pressed] = sent
+  expect([ahead.url, ahead.headers['X-Cause'], pressed.headers['X-Cause']]).toEqual([pressed.url, 'ahead', cause])
+})

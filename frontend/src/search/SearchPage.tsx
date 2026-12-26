@@ -8,7 +8,7 @@ import { Filter, NameSearch, Opened, Quotes } from '../result/context.ts'
 import { Result } from '../result/Result.tsx'
 import { type Cause } from '../telemetry.ts'
 import { TroubleNotice } from '../TroubleNotice.tsx'
-import { askAhead } from './ahead.ts'
+import { askAhead, whenAimedAt } from './ahead.ts'
 import { Disciplines } from './Disciplines.tsx'
 import { Pager } from './Pager.tsx'
 import { MAX_QUERY, type Query, readUrl, searchUrl } from './query.ts'
@@ -47,8 +47,25 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
     if (push) pushEntry(searchUrl(next, next.page))
     setNav({ query: next, cause, instant })
   }
+  // Asks ahead for a move the visitor seems about to make, but not while
+  // another search is on its way, which goes first and may not lead there.
+  const foresee = (edit: Partial<Query>) => {
+    if (view?.url === searchUrl(query, page)) askAhead({ ...query, ...edit })
+  }
+  // What a button is given to make a move.
+  const makes = (edit: Partial<Query>, how: Parameters<typeof go>[1]) => ({ onClick: () => go(edit, how), ...whenAimedAt(() => foresee(edit)) })
+  // The links among the results and the pages, whose clicks search in place,
+  // are foreseen only as a mouse presses them: it passes over many of them,
+  // and a finger put down on one is mostly there to scroll.
+  function onPress(e: React.PointerEvent) {
+    const link = (e.target as Element).closest<HTMLAnchorElement>('a.name, a.tag, .filed a, .pager a')
+    if (!link || e.pointerType !== 'mouse' || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    const to = readUrl(link)
+    foresee(link.matches('.name') ? fresh(to.q) : to)
+  }
   // A changed filter starts again from the first page.
   const refine = (edit: Partial<Query>) => go({ ...edit, page: 1 }, { cause: 'filter' })
+  const refines = (edit: Partial<Query>) => makes({ ...edit, page: 1 }, { cause: 'filter' })
 
   useEffect(() => {
     // Back and Forward go by the results (returnTo), not by the page's height.
@@ -90,7 +107,7 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
   const askAt = asking && asking.state !== 'closed' && results ? Math.min(asking.slot, results.length) : -1
   // Shows the weaker matches too, or leaves them out again, on the page the
   // visitor is on.
-  const showWeaker = (all: boolean) => go({ all }, { cause: 'weaker', push: true })
+  const showsWeaker = (all: boolean) => makes({ all }, { cause: 'weaker', push: true })
 
   const length = q.trim().length
   const toggled = (id: string) => (disciplines.includes(id) ? disciplines.filter((d) => d !== id) : [...disciplines, id])
@@ -134,7 +151,7 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
                 key={value}
                 className={on ? 'chip on' : 'chip'}
                 aria-pressed={on}
-                onClick={() => refine({ sources: switched(value) })}
+                {...refines({ sources: switched(value) })}
               >
                 {label}
               </button>
@@ -154,10 +171,11 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
         empty={view?.empty ?? []}
         chosen={disciplines}
         onChange={(value) => refine({ disciplines: value })}
+        changes={(value) => refines({ disciplines: value })}
         onOpen={onListOpen}
       />
 
-      <main>
+      <main onPointerDown={onPress}>
         {length > MAX_QUERY && (
           <p className="notice">
             Only the first {MAX_QUERY.toLocaleString('en-US')} characters of a search are used. This one is{' '}
@@ -170,8 +188,8 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
             view={view}
             onMatched={(q) => go(fresh(q), { cause: 'spelling', push: true })}
             onTyped={() => go({ verbatim: true, page: 1 }, { cause: 'verbatim', push: true })}
-            onWeaker={showWeaker}
-            onSort={(sort) => go({ sort, page: 1 }, { cause: 'sort' })}
+            showsWeaker={showsWeaker}
+            sorts={(sort) => makes({ sort, page: 1 }, { cause: 'sort' })}
           />
         )}
         <Quotes.Provider value={view?.quotes ?? null}>
@@ -188,17 +206,14 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
             </NameSearch.Provider>
           </Filter.Provider>
         </Quotes.Provider>
-        {view && !trouble && <End view={view} onWeaker={showWeaker} />}
+        {view && !trouble && <End view={view} showsWeaker={showsWeaker} />}
         {view && view.pages > 1 && (
           <Pager
             page={page}
             pages={view.pages}
             href={(n) => searchUrl(query, n)}
             onGo={(n) => go({ page: n }, { cause: 'page', push: true })}
-            onNear={() => {
-              // Not while another search is on its way, which may have no such page.
-              if (page < view.pages && shownUrl === searchUrl(query, page)) askAhead({ ...query, page: page + 1 })
-            }}
+            onNear={() => page < view.pages && foresee({ page: page + 1 })}
           />
         )}
       </main>
