@@ -35,6 +35,13 @@ The search page arrives with its frame drawn, everything but what the search ans
 - A link on one of the newest projects works before the app has come, but the click isn't logged, as on a project's page.
 - It doesn't ask for the font early, as a project's page does: on a slow link that held up the app by about 0.2 s, and the first paint a little.
 
+## An answer's first results
+
+A page of thirty results is drawn in two steps, its first few and then the rest (`first` in `frontend/src/search/useSearch.ts`), since the browser shows nothing until a step is done, and a slow phone needs a third of a second for all of them.
+
+- The rest are drawn as a React transition, which gives way to a key pressed meanwhile. Drawn in one go after the first few, they came a little sooner but kept the page busy for about twice as long at a stretch.
+- Results that the last answer had too stay on the page through both steps, though drawing them again with the first few puts those off a little. Taken away and drawn anew, an abstract that was open would close, and the keyboard's place in the page be lost.
+
 ## When no answer comes
 
 A search or a project's page that gets no answer is asked for again by the page itself, for about a minute, and then whenever the browser comes back online or the visitor asks (`frontend/src/api/request.ts`). It says so in the place of the count, which is the last search's, on the count's own line: the notice comes and goes by itself, so it must not move the results under it.
