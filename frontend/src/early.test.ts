@@ -101,3 +101,24 @@ test.each(['/p/12', '/p/12/'])('%s opens on its project, which is not numbered',
   await early()
   expect(sent).toEqual([{ url: '/api/project/12', headers: { 'X-Visit': expect.any(String), 'X-Client': expect.any(String) }, priority: 'low' }])
 })
+
+test.each(['/p/12', '/'])('%s is loaded again when it is shown as the browser kept it from before the app came', async (path) => {
+  open(path)
+  const reload = vi.fn<() => void>()
+  Object.assign(window.location, { reload })
+  await early()
+  // How often it is loaded again when shown, with the server answering so.
+  const show = async (persisted: boolean, health: () => Promise<Response>) => {
+    reload.mockClear()
+    vi.stubGlobal('fetch', health)
+    await window.onpageshow!(Object.assign(new Event('pageshow'), { persisted }))
+    return reload.mock.calls.length
+  }
+  const well = () => Promise.resolve(new Response('{}'))
+  expect(await show(false, well)).toBe(0)
+  expect(await show(true, () => Promise.reject(new Error('offline')))).toBe(0)
+  expect(await show(true, () => Promise.resolve(new Response('error', { status: 502 })))).toBe(0)
+  expect(await show(true, well)).toBe(1)
+  await appSearch()
+  expect(await show(true, well)).toBe(0)
+})
