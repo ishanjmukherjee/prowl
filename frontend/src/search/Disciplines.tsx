@@ -28,6 +28,7 @@ export function Disciplines({
   empty,
   chosen,
   onChange,
+  changes,
   onOpen,
 }: {
   offered: string[]
@@ -35,6 +36,9 @@ export function Disciplines({
   empty: string[]
   chosen: string[]
   onChange: (value: string[]) => void
+  // What a chip in the row is given to change them. Those in the list are not,
+  // as a mouse rests on many of them while the list is read.
+  changes: (value: string[]) => React.ComponentProps<'button'>
   onOpen: (open: boolean) => void
 }) {
   const [open, setOpen] = useState(false)
@@ -147,7 +151,8 @@ export function Disciplines({
     }
   }, [open, onOpen])
 
-  const drop = (ids: string[]) => onChange(chosen.filter((d) => !ids.includes(d)))
+  const without = (ids: string[]) => chosen.filter((d) => !ids.includes(d))
+  const drop = (ids: string[]) => onChange(without(ids))
   const toggle = (id: string) => (chosen.includes(id) ? drop([id]) : onChange([...chosen, id]))
   const out = fit.out.split('|')
   const cross = (
@@ -165,7 +170,7 @@ export function Disciplines({
             title={c.area ? c.ids.map((d) => DISCIPLINE.get(d)!.label).join(', ') : undefined}
             aria-pressed
             inert={out.includes(c.key)}
-            onClick={() => drop(c.ids)}
+            {...changes(without(c.ids))}
           >
             {c.label}
             {cross}
@@ -180,7 +185,7 @@ export function Disciplines({
           +{fit.uncounted}
         </button>
         {rest.map((id) => (
-          <button key={id} className="chip" aria-pressed={false} inert={out.includes(id)} onClick={() => toggle(id)}>
+          <button key={id} className="chip" aria-pressed={false} inert={out.includes(id)} {...changes([...chosen, id])}>
             {DISCIPLINE.get(id)!.label}
           </button>
         ))}
