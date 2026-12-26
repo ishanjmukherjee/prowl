@@ -224,6 +224,7 @@ def test_only_the_visits_that_did_something_are_read():
         with psycopg.connect(url) as conn:
             conn.execute(querylog.SCHEMA)
             rows = [search("crawler", 0, "", 1, cause="load")] + typed("person", 10, "coral") + [search("person", 5, "", 0, cause="load")] + [search(None, 20, "coral", 1)]
+            rows.append({"at": at(30), "visit": None, "kind": "passed", "internal": False, "data": {"visits": 9, "home": True, "device": "desktop"}})
             for e in rows:
                 conn.execute("INSERT INTO events (at, visit, kind, internal, data) VALUES (%s, %s, %s, %s, %s)", (e["at"], e["visit"], e["kind"], e["internal"], json.dumps(e["data"] | {"results": ["x"]})))
         events, responses, who = analytics.read(url, None)

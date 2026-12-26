@@ -8,8 +8,9 @@ without it (development, scripts) nothing is logged. Each row is
   frontend/src/telemetry.ts), kept in the tab's sessionStorage, so it links
   one tab's searches and clicks and ends when the tab closes. None for a
   request the frontend did not make, such as a script's or a crawler's.
-- kind: "search", "project" (a project page was loaded), what the visitor
-  did with a result: "click", "expand" (opened a clamped abstract) or
+- kind: "search", "project" (a project page was loaded), "passed" (how many
+  visits only passed by, which have no rows of their own, see below), what the
+  visitor did with a result: "click", "expand" (opened a clamped abstract) or
   "share", or what became of the feedback question the search page puts to
   a visitor (see Ask in frontend/src/feedback/Ask.tsx): "ask" (it came
   into view) or "dismiss" (the visitor closed it). An answer to it is a row
@@ -54,11 +55,26 @@ without it (development, scripts) nothing is logged. Each row is
     screen) and cause, why the question was put: "back" (the visitor came
     back from a link they followed out of a result) or "wait" (a search's
     results had been on screen for a while)
+  - passed: visits (how many, the last of them at at) and home (whether they
+    opened the home page as it is, or else with filters, another page or
+    another order)
 
 A search whose User-Agent is a bot's (see device) is not logged: crawlers
 that run the page's scripts load it hundreds of thousands of times a day,
 each load a search and a visit of its own. Whatever else a bot does is
 logged, as device "bot".
+
+Nor, from 2026-12-26, is a visit that only passed by: it opened a page
+of results with no words searched for, whatever its filters, page and order,
+came from no other site, and did nothing more for HOLD seconds. Most visits
+there were are a crawler's of this kind, which calls itself a browser. The
+writer holds such a visit's search in memory, and writes it, as it came, ahead
+of the next thing the visit does, feedback included. When its time is up, or
+more than MAX_HELD are held, the visit is only counted, and the counts are
+written as "passed" events every TALLY seconds; if it does something after
+that, it is logged from there on, with its first seq missing. As the server
+stops, the visits and counts it holds are written; if it is killed they are
+lost, as the queue is.
 
 Results update as a visitor types, so most searches are of a query half
 typed. Every other one is logged, since each is a list of results someone
@@ -105,6 +121,7 @@ railway ssh --service web python -m querylog export --days 7
 
 import argparse
 import contextlib
+import itertools
 import json
 import os
 import queue
@@ -127,6 +144,11 @@ BATCH = 500
 # so this bounds what a flood can write.
 MAX_REPORTS = 600
 REMEMBERED = 100_000  # visits whose row the writer knows to be whole
+# What the search of the home page as it is asks for.
+HOME = {"source": [], "from": None, "to": None, "discipline": [], "offset": 0, "all": False, "sort": "relevance", "verbatim": False}
+HOLD = 30 * 60  # seconds a visit that may only be passing is held
+TALLY = 10 * 60  # seconds between the counts of those let go
+MAX_HELD = 10_000  # such visits, at about 2.5 KB each and 5 at most
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS events (
@@ -173,7 +195,8 @@ EVENT_INSERT = "INSERT INTO events (at, visit, kind, internal, data, ip) VALUES 
 FILL = ("timezone", "language", "screen", "view", "referrer", "platform", "platform_version", "model", "brands")
 VISIT_INSERT = (
     f"INSERT INTO visits (visit, first, {', '.join(visitors.FIELDS)}) VALUES ({', '.join(['%s'] * (len(visitors.FIELDS) + 2))}) "
-    f"ON CONFLICT (visit) DO UPDATE SET {', '.join(f'{c} = COALESCE(visits.{c}, EXCLUDED.{c})' for c in FILL)}"
+    # A search written after being held may be the visit's first after all.
+    f"ON CONFLICT (visit) DO UPDATE SET first = LEAST(visits.first, EXCLUDED.first), {', '.join(f'{c} = COALESCE(visits.{c}, EXCLUDED.{c})' for c in FILL)}"
 )
 
 VISIT = re.compile(r"[A-Za-z0-9_-]{8,40}")
@@ -242,6 +265,17 @@ def client(sent: dict) -> str | None:
     return value if isinstance(value, str) else None
 
 
+def passing(row: tuple | None, visiting: tuple | None) -> bool:
+    """Whether an event and its visit's row are all there would be of a visit
+    that is only passing: the search its page opened on, its first, without a
+    word in it, by a person's browser as far as can be told, and no site that
+    linked to it."""
+    if not row or not visiting or row[2] != "search" or row[3] or visiting[2 + visitors.FIELDS.index("referrer")]:
+        return False
+    data = json.loads(row[4])
+    return data["device"] in ("mobile", "desktop") and (data.get("q"), data.get("seq"), data.get("shown"), data.get("cause")) == ("", 1, None, "load")
+
+
 class QueryLog:
     def __init__(self) -> None:
         self.url = os.environ.get("DATABASE_URL")
@@ -249,6 +283,10 @@ class QueryLog:
         self.queue: queue.Queue = queue.Queue(MAX_QUEUE)
         self.reports = (0, 0)  # the minute being counted, and the browser events accepted in it
         self.whole: OrderedDict[str, None] = OrderedDict()  # visits whose row has the browser's fields
+        self.held: OrderedDict[str, tuple] = OrderedDict()  # passing visits, each its event and row, and since when, oldest first
+        self.passed: dict[tuple, tuple] = {}  # visits let go and not yet written, by device and home: how many, and when the last came
+        self.tallied = time.monotonic()  # when those were last written
+        self.stopping = False  # whether the writer has been told to stop
         self.thread = None
         if self.url:
             self.thread = threading.Thread(target=self.write, name="querylog", daemon=True)
@@ -294,14 +332,16 @@ class QueryLog:
     def close(self) -> None:
         """Write what is queued and stop, waiting a few seconds at most."""
         if self.thread:
-            self.queue.put(None)
-            self.thread.join(timeout=5)
+            with contextlib.suppress(queue.Full):  # it stays full while the database cannot be reached
+                self.queue.put(None, timeout=5)
+                self.thread.join(timeout=5)
 
     def write(self) -> None:
         """The writer thread: makes the tables, then stores events and
         their visits' rows in batches. While the database cannot be reached
         it keeps its batch and tries again, the queue holding what arrives
-        meanwhile; a row the database refuses is dropped."""
+        meanwhile, but only once more as the server stops; a row the database
+        refuses is dropped."""
         import psycopg
 
         conn, batch, failures = None, [], 0
@@ -310,32 +350,15 @@ class QueryLog:
                 if conn is None:
                     conn = psycopg.connect(self.url, autocommit=True, connect_timeout=10)
                     conn.execute(SCHEMA)
-                if not batch:
-                    batch = self.take()
-                elif self.landed(conn, batch):
+                if batch and self.landed(conn, batch):
                     batch, failures = [], 0
-                    continue
-                items = [item for item in batch if item is not None]
-                # One row a visit a batch: its first, filled in from the rest.
-                firsts: dict[str, list] = {}
-                for _, v in items:
-                    if v is None:
-                        continue
-                    if v[0] not in firsts:
-                        firsts[v[0]] = list(v)
-                    else:
-                        got = firsts[v[0]]
-                        for c in FILL:
-                            i = 2 + visitors.FIELDS.index(c)
-                            got[i] = got[i] if got[i] is not None else v[i]
-                stored = self.store(conn, [row for row, _ in items if row is not None], [tuple(v) for v in firsts.values()])
-                for v in stored:
-                    if v[2 + visitors.FIELDS.index("timezone")] is not None:
-                        self.whole[v[0]] = None
-                        if len(self.whole) > REMEMBERED:
-                            self.whole.popitem(last=False)
-                if None in batch:
-                    return
+                if not batch and self.stopping:
+                    batch = self.leave()
+                    if not batch:
+                        return
+                elif not batch:
+                    batch = self.let_go(conn) or self.hold(self.take())
+                self.record(conn, batch)
                 batch, failures = [], 0
             except (psycopg.Error, OSError) as e:
                 # Never the events themselves: they hold what people searched.
@@ -345,9 +368,82 @@ class QueryLog:
                         conn.close()
                     conn = None
                 failures += 1
-                if None in batch:
+                if self.stopping and failures > 1:
                     return
-                time.sleep(min(60, 5 * failures))
+                time.sleep(0 if self.stopping else min(60, 5 * failures))
+
+    def hold(self, batch: list) -> list:
+        """What to write of a batch just taken: all but the passing visits,
+        which are held, each written ahead of the next item of its visit."""
+        out = []
+        for item in batch:
+            if item is None:
+                self.stopping = True
+                continue
+            row, visiting = item
+            visit = row[1] if row else visiting[0]
+            if visit in self.held:
+                out.append(self.held.pop(visit)[0])
+            elif passing(row, visiting):
+                self.held[visit] = item, time.monotonic()
+                continue
+            out.append(item)
+        return out
+
+    def let_go(self, conn) -> list:
+        """Count the visits held for HOLD seconds, and the oldest beyond
+        MAX_HELD, and return what is to be written of it: the counts, when it
+        is time, and any search whose visit has a row after all, having done
+        something before this server started or on another one."""
+        over, since = len(self.held) - MAX_HELD, time.monotonic() - HOLD
+        due = [visit for i, (visit, (_, at)) in enumerate(itertools.islice(self.held.items(), BATCH)) if i < over or at <= since]
+        known = {visit for (visit,) in conn.execute("SELECT visit FROM visits WHERE visit = ANY(%s)", (due,))} if due else ()
+        out = []
+        for visit in due:
+            item, _ = self.held.pop(visit)
+            if visit in known:
+                out.append(item)
+                continue
+            at, data = item[0][0], json.loads(item[0][4])
+            key = data["device"], all(data.get(name) == value for name, value in HOME.items())
+            self.passed[key] = self.passed.get(key, (0,))[0] + 1, at
+        return out + (self.tally() if time.monotonic() - self.tallied >= TALLY else [])
+
+    def leave(self) -> list:
+        """What is left to write as the server stops, a batch at a time: the
+        visits held, then the counts."""
+        held = [self.held.popitem(last=False)[1][0] for _ in range(min(BATCH, len(self.held)))]
+        return held or self.tally()
+
+    def tally(self) -> list:
+        """The counts as "passed" events, begun again from none. Each has a
+        time of its own, for landed to know it by."""
+        counts, self.passed, self.tallied = self.passed, {}, time.monotonic()
+        return [
+            ((at, None, "passed", False, json.dumps({"visits": n, "home": home, "device": by, "sha": self.sha}), None), None)
+            for (by, home), (n, at) in counts.items()
+        ]
+
+    def record(self, conn, items: list[tuple]) -> None:
+        """Store events and their visits' rows, one row a visit: its first,
+        filled in from the rest if it lacks the browser's fields."""
+        timezone = 2 + visitors.FIELDS.index("timezone")
+        firsts: dict[str, list] = {}
+        for _, v in items:
+            if v is None:
+                continue
+            if v[0] not in firsts:
+                firsts[v[0]] = list(v)
+            elif (got := firsts[v[0]])[timezone] is None:
+                for c in FILL:
+                    i = 2 + visitors.FIELDS.index(c)
+                    got[i] = got[i] if got[i] is not None else v[i]
+        stored = self.store(conn, [row for row, _ in items if row is not None], [tuple(v) for v in firsts.values()])
+        for v in stored:
+            if v[timezone] is not None:
+                self.whole[v[0]] = None
+                if len(self.whole) > REMEMBERED:
+                    self.whole.popitem(last=False)
 
     def store(self, conn, events: list[tuple], visits: list[tuple]) -> list[tuple]:
         """Write a batch's events and its visits' rows in one transaction, and
