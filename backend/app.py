@@ -81,6 +81,11 @@
 
 A 404 also says where Prowl's data is, for agents that guess at addresses.
 
+The pages, the sitemap and the files answer HEAD as they answer GET, without
+the body, since link checkers ask that way whether an address leads anywhere.
+FastAPI, unlike Starlette, does not do that by itself. The API doesn't answer
+HEAD, as a search or a project asked for so would be logged.
+
 Searches, project page loads and those reports go to the query log (see
 querylog), with the X-Visit, X-Seq, X-Shown, X-Cause and X-Internal headers
 the frontend sends, and what the request says of its visitor: its address,
@@ -459,11 +464,13 @@ def analytics_summary(
     return JSONResponse(counted, headers=PRIVATE)
 
 
+@app.head("/sitemap.xml", include_in_schema=False)
 @app.get("/sitemap.xml", include_in_schema=False)
 def sitemap(request: Request) -> Response:
     return app.state.sitemap.answer(request)
 
 
+@app.head("/card.png", include_in_schema=False)
 @app.get("/card.png", include_in_schema=False)
 def card() -> Response:
     if app.state.card is None:
@@ -510,6 +517,7 @@ if FRONTEND_DIR.exists():
     def markdown(text: str, status_code: int = 200) -> Response:
         return Response(text, status_code=status_code, media_type="text/markdown; charset=utf-8", headers=VARY)
 
+    @app.head("/p/{number}", include_in_schema=False)
     @app.get("/p/{number}", response_class=HTMLResponse)
     def project_page(number: str, request: Request) -> Response:
         p = app.state.index.corpus.project(int(number)) if number.isdigit() else None
@@ -540,6 +548,7 @@ if FRONTEND_DIR.exists():
             html = html.replace("</title>", f"</title>{font_tag}", 1).replace("</body>", f"{drawn.script(r, similar)}</body>")
         return HTMLResponse(html, headers=VARY)
 
+    @app.head("/", include_in_schema=False)
     @app.get("/", response_class=HTMLResponse)
     def search_page(request: Request) -> Response:
         if wants_markdown(request):
@@ -553,6 +562,8 @@ if FRONTEND_DIR.exists():
     shell = re.sub(r'<script(?! type="application/ld\+json").*?</script>\s*', "", page, flags=re.S)
     shell = re.sub(r'<div id="root">.*?</div>', '<div id="root">{body}</div>', shell, count=1, flags=re.S)
 
+    @app.head("/browse", include_in_schema=False)
+    @app.head("/browse/{year}", include_in_schema=False)
     @app.get("/browse", response_class=HTMLResponse)
     @app.get("/browse/{year}", response_class=HTMLResponse)
     def browse_page(year: str | None = None) -> Response:
@@ -574,6 +585,7 @@ if FRONTEND_DIR.exists():
         return HTMLResponse(html, headers={"Cache-Control": f"public, max-age={INDEX_MAX_AGE}"})
 
     # Agents also look for it here.
+    @app.head("/.well-known/llms.txt", include_in_schema=False)
     @app.get("/.well-known/llms.txt", include_in_schema=False)
     def well_known_llms() -> FileResponse:
         return FileResponse(FRONTEND_DIR / "llms.txt")
