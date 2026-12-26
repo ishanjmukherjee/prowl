@@ -20,7 +20,7 @@ export const Filter = createContext<{
 
 // The names of the people on one result, as its text prints them, and
 // those of them the query named.
-export const PrintedNames = createContext<{ pattern: RegExp | null; named: Set<string> }>({ pattern: null, named: new Set() })
+export const PrintedNames = createContext<{ names: string[]; named: Set<string> }>({ names: [], named: new Set() })
 
 // What a click on a name does: searches for it, on the search page in place.
 // Null where names are not links.

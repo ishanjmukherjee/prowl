@@ -6,6 +6,7 @@ import { FIRST_YEAR, LAST_YEAR, type Source, SOURCES } from '../project.ts'
 import { Filter, NameSearch, Quotes } from '../result/context.ts'
 import { Result } from '../result/Result.tsx'
 import { type Cause } from '../telemetry.ts'
+import { commas } from '../text.ts'
 import { TroubleNotice } from '../TroubleNotice.tsx'
 import { Disciplines } from './Disciplines.tsx'
 import { Pager } from './Pager.tsx'
@@ -139,8 +140,7 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
       <main>
         {length > MAX_QUERY && (
           <p className="notice">
-            Only the first {MAX_QUERY.toLocaleString('en-US')} characters of a search are used. This one is{' '}
-            {length.toLocaleString('en-US')}.
+            Only the first {commas(MAX_QUERY)} characters of a search are used. This one is {commas(length)}.
           </p>
         )}
         <TroubleNotice trouble={trouble} onAgain={() => setNav({ ...nav, instant: true })} />
