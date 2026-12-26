@@ -108,7 +108,7 @@ from html import escape
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.concurrency import run_in_threadpool
@@ -123,6 +123,7 @@ import prerender
 import preview
 import querylog
 import search
+import turns
 import visitors
 from pipeline.disciplines import AREAS, IDS
 
@@ -197,6 +198,7 @@ class Fixed:
 async def lifespan(app: FastAPI):
     app.state.index = index = search.Index.load()
     index.search("undergraduate research")  # loads the query model, and spares the first visitor what a first search costs
+    app.state.turns = turns.Turns(index.scores)
     projects = index.corpus.projects
     app.state.known = {r["id"] for p in projects for r in p["records"]} | {e["id"] for p in projects for e in p["entries"]}
     # A project by the id of any of its records and listings, as events name it.
@@ -249,17 +251,25 @@ def visitor(request: Request, sent: str | None = None) -> dict:
     return visitors.request(request.headers, request.client and request.client.host, EDGE_KEY, sent)
 
 
-def log(request: Request, kind: str, data: dict) -> None:
-    """Add what a request did to the query log, with the visit its headers name."""
+def log(request: Request, kind: str, data: dict, ago: float = 0) -> None:
+    """Add what a request did, so many seconds ago, to the query log, with the visit its headers name."""
     headers = request.headers
     visit = querylog.visit(headers.get("x-visit"))
-    app.state.log.put(visit, kind, headers.get("x-internal") == "1", headers.get("user-agent"), data, visitor(request))
+    app.state.log.put(visit, kind, headers.get("x-internal") == "1", headers.get("user-agent"), data, visitor(request), ago)
+
+
+async def in_turn(request: Request, q: str = Query("", max_length=2000), verbatim: bool = False) -> tuple[str, bool, float]:
+    """What a search asks for and when it arrived, by perf_counter, given
+    once its query has had its turn to be read (see turns)."""
+    start = time.perf_counter()
+    await app.state.turns.ready(querylog.visit(request.headers.get("x-visit")), search.unquoted(q), verbatim)
+    return q, verbatim, start
 
 
 @app.get("/api/search")
 def search_projects(
     request: Request,
-    q: str = Query("", max_length=2000),
+    asked: Annotated[tuple[str, bool, float], Depends(in_turn)],
     source: Annotated[list[Literal["surg", "expo", "theses", "nurj", "leopold"]] | None, Query()] = None,
     year_from: int | None = Query(None, alias="from"),
     year_to: int | None = Query(None, alias="to"),
@@ -269,10 +279,9 @@ def search_projects(
     offset: int = Query(0, ge=0),
     with_weaker: bool = Query(False, alias="all"),
     sort: Literal["relevance", "recent"] = "relevance",
-    verbatim: bool = False,
 ) -> dict:
+    q, verbatim, start = asked
     years = None if year_from is None and year_to is None else (year_from or 0, year_to or 9999)
-    start = time.perf_counter()
     areas = tuple(dict.fromkeys(area or ()))
     covered = {d for a in areas for d in AREAS[a]}
     choices = (*((d,) for d in dict.fromkeys(discipline or ()) if d not in covered), *(tuple(AREAS[a]) for a in areas))
@@ -280,6 +289,7 @@ def search_projects(
     sources = tuple(dict.fromkeys(source or ()))
     found = app.state.index.search(q, sources, years, n, offset, choices, mode=search.Mode.WITH_WEAKER if with_weaker else search.Mode.RELEVANT, newest_first=sort == "recent", verbatim=verbatim)
     cause = request.headers.get("x-cause")
+    took = time.perf_counter() - start
     log(request, "search", {
         "q": q.replace("\x00", ""),  # Postgres refuses JSON holding a NUL
         "source": list(sources),
@@ -294,11 +304,11 @@ def search_projects(
         "sort": sort,
         "verbatim": verbatim,
         "results": [p["id"] for p in found.results],
-        "ms": round((time.perf_counter() - start) * 1000),
+        "ms": round(took * 1000),
         "seq": querylog.number(request.headers.get("x-seq")),
         "shown": querylog.number(request.headers.get("x-shown")),
         "cause": cause if cause in CAUSES else None,
-    })
+    }, took)
     named = app.state.index.named(q, verbatim) if q.strip() else {}
     return {
         "results": [search.public(p) | {"named": named.get(p["id"], [])} for p in found.results],

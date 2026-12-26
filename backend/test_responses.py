@@ -15,6 +15,7 @@ import app
 import querylog
 import responses
 import search
+import turns
 from test_prerender import draw, parts
 
 
@@ -23,6 +24,7 @@ def client(index):
     # Without the lifespan, which loads the real index and draws the preview.
     app.app.state.index = index
     app.app.state.log = querylog.QueryLog()
+    app.app.state.turns = turns.Turns(index.scores)
     return TestClient(app.app, base_url="https://prowl.nu")
 
 
