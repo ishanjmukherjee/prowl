@@ -4,7 +4,7 @@
 
 ## Search
 
-Fetch `https://prowl.nu/api/search?q=...`. No key or sign-in. For example:
+Search with the API, not the site's search page, which is drawn by JavaScript: fetching that page returns no results. Fetch `https://prowl.nu/api/search?q=...` instead. No key or sign-in. For example:
 
     https://prowl.nu/api/search?q=coral+reef+bleaching
     https://prowl.nu/api/search?q=climate+change&source=theses&from=2020
