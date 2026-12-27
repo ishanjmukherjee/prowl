@@ -17,7 +17,7 @@ import prerender
 from test_responses import client  # noqa: F401  (a fixture)
 
 needs_build = pytest.mark.skipif(not app.FRONTEND_DIR.exists(), reason="the frontend's build is missing")
-SEARCH = "/api/search?q=sleep&n=30"
+SEARCH = "/api/site/search?q=sleep&n=30"
 PNG = b"\x89PNG" + bytes(5000)
 
 

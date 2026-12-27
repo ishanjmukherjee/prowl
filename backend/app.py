@@ -1,7 +1,16 @@
 """HTTP API for project search.
 
-- GET /api/search?q=...&source=surg|expo|theses|nurj|leopold&from=YEAR&to=YEAR&discipline=ID&area=AREA&n=20&offset=0&all=1&sort=recent&verbatim=1
-  returns {"results": [...], "total": int, "weaker": int, "disciplines": [...], "empty":
+- GET /api/search?q=...&source=surg|expo|theses|nurj|leopold&from=YEAR&to=YEAR&discipline=ID&sort=recent&n=10&offset=0
+  is the search for agents, which /llms.txt describes. It returns {"total":
+  int, "results": [...]}, each result a short summary of a project (see
+  brief) and the total first, so that an agent that reads only the start of
+  the answer has it. discipline also takes an area's id
+  (pipeline.disciplines.AREAS), for any discipline of the area. The rest is
+  as in the site's search, below. It is kept small on purpose, and so is
+  /llms.txt, which leaves out the site's search and more: see "Crawlers and
+  agents" in AGENTS.md before adding to either.
+- GET /api/site/search?q=...&source=surg|expo|theses|nurj|leopold&from=YEAR&to=YEAR&discipline=ID&area=AREA&n=20&offset=0&all=1&sort=recent&verbatim=1
+  is the site's own search, left out of /llms.txt on purpose. It returns {"results": [...], "total": int, "weaker": int, "disciplines": [...], "empty":
   [...], "filed": [...], "read": [...]}, each result
   as search.public describes it, with "named": the names printed on it that
   the query names a person by (search.Index.named), for the site to mark; "total" counts the matches at every offset.
@@ -123,6 +132,7 @@ from starlette.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 
 import analytics
+import brief
 import feedback
 import prerender
 import preview
@@ -136,7 +146,6 @@ DRAWN = prerender.FRONTEND / "drawn.db"
 FEEDBACK_PAGE = Path(__file__).with_name("feedback.html")
 ANALYTICS_PAGE = Path(__file__).with_name("analytics.html")
 SITE = "Prowl"
-DESCRIPTION_CHARS = 200
 CANONICAL_HOST = "prowl.nu"
 REDIRECTED_HOSTS = {"www.prowl.nu", "web-production-b5a13.up.railway.app"}
 CAUSES = ("load", "type", "name", "complete", "example", "filter", "page", "back", "weaker", "sort", "verbatim", "spelling")
@@ -269,21 +278,30 @@ def log(request: Request, kind: str, data: dict) -> None:
     app.state.log.put(visit, kind, headers.get("x-internal") == "1", headers.get("user-agent"), data, visitor(request))
 
 
-@app.get("/api/search")
-def search_projects(
+Words = Annotated[str, Query(max_length=2000)]
+Sources = Annotated[list[Literal[tuple(search.FILTERS)]] | None, Query()]
+From = Annotated[int | None, Query(alias="from")]
+To = Annotated[int | None, Query(alias="to")]
+Sort = Literal["relevance", "recent"]
+Count = Annotated[int, Query(ge=1, le=50)]
+Offset = Annotated[int, Query(ge=0)]
+
+
+def find(
     request: Request,
-    q: str = Query("", max_length=2000),
-    source: Annotated[list[Literal["surg", "expo", "theses", "nurj", "leopold"]] | None, Query()] = None,
-    year_from: int | None = Query(None, alias="from"),
-    year_to: int | None = Query(None, alias="to"),
-    discipline: Annotated[list[Literal[tuple(IDS)]] | None, Query()] = None,
-    area: Annotated[list[Literal[tuple(AREAS)]] | None, Query()] = None,
-    n: int = Query(20, ge=1, le=50),
-    offset: int = Query(0, ge=0),
-    with_weaker: bool = Query(False, alias="all"),
-    sort: Literal["relevance", "recent"] = "relevance",
+    q: str,
+    source: list[str] | None,
+    year_from: int | None,
+    year_to: int | None,
+    discipline: list[str] | None,
+    area: list[str] | None,
+    n: int,
+    offset: int,
+    sort: str,
+    with_weaker: bool = False,
     verbatim: bool = False,
-) -> dict:
+) -> search.SearchPage:
+    """Run a search and log it."""
     years = None if year_from is None and year_to is None else (year_from or 0, year_to or 9999)
     start = time.perf_counter()
     areas = tuple(dict.fromkeys(area or ()))
@@ -312,6 +330,46 @@ def search_projects(
         "shown": querylog.number(request.headers.get("x-shown")),
         "cause": cause if cause in CAUSES else None,
     })
+    return found
+
+
+@app.get("/api/search", response_model=None)
+def search_projects(
+    request: Request,
+    q: Words = "",
+    source: Sources = None,
+    year_from: From = None,
+    year_to: To = None,
+    discipline: Annotated[list[Literal[(*IDS, *AREAS)]] | None, Query()] = None,
+    sort: Sort = "relevance",
+    n: Count = 10,
+    offset: Offset = 0,
+) -> dict | Response:
+    # A page open since before the site's search moved still asks for it here,
+    # and can't read this answer. Only the site's pages send X-Visit.
+    if "x-visit" in request.headers:
+        return RedirectResponse(f"/api/site/search?{request.url.query}")
+    chosen = discipline or []
+    found = find(request, q, source, year_from, year_to, [d for d in chosen if d not in AREAS], [d for d in chosen if d in AREAS], n, offset, sort)
+    return {"total": found.total, "results": [brief.brief(p) for p in found.results]}
+
+
+@app.get("/api/site/search")
+def site_search(
+    request: Request,
+    q: Words = "",
+    source: Sources = None,
+    year_from: From = None,
+    year_to: To = None,
+    discipline: Annotated[list[Literal[tuple(IDS)]] | None, Query()] = None,
+    area: Annotated[list[Literal[tuple(AREAS)]] | None, Query()] = None,
+    n: Count = 20,
+    offset: Offset = 0,
+    with_weaker: Annotated[bool, Query(alias="all")] = False,
+    sort: Sort = "relevance",
+    verbatim: bool = False,
+) -> dict:
+    found = find(request, q, source, year_from, year_to, discipline, area, n, offset, sort, with_weaker, verbatim)
     named = app.state.index.named(q, verbatim) if q.strip() else {}
     return {
         "results": [search.public(p) | {"named": named.get(p["id"], [])} for p in found.results],
@@ -382,8 +440,7 @@ def description(r: dict) -> str:
     listings = sorted((e for x in r["records"] for e in x.get("listings", [])), key=lambda e: e["id"])
     abstracts = [e["abstract"] for e in listings] + [x["abstract"] for x in r["records"] if x.get("abstract") and x["kind"] != "fellowship"]
     if abstracts:
-        text = " ".join(abstracts[0].split())
-        return text if len(text) <= DESCRIPTION_CHARS else text[:DESCRIPTION_CHARS].rsplit(" ", 1)[0] + "…"
+        return brief.excerpt(abstracts[0])
 
     def names(people: list[str]) -> str:
         return " and ".join(people) if len(people) <= 2 else f"{', '.join(people[:-1])}, and {people[-1]}"

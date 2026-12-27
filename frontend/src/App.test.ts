@@ -95,7 +95,7 @@ beforeEach(async () => {
         if (!held) pages[pages.length - 1].answer()
       })
     if (url === '/api/names') return Promise.resolve(new Response(JSON.stringify({ names: [['Ken Paller', 3, true]] })))
-    if (!url.startsWith('/api/search')) return new Promise(() => {}) // an event
+    if (!url.startsWith('/api/site/search')) return new Promise(() => {}) // an event
     return new Promise((resolve, reject) => {
       signal.addEventListener('abort', () => reject(signal.reason))
       const answer = (body: SearchResponse | number) =>

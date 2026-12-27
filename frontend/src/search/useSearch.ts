@@ -89,7 +89,7 @@ export function useSearch(nav: Nav, onPastLast: (last: number) => void, staysPut
         })
         try {
           const { resp, headers } = await load(apiUrl(query), controller.signal, setTrouble, () => searchHeaders(cause, left))
-          if (!resp.ok) throw new Error(`/api/search returned ${resp.status}`)
+          if (!resp.ok) throw new Error(`/api/site/search returned ${resp.status}`)
           const response: SearchResponse = await resp.json()
           if (controller.signal.aborted) return
           ahead?.turn.abort()

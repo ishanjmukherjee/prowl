@@ -21,7 +21,11 @@ What isn't public stays in private repositories, also in Git LFS:
 
 ## The API's shape
 
-`backend/responses.py` describes what `/api/search` and `/api/project` return, and the frontend's types are generated from it. After changing it, or what `search.public` gives, run `uv run python -m responses` in `backend/`, then `npm run types` in `frontend/`. `backend/test_responses.py` and `frontend/src/api/types.test.ts` fail until both are done.
+There are two searches. `/api/search` is for agents: few parameters and short, flat results (`backend/brief.py`). It may change freely, as nothing is known to depend on it. `/api/site/search` is the site's own, with all its controls need.
+
+Until 2026-12-27 the site searched at `/api/search`, so a request there with `X-Visit`, from a page open since before, is redirected. That can go once no such page is likely to be open.
+
+`backend/responses.py` describes what `/api/site/search` and `/api/project` return, and the frontend's types are generated from it. After changing it, or what `search.public` gives, run `uv run python -m responses` in `backend/`, then `npm run types` in `frontend/`. `backend/test_responses.py` and `frontend/src/api/types.test.ts` fail until both are done.
 
 ## Deployment
 
@@ -35,7 +39,9 @@ Cloudflare proxies prowl.nu. Railway bills by the byte served, and Cloudflare se
 
 The site is drawn by JavaScript, so the server writes plain HTML for whoever runs no scripts (`backend/prerender.py`): each project's page, and `/browse`, which lists every project by year. Both may say only what the site itself shows, from `search.public`. The year pages are for crawlers that follow links rather than read the sitemap, and are deliberately not linked anywhere a visitor sees. The sitemap and the year pages are written when the server starts.
 
-The site wants to be indexed, quoted by agents and trained on: `robots.txt` says so in a content signal, and leaves `/api/` open so an agent can search for whoever sent it. `frontend/public/llms.txt` tells it how, and lists the API's parameters and discipline ids by hand, so change it with them.
+The site wants to be indexed, quoted by agents and trained on: `robots.txt` says so in a content signal, and leaves `/api/` open so an agent can search for whoever sent it. `frontend/public/llms.txt` tells it how.
+
+`llms.txt` leaves things out on purpose: don't add to it to make it complete. Some agents read only the first several thousand characters of a page, and less capable ones do worse the more there is to read. Until late December 2026 it described everything the API did, in 7,754 characters, and the list of disciplines and the advice at its end were past what such an agent saw. It leaves out `/api/site/search` and what only that does (weaker matches, `verbatim`, how a query was read, how many results are filed under every discipline chosen), `/api/project`, since a project's page says the same, and `/browse`. A new feature of the site's search belongs in neither `llms.txt` nor `/api/search` unless an agent can't do its work without it. What `llms.txt` does say, the parameters and fields of `/api/search` and the discipline ids, is written by hand, so correct it when they change.
 
 Crawlers that run the page's scripts load every filter and page of the search. In late 2026 they made most of Railway's network bill and nearly all of the query log, chiefly one that calls itself Chrome 145 on Windows and ignores `robots.txt`. When the bill or the log grows, group `railway logs --service web --http --json` by `clientUa` and `txBytes`.
 
