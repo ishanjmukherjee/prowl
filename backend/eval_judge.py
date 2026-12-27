@@ -20,10 +20,10 @@ and scores it as wrong. The reading is in two passes.
 
 screen: a small model (SCREENER) reads every project for a topic, in batches
 of SCREEN_BATCH, under prompts/eval_screen.md, and keeps any that might be
-relevant. It sees a project's title, sources and the start of its abstract,
-or for a project without one its card's gloss. data/eval/screen.jsonl holds
-one line a topic: {topic, need, through, kept}. A project the screen leaves
-out has grade 0.
+relevant. It sees a project's title, sources and abstract, cut where the
+judges' is (SCREEN_TEXT), or for a project without one its card's gloss.
+data/eval/screen.jsonl holds one line a topic: {topic, need, through, text,
+kept}. A project the screen leaves out has grade 0.
 
 grade: JUDGES, two models of different families, grade projects 0 to 3 under
 prompts/eval_grade.md, in batches of GRADE_BATCH. A judge sees what a result
@@ -42,8 +42,7 @@ holds one line a grade: {topic, need, project, key, judge, grade}.
 
 Claude's safety filter declines a few batches of biology abstracts whatever
 is asked of them. Such a batch is not asked again. A screen batch goes to
-SCREEN_FALLBACK instead, for which a judge on the same harness leaves RESERVE
-percent of its five-hour limit until every topic is screened; a grade batch is left with the other judge's grades
+SCREEN_FALLBACK instead; a grade batch is left with the other judge's grades
 alone, and a line with no grade records that the judge declined.
 
 A project answers a topic (relevant) when every judge that graded it gave 2
@@ -60,6 +59,9 @@ What was read is recorded, so that a change costs only its own reading:
 - A topic's through is the last since its screen has read, so after a source
   is added only the new and changed projects are screened. A grade stands
   while its project still has its key.
+- A topic's text is how many characters of each abstract its screen read (a
+  line without it, FIRST_TEXT). When SCREEN_TEXT is longer, the projects that
+  were cut short and not kept are screened again; what was kept stands.
 - need is a hash of the topic's need. A topic whose need is rewritten is
   screened and graded again from nothing; its queries can change freely.
 
@@ -122,7 +124,9 @@ GRADE_BATCH = 20
 # As deep as eval_rank scores, so that no result it counts was left to the screen alone.
 POOL = 50
 ABSTRACT = 1500
-SCREEN_TEXT = 350
+# Methods are often named late in an abstract, past where a shorter cut ends.
+SCREEN_TEXT = ABSTRACT
+FIRST_TEXT = 350
 # (harness, model, effort). agy names the effort in the model.
 SCREENER = ("claude", "claude-haiku-5-5", "medium")
 # The first judge grades everything; see CONFIRM for what the others grade.
@@ -146,10 +150,7 @@ LABEL_SHARES = {"split": 0.3, "relevant": 0.4, "marginal": 0.2, "zero": 0.1}
 REFUSAL = re.compile(r"can't help with this|/legal/aup", re.IGNORECASE)
 REFUSED = "refused"
 # Who screens a batch the screener's filter declines.
-SCREEN_FALLBACK = ("agy", "gemini-4-neon-medium", None)
-# Percent of its five-hour limit that a judge on the fallback's harness leaves
-# for those batches while any topic is still to be screened.
-RESERVE = 15
+SCREEN_FALLBACK = ("claude", "claude-sonnet-5-5", "medium")
 
 
 def short(text: str) -> str:
@@ -176,10 +177,10 @@ def save(path: Path, rows: list[dict]) -> None:
 
 
 def shown(projects: list[dict]) -> dict[str, dict]:
-    """Each of a corpus's projects as the readers see it: {screen, judge, key, abstract}.
+    """Each of a corpus's projects as the readers see it: {screen, length, judge, key, abstract}.
     judge is what a result shows; screen is a line of it, with the card's
-    gloss standing in for an abstract the project lacks; abstract says
-    whether it has one. key is a hash of the titles, sources, advisors and
+    gloss standing in for an abstract the project lacks, and length how long
+    that text is uncut; abstract says whether it has one. key is a hash of the titles, sources, advisors and
     abstract that judge gives, whichever title leads and in whatever order
     the advisors come, so a project keeps its key when only the order of
     its records changes."""
@@ -210,7 +211,7 @@ def shown(projects: list[dict]) -> dict[str, dict]:
             judge += f"Advisor: {', '.join(dict.fromkeys(advisors))[:300]}\n"
         judge += f"Abstract: {body[:ABSTRACT]}" if body else "(No abstract. The result shows only the title.)"
         key = short(json.dumps([sorted({title, *others}), tags, sorted(set(advisors)), body[:ABSTRACT]], ensure_ascii=False))
-        out[p["id"]] = {"screen": f"{title} ({tags}). {(body or gloss)[:SCREEN_TEXT]}", "judge": judge, "key": key, "abstract": bool(body)}
+        out[p["id"]] = {"screen": f"{title} ({tags}). {(body or gloss)[:SCREEN_TEXT]}", "length": len(body or gloss), "judge": judge, "key": key, "abstract": bool(body)}
     return out
 
 
@@ -259,9 +260,8 @@ class Halt(Exception):
 class Reader:
     """A model on a harness, its calls logged, that stops at its limit."""
 
-    def __init__(self, spec: tuple, task: str, file: Path, brief: str, reserve: int = 0) -> None:
+    def __init__(self, spec: tuple, task: str, file: Path, brief: str) -> None:
         self.harness, self.model, self.effort = spec
-        self.reserve = reserve
         self.task, self.file, self.brief = task, str(file.relative_to(agy.ROOT)), brief
         self.text = (agy.ROOT / brief).read_text()
         self.blob = agy.blob(agy.ROOT / brief)
@@ -285,7 +285,7 @@ class Reader:
     def check(self, left: dict, resets: dict) -> None:
         key = claude_code.FIVE_HOUR if self.harness == "claude" else AGY_FIVE_HOUR
         week = key.replace("Five Hour", "Weekly")
-        for name, floor in ((key, FLOOR[self.harness] + MARGIN + self.reserve), (week, WEEK_FLOOR)):
+        for name, floor in ((key, FLOOR[self.harness] + MARGIN), (week, WEEK_FLOOR)):
             if name in left and left[name] <= floor and not self.halted:
                 self.halted = f"{name} has {left[name]}% left (a run stops at {floor}%); it resets {resets.get(name, 'later')}"
 
@@ -398,18 +398,20 @@ def screen(args) -> int:
     refused_path = WORK / "screen" / "refused.json"
     refused = set(json.loads(refused_path.read_text())) if refused_path.exists() else set()
 
-    # A topic's batches: the projects its screen has not read, in corpus order.
+    # A topic's batches: the projects its screen has not read, or not as far
+    # as it now reads, in corpus order.
     work = []
     for t in topics(args.topic):
         was = done.get(t["id"])
         through = was["through"] if was and was["need"] == t["need_key"] else 0
-        rows = [r for r in corpus if r["since"] > through]
+        cut, kept = (was.get("text", FIRST_TEXT), set(was["kept"])) if through else (SCREEN_TEXT, set())
+        rows = [r for r in corpus if r["since"] > through or (cut < SCREEN_TEXT and texts[r["id"]]["length"] > cut and r["id"] not in kept)]
         if not rows:
             continue
         t["was"] = was if through else None
         t["batches"] = [rows[i : i + SCREEN_BATCH] for i in range(0, len(rows), SCREEN_BATCH)]
         t["left"] = len(t["batches"])
-        t["dir"] = WORK / "screen" / f"{t['id']}-{t['need_key']}"
+        t["dir"] = WORK / "screen" / f"{t['id']}-{t['need_key']}-{SCREEN_TEXT}"
         t["dir"].mkdir(parents=True, exist_ok=True)
         work += [(t, b) for b in t["batches"]]
     print(f"{len(work)} batches to screen with {reader.model}", flush=True)
@@ -425,7 +427,7 @@ def screen(args) -> int:
         # What an earlier screen kept stands, but for projects read again or gone.
         if t["was"]:
             kept |= {id for id in t["was"]["kept"] if id not in read and id in texts}
-        done[t["id"]] = {"topic": t["id"], "need": t["need_key"], "through": latest, "model": reader.model, "kept": sorted(kept)}
+        done[t["id"]] = {"topic": t["id"], "need": t["need_key"], "through": latest, "text": SCREEN_TEXT, "model": reader.model, "kept": sorted(kept)}
         save(SCREEN, [done[k] for k in sorted(done)])
         shutil.rmtree(t["dir"])
         print(f"{t['id']}: kept {len(kept)} of {len(read)} read", flush=True)
@@ -517,8 +519,7 @@ def grade(args) -> int:
 
     for name in args.judge or list(JUDGES):
         have = grades(corpus, declined=True)
-        reserve = RESERVE if unscreened and JUDGES[name][0] == SCREEN_FALLBACK[0] else 0
-        reader = Reader(JUDGES[name], "eval-grade", GRADES, GRADE_BRIEF, reserve)
+        reader = Reader(JUDGES[name], "eval-grade", GRADES, GRADE_BRIEF)
         work = []
         for t in wanted:
             todo = sorted(id for id in set(screened[t["id"]]["kept"]) | pools[t["id"]] if name not in have[t["id"]].get(id, {}) and confirms(name, t["id"], id, have[t["id"]].get(id, {})))
@@ -637,14 +638,15 @@ def status(_args) -> int:
     counts = Counter()
     for t in topics():
         s = screened.get(t["id"])
-        state = "-" if s is None or s["need"] != t["need_key"] else str(len(s["kept"])) + ("" if s["through"] == latest else "*")
+        whole = s is not None and s["through"] == latest and s.get("text", FIRST_TEXT) >= SCREEN_TEXT
+        state = "-" if s is None or s["need"] != t["need_key"] else str(len(s["kept"])) + ("" if whole else "*")
         g = have[t["id"]]
         by = [sum(j in x for x in g.values()) for j in JUDGES]
         waiting = sum(awaited(t["id"], id, x) for id, x in full[t["id"]].items())
         counts["screened"] += state != "-" and not state.endswith("*")
         counts["graded"] += bool(g) and not waiting
         print(f"{t['id']:6} {t['intent']:11} {state:>5} {len(g):7} " + " ".join(f"{n:7}" for n in by) + f" {sum(relevant(x) for x in g.values()):8}{'?' if waiting or not g else ' '} {t['queries']['keywords']}")
-    print(f"{counts['screened']} of {len(topics())} topics screened through the corpus (* is not), {counts['graded']} graded by every judge due to (? is not)")
+    print(f"{counts['screened']} of {len(topics())} topics screened through the corpus, as far as the judges read (* is not), {counts['graded']} graded by every judge due to (? is not)")
     return 0
 
 
