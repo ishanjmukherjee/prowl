@@ -33,8 +33,7 @@ export const SORTS: [Sort, string][] = [
 // old or hand-edited link, is dropped rather than sent on to the backend.
 export function readUrl(): Query {
   const p = new URLSearchParams(window.location.search)
-  // Links from before late December 2026 call the grants surg.
-  const sources = p.getAll('source').map((s) => (s === 'surg' ? 'grants' : s))
+  const sources = p.getAll('source')
   const year = (y: string | null) => (YEARS.some((v) => String(v) === y) ? y! : '')
   const page = Number.parseInt(p.get('page') ?? '')
   return {

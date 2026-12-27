@@ -243,11 +243,6 @@ app.add_middleware(Gzip, compresslevel=4, thread_minimum_size=16 * 1024)
 async def canonical_host(request: Request, call_next):
     if request.headers.get("host", "").split(":")[0].lower() in REDIRECTED_HOSTS:
         return RedirectResponse(str(request.url.replace(scheme="https", netloc=CANONICAL_HOST)), status_code=301)
-    # A page open since before the site's search moved still asks for it at
-    # /api/search, whose answer it can't read, with the grants filter under its
-    # old name, surg. Only the site's pages send X-Visit.
-    if request.url.path == "/api/search" and "x-visit" in request.headers:
-        return RedirectResponse("/api/site/search?" + re.sub(r"(^|&)source=surg(?=&|$)", r"\1source=grants", request.url.query))
     response = await call_next(request)
     # A page asks for the Client Hints its requests then carry (see visitors).
     if response.headers.get("content-type", "").startswith("text/html"):

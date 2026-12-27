@@ -95,12 +95,6 @@ def test_every_project_is_a_brief(index):
         assert len(b.excerpt or "") <= brief.EXCERPT_CHARS + 1
 
 
-def test_a_page_open_since_before_the_sites_search_moved_still_finds_it(client):
-    params = {"q": "mahler source=surg", "area": "humanities", "n": 30}
-    old = client.get("/api/search", params=params | {"source": ["surg", "expo"]}, headers={"X-Visit": "visit-old"})
-    assert old.json() == client.get("/api/site/search", params=params | {"source": ["grants", "expo"]}).json()
-
-
 def test_a_project_answers_as_a_project_response(client, index):
     share = index.corpus.projects[0]["share"]
     resp = client.get(f"/api/project/{share}")

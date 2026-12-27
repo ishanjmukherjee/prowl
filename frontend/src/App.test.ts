@@ -231,13 +231,6 @@ test('Forward to a search made on a project’s page shows it at once', async ()
   ])
 })
 
-test('a link from when the grants filter was called surg still opens on it', async () => {
-  await open('/?q=sleep&source=surg&source=expo')
-  await searched(1)
-  expect(asked()[0][0]).toBe('?q=sleep&source=grants&source=expo&n=30&offset=0')
-  expect(window.location.search).toBe('?q=sleep&source=grants&source=expo')
-})
-
 test('a filter is searched at once, and of several changed in a row only the first and the last', async () => {
   await open('/?q=sleep')
   await searched(1)

@@ -23,8 +23,6 @@ What isn't public stays in private repositories, also in Git LFS:
 
 There are two searches. `/api/search` is for agents: few parameters and short, flat results (`backend/brief.py`). It may change freely, as nothing is known to depend on it. `/api/site/search` is the site's own, with all its controls need.
 
-Until 2026-12-27 the site searched at `/api/search`, so a request there with `X-Visit`, from a page open since before, is redirected, and its `source=surg` read as `source=grants`, the filter's name since. The site still reads `source=surg` in its own links, which people may have saved or shared. That can go once no such page is likely to be open.
-
 `backend/responses.py` describes what `/api/site/search` and `/api/project` return, and the frontend's types are generated from it. After changing it, or what `search.public` gives, run `uv run python -m responses` in `backend/`, then `npm run types` in `frontend/`. `backend/test_responses.py` and `frontend/src/api/types.test.ts` fail until both are done.
 
 ## Deployment

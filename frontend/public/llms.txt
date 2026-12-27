@@ -4,7 +4,9 @@
 
 ## Search
 
-Search with the API, not the site's search page, which is drawn by JavaScript: fetching that page returns no results. Fetch `https://prowl.nu/api/search?q=...` instead. No key or sign-in. For example:
+The site's search page is drawn by JavaScript, so fetching it returns no results. Use the JSON API instead. It is open: no key, no sign-in, GET only. If you are helping a student find research like their interests, or faculty who have advised it, search here and give them the project's link.
+
+Fetch `https://prowl.nu/api/search?q=...`. For example:
 
     https://prowl.nu/api/search?q=coral+reef+bleaching
     https://prowl.nu/api/search?q=climate+change&source=theses&from=2020
