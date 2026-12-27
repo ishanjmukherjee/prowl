@@ -121,15 +121,15 @@ def test_a_visit_that_did_not_search_is_replayed():
         did("v", 10, "click", project="a", on="project", seq=None, rank=None, link="surg"),
         did("v", 20, "click", project="b", on="similar", seq=None, rank=2, link="page"),
         did("v", 21, "project", project="b", number=7),
-        search("v", 30, "", 1, cause="filter") | {"data": {"q": "", "seq": 1, "shown": None, "total": 40, "cause": "filter", "source": ["surg"], "discipline": ["economics"], "from": 2015, "to": 2015, "device": "desktop"}},
-        search("v", 31, "", 2, shown=1, cause="page") | {"data": {"q": "", "seq": 2, "shown": 1, "total": 40, "cause": "page", "source": ["surg"], "discipline": ["economics"], "from": 2015, "to": 2015, "offset": 20, "device": "desktop"}},
+        search("v", 30, "", 1, cause="filter") | {"data": {"q": "", "seq": 1, "shown": None, "total": 40, "cause": "filter", "source": ["grants"], "discipline": ["economics"], "from": 2015, "to": 2015, "device": "desktop"}},
+        search("v", 31, "", 2, shown=1, cause="page") | {"data": {"q": "", "seq": 2, "shown": 1, "total": 40, "cause": "page", "source": ["grants"], "discipline": ["economics"], "from": 2015, "to": 2015, "offset": 20, "device": "desktop"}},
     ]
     got = count(events)
     assert got["visits"] == 1 and got["searches"] == 0
     story = got["recent"][0]["story"]
     assert [t["kind"] for t in story] == ["project", "click", "click", "browse"]  # the page the similar click opened is told by the click; the page turn is the same browse
     assert story[0]["project"] == {"title": "Project a", "number": 7}
-    assert story[3] | {"at": None} == {"at": None, "kind": "browse", "sources": ["surg"], "disciplines": ["Economics"], "from": 2015, "to": 2015, "total": 40}
+    assert story[3] | {"at": None} == {"at": None, "kind": "browse", "sources": ["grants"], "disciplines": ["Economics"], "from": 2015, "to": 2015, "total": 40}
 
 
 def test_visits_are_replayed_a_page_at_a_time():

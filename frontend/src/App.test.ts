@@ -192,7 +192,7 @@ test('Back before an answer came asks again, and doesn’t show the search befor
   await go(-1)
   expect(titles()).toEqual(two)
   await searched(4)
-  expect(asked()[3]).toEqual(['?q=sleep&source=surg&n=30&offset=0', 'back', '4', '3'])
+  expect(asked()[3]).toEqual(['?q=sleep&source=grants&n=30&offset=0', 'back', '4', '3'])
   expect(titles()).toEqual(answer(last().url).results.map((p) => p.title))
 })
 
@@ -231,6 +231,13 @@ test('Forward to a search made on a project’s page shows it at once', async ()
   ])
 })
 
+test('a link from when the grants filter was called surg still opens on it', async () => {
+  await open('/?q=sleep&source=surg&source=expo')
+  await searched(1)
+  expect(asked()[0][0]).toBe('?q=sleep&source=grants&source=expo&n=30&offset=0')
+  expect(window.location.search).toBe('?q=sleep&source=grants&source=expo')
+})
+
 test('a filter is searched at once, and of several changed in a row only the first and the last', async () => {
   await open('/?q=sleep')
   await searched(1)
@@ -247,7 +254,7 @@ test('a filter is searched at once, and of several changed in a row only the fir
   await new Promise((r) => setTimeout(r, 250))
   expect(asked().map(([url, cause]) => [url!.replace('&n=30&offset=0', ''), cause])).toEqual([
     ['?q=sleep', 'load'],
-    ['?q=sleep&source=surg', 'filter'],
+    ['?q=sleep&source=grants', 'filter'],
     [expect.stringMatching(/^\?q=sleep(&source=\w+){4}$/), 'filter'],
   ])
 })

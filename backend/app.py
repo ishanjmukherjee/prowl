@@ -1,6 +1,6 @@
 """HTTP API for project search.
 
-- GET /api/search?q=...&source=surg|expo|theses|nurj|leopold&from=YEAR&to=YEAR&discipline=ID&sort=recent&n=10&offset=0
+- GET /api/search?q=...&source=grants|expo|theses|nurj|leopold&from=YEAR&to=YEAR&discipline=ID&sort=recent&n=10&offset=0
   is the search for agents, which /llms.txt describes. It returns {"total":
   int, "results": [...]}, each result a short summary of a project (see
   brief) and the total first, so that an agent that reads only the start of
@@ -9,7 +9,7 @@
   as in the site's search, below. It is kept small on purpose, and so is
   /llms.txt, which leaves out the site's search and more: see "Crawlers and
   agents" in AGENTS.md before adding to either.
-- GET /api/site/search?q=...&source=surg|expo|theses|nurj|leopold&from=YEAR&to=YEAR&discipline=ID&area=AREA&n=20&offset=0&all=1&sort=recent&verbatim=1
+- GET /api/site/search?q=...&source=grants|expo|theses|nurj|leopold&from=YEAR&to=YEAR&discipline=ID&area=AREA&n=20&offset=0&all=1&sort=recent&verbatim=1
   is the site's own search, left out of /llms.txt on purpose. It returns {"results": [...], "total": int, "weaker": int, "disciplines": [...], "empty":
   [...], "filed": [...], "read": [...]}, each result
   as search.public describes it, with "named": the names printed on it that
@@ -243,6 +243,11 @@ app.add_middleware(Gzip, compresslevel=4, thread_minimum_size=16 * 1024)
 async def canonical_host(request: Request, call_next):
     if request.headers.get("host", "").split(":")[0].lower() in REDIRECTED_HOSTS:
         return RedirectResponse(str(request.url.replace(scheme="https", netloc=CANONICAL_HOST)), status_code=301)
+    # A page open since before the site's search moved still asks for it at
+    # /api/search, whose answer it can't read, with the grants filter under its
+    # old name, surg. Only the site's pages send X-Visit.
+    if request.url.path == "/api/search" and "x-visit" in request.headers:
+        return RedirectResponse("/api/site/search?" + re.sub(r"(^|&)source=surg(?=&|$)", r"\1source=grants", request.url.query))
     response = await call_next(request)
     # A page asks for the Client Hints its requests then carry (see visitors).
     if response.headers.get("content-type", "").startswith("text/html"):
@@ -333,7 +338,7 @@ def find(
     return found
 
 
-@app.get("/api/search", response_model=None)
+@app.get("/api/search")
 def search_projects(
     request: Request,
     q: Words = "",
@@ -344,11 +349,7 @@ def search_projects(
     sort: Sort = "relevance",
     n: Count = 10,
     offset: Offset = 0,
-) -> dict | Response:
-    # A page open since before the site's search moved still asks for it here,
-    # and can't read this answer. Only the site's pages send X-Visit.
-    if "x-visit" in request.headers:
-        return RedirectResponse(f"/api/site/search?{request.url.query}")
+) -> dict:
     chosen = discipline or []
     found = find(request, q, source, year_from, year_to, [d for d in chosen if d not in AREAS], [d for d in chosen if d in AREAS], n, offset, sort)
     return {"total": found.total, "results": [brief.brief(p) for p in found.results]}

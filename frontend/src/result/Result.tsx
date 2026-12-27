@@ -239,7 +239,7 @@ export function Result({
     const key = r.kind === 'fellowship' ? 'leopold' : r.kind === 'grant' || r.kind === 'paper' ? r.id : `${r.kind} ${r.source} ${r.year}`
     if (tagged.has(key)) continue
     tagged.add(key)
-    if (r.kind === 'grant') tags.push(<Tag key={key} look="surg" source="surg" year={r.year} name={SOURCE_NAMES[r.source]} />)
+    if (r.kind === 'grant') tags.push(<Tag key={key} look="surg" source="grants" year={r.year} name={SOURCE_NAMES[r.source]} />)
     else if (r.kind === 'presentation')
       tags.push(<Tag key={key} look="expo" source="expo" year={r.year} name={SOURCE_NAMES[r.source]} />)
     else if (r.kind === 'thesis') tags.push(<Tag key={key} look="thesis" source="theses" year={r.year} name="Thesis" />)

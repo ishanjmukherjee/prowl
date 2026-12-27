@@ -10,7 +10,7 @@ Search with the API, not the site's search page, which is drawn by JavaScript: f
     https://prowl.nu/api/search?q=climate+change&source=theses&from=2020
 
 - `q`: a topic, a method, or a student's or advisor's name, in plain words. The search is by meaning, so describe the interest. Put a phrase in double quotes to keep only projects that contain it exactly.
-- `source`: `surg` (all research grants), `expo` (posters), `theses`, `nurj` (journal papers) or `leopold` (fellowships). Repeat it to allow several.
+- `source`: `grants` (SURG and academic-year), `expo` (posters), `theses`, `nurj` (journal papers) or `leopold` (fellowships). Repeat it to allow several.
 - `from`, `to`: the earliest and latest year.
 - `discipline`: one of the ids at the end of this page. Repeat it to allow several.
 - `sort=recent`: newest first, rather than best match first.

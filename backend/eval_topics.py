@@ -154,7 +154,7 @@ def broad() -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("report", choices=("items", "broad"))
-    parser.add_argument("--without", metavar="SOURCE", choices=("surg", "ay_urg", "expo", "theses", "nurj", "leopold"), help="items: also count the targets a project of this source filter (or, for ay_urg, of AY URG grants alone) stands above")
+    parser.add_argument("--without", metavar="SOURCE", choices=("grants", "ay_urg", "expo", "theses", "nurj", "leopold"), help="items: also count the targets a project of this source filter (or, for ay_urg, of AY URG grants alone) stands above")
     args = parser.parse_args()
     if args.report == "items":
         items(args.without)

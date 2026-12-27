@@ -82,6 +82,12 @@ def test_an_agents_search_finds_what_the_sites_does(client):
     assert [p["url"] for p in agents["results"]] == [f"https://prowl.nu/p/{p['share']}" for p in site["results"]]
 
 
+def test_a_result_is_filed_under_the_sources_that_find_it(client):
+    for source in search.FILTERS:
+        results = client.get("/api/search", params={"source": source, "n": 50}).json()["results"]
+        assert results and all(source in p["sources"] for p in results)
+
+
 def test_every_project_is_a_brief(index):
     for p in index.corpus.projects:
         b = responses.Brief.model_validate(brief.brief(p))
@@ -90,9 +96,9 @@ def test_every_project_is_a_brief(index):
 
 
 def test_a_page_open_since_before_the_sites_search_moved_still_finds_it(client):
-    params = {"q": "mahler", "area": "humanities", "n": 30}
-    old = client.get("/api/search", params=params, headers={"X-Visit": "visit-old"})
-    assert old.json() == client.get("/api/site/search", params=params).json()
+    params = {"q": "mahler source=surg", "area": "humanities", "n": 30}
+    old = client.get("/api/search", params=params | {"source": ["surg", "expo"]}, headers={"X-Visit": "visit-old"})
+    assert old.json() == client.get("/api/site/search", params=params | {"source": ["grants", "expo"]}).json()
 
 
 def test_a_project_answers_as_a_project_response(client, index):
