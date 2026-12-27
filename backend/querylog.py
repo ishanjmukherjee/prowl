@@ -9,7 +9,8 @@ without it (development, scripts) nothing is logged. Each row is
   one tab's searches and clicks and ends when the tab closes. None for a
   request the frontend did not make, such as a script's or a crawler's.
 - kind: "search", "project" (a project page was loaded), "passed" (how many
-  visits only passed by, which have no rows of their own, see below), what the
+  visits only passed by, which have no rows of their own, see below),
+  "crawled" (how many pages the crawler of CRAWLER opened, likewise), what the
   visitor did with a result: "click", "expand" (opened a clamped abstract) or
   "share", or what became of the feedback question the search page puts to
   a visitor (see Ask in frontend/src/feedback/Ask.tsx): "ask" (it came
@@ -58,11 +59,20 @@ without it (development, scripts) nothing is logged. Each row is
   - passed: visits (how many, the last of them at at) and home (whether they
     opened the home page as it is, or else with filters, another page or
     another order)
+  - crawled: pages (how many, the last of them at at)
 
 A search whose User-Agent is a bot's (see device) is not logged: crawlers
 that run the page's scripts load it hundreds of thousands of times a day,
-each load a search and a visit of its own. Whatever else a bot does is
-logged, as device "bot".
+each load a search and a visit of its own. Nor, from 2026-12-27, is a
+project's page a bot loads. Whatever else a bot does is logged, as device
+"bot".
+
+Nor, from 2026-12-27, is what one crawler that calls itself a browser does,
+which CRAWLER tells by its User-Agent and CRAWLER_VIEW by the size of its
+window: the pages it opens, of results and of projects, are only counted, and
+the counts written as "crawled" events every TALLY seconds. No one else had
+both in 630,000 visits. If a visitor ever does, they are logged from the first
+thing they do beyond opening a page.
 
 Nor, from 2026-12-26, is a visit that only passed by: it opened a page
 of results with no words searched for, whatever its filters, page and order,
@@ -146,6 +156,11 @@ MAX_REPORTS = 600
 REMEMBERED = 100_000  # visits whose row the writer knows to be whole
 # What the search of the home page as it is asks for.
 HOME = {"source": [], "from": None, "to": None, "discipline": [], "offset": 0, "all": False, "sort": "relevance", "verbatim": False}
+# A crawler that opens every page of the filtered search, from tens of thousands
+# of addresses. Its Chrome was 159 in December 2026; any version is taken, as it
+# will be updated.
+CRAWLER = re.compile(r"Mozilla/5\.0 \(X11; Linux x86_64\) AppleWebKit/537\.36 \(KHTML, like Gecko\) Chrome/\d+\.0\.0\.0 Safari/537\.36")
+CRAWLER_VIEW = "1919x992"
 HOLD = 30 * 60  # seconds a visit that may only be passing is held
 TALLY = 10 * 60  # seconds between the counts of those let go
 MAX_HELD = 10_000  # such visits, at about 2.5 KB each and 5 at most
@@ -276,6 +291,17 @@ def passing(row: tuple | None, visiting: tuple | None) -> bool:
     return data["device"] in ("mobile", "desktop") and (data.get("q"), data.get("seq"), data.get("shown"), data.get("cause")) == ("", 1, None, "load")
 
 
+def crawled(row: tuple | None, visiting: tuple | None) -> bool:
+    """Whether an event is one the crawler of CRAWLER makes: a page it
+    opened, or the feedback question coming into view as it stayed there."""
+    if not row or not visiting or row[3]:
+        return False
+    agent, view = (visiting[2 + visitors.FIELDS.index(f)] for f in ("user_agent", "view"))
+    if view != CRAWLER_VIEW or not agent or not CRAWLER.fullmatch(agent):
+        return False
+    return row[2] in ("project", "ask") or (row[2] == "search" and json.loads(row[4]).get("cause") == "load")
+
+
 class QueryLog:
     def __init__(self) -> None:
         self.url = os.environ.get("DATABASE_URL")
@@ -285,6 +311,7 @@ class QueryLog:
         self.whole: OrderedDict[str, None] = OrderedDict()  # visits whose row has the browser's fields
         self.held: OrderedDict[str, tuple] = OrderedDict()  # passing visits, each its event and row, and since when, oldest first
         self.passed: dict[tuple, tuple] = {}  # visits let go and not yet written, by device and home: how many, and when the last came
+        self.crawled: tuple | None = None  # pages the crawler opened, not yet written: how many, and when the last was
         self.tallied = time.monotonic()  # when those were last written
         self.stopping = False  # whether the writer has been told to stop
         self.thread = None
@@ -294,10 +321,10 @@ class QueryLog:
 
     def put(self, visit: str | None, kind: str, internal: bool, user_agent: str | None, data: dict, who: dict | None = None) -> None:
         """Queue an event, with what visitors.request says of its visitor
-        (who); dropped when logging is off, when it is a bot's search, or
-        when the queue is full."""
+        (who); dropped when logging is off, when it is a bot's search or a
+        project's page a bot loaded, or when the queue is full."""
         by = device(user_agent)
-        if not self.thread or (kind == "search" and by == "bot"):
+        if not self.thread or (kind in ("search", "project") and by == "bot"):
             return
         at = datetime.now(UTC)
         row = (at, visit, kind, internal, json.dumps(data | {"device": by, "sha": self.sha}), who and who["ip"])
@@ -373,8 +400,9 @@ class QueryLog:
                 time.sleep(0 if self.stopping else min(60, 5 * failures))
 
     def hold(self, batch: list) -> list:
-        """What to write of a batch just taken: all but the passing visits,
-        which are held, each written ahead of the next item of its visit."""
+        """What to write of a batch just taken: all but what the crawler did,
+        which is counted, and the passing visits, which are held, each written
+        ahead of the next item of its visit."""
         out = []
         for item in batch:
             if item is None:
@@ -384,6 +412,10 @@ class QueryLog:
             visit = row[1] if row else visiting[0]
             if visit in self.held:
                 out.append(self.held.pop(visit)[0])
+            elif crawled(row, visiting):
+                if row[2] != "ask":
+                    self.crawled = (self.crawled or (0,))[0] + 1, row[0]
+                continue
             elif passing(row, visiting):
                 self.held[visit] = item, time.monotonic()
                 continue
@@ -416,13 +448,14 @@ class QueryLog:
         return held or self.tally()
 
     def tally(self) -> list:
-        """The counts as "passed" events, begun again from none. Each has a
-        time of its own, for landed to know it by."""
+        """The counts as "passed" and "crawled" events, begun again from none.
+        Each has a time of its own, for landed to know it by."""
         counts, self.passed, self.tallied = self.passed, {}, time.monotonic()
-        return [
-            ((at, None, "passed", False, json.dumps({"visits": n, "home": home, "device": by, "sha": self.sha}), None), None)
-            for (by, home), (n, at) in counts.items()
-        ]
+        out = [(at, "passed", {"visits": n, "home": home, "device": by}) for (by, home), (n, at) in counts.items()]
+        if self.crawled:
+            (n, at), self.crawled = self.crawled, None
+            out.append((at, "crawled", {"pages": n, "device": "desktop"}))
+        return [((at, None, kind, False, json.dumps(data | {"sha": self.sha}), None), None) for at, kind, data in out]
 
     def record(self, conn, items: list[tuple]) -> None:
         """Store events and their visits' rows, one row a visit: its first,

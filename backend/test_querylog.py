@@ -240,6 +240,65 @@ def test_a_visit_that_does_nothing_more_is_only_counted(db, monkeypatch):
     assert stored(db)[1] == ["visit-0002"]
 
 
+# The crawler's, as it was in December 2026.
+CRAWLER, VIEW = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36", "1919x992"
+
+
+def does(log, n: int, kind: str = "search", cause: str | None = "load", agent: str = CRAWLER, view: str | None = VIEW, internal: bool = False, q: str = "coral") -> None:
+    """Log something the nth visit does, by default what the crawler does."""
+    who = visitors.request({"user-agent": agent, "x-client": "tz=America/Denver" + (f"&view={view}" if view else "")}, f"10.0.0.{n}", None)
+    log.put(f"visit-{n:04d}", kind, internal, agent, {"q": q, "seq": 1, "cause": cause} if kind == "search" else {"cause": cause}, who)
+
+
+def test_only_what_the_crawler_does_is_dropped(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+
+    def dropped(**did) -> bool:
+        log = querylog.QueryLog()
+        log.thread = object()
+        does(log, 1, **did)
+        item = log.queue.get_nowait()
+        out = log.hold([item])
+        assert not log.held and out in ([], [item])
+        return not out
+
+    assert all(dropped(**did) for did in ({}, {"q": ""}, {"kind": "project"}, {"kind": "ask", "cause": "wait"}, {"agent": CRAWLER.replace("159", "171")}))
+    others = [
+        {"view": "1920x992"}, {"view": None}, {"agent": AGENT}, {"agent": CRAWLER.replace("X11; Linux x86_64", "Windows NT 10.0; Win64; x64")},
+        {"agent": CRAWLER + " Edg/159.0.0.0"}, {"internal": True},
+        {"cause": "type"}, {"cause": "page"}, {"cause": "back"}, {"kind": "click"}, {"kind": "expand"}, {"kind": "share"}, {"kind": "dismiss"},
+    ]  # fmt: skip
+    assert not any(dropped(**did) for did in others)
+
+
+def test_the_crawlers_pages_are_only_counted(db, monkeypatch):
+    log = querylog.QueryLog()
+    for n in range(4):
+        does(log, n, q="" if n % 2 else "coral")
+    does(log, 4, "project")
+    does(log, 0, "ask", "wait")
+    wait(lambda: log.crawled and log.crawled[0] == 5 and log.queue.empty())
+    assert rows(db) == [] and stored(db)[1] == [] and not log.held
+    monkeypatch.setattr(querylog, "TALLY", 0)
+    does(log, 5)
+    wait(lambda: rows(db))
+    # A visitor with the same browser and window is logged once they do more.
+    does(log, 6), does(log, 6, cause="type", q="reef"), does(log, 6, "click")
+    log.seen("visit-0007", visitors.request({"user-agent": CRAWLER, "x-client": f"view={VIEW}"}, "10.0.0.7", None))
+    log.close()
+    got = rows(db)
+    assert sum(data["pages"] for _, kind, _, _, data in got if kind == "crawled") == 7
+    assert [(visit, kind) for visit, kind, *_ in got if visit] == [("visit-0006", "search"), ("visit-0006", "click")]
+    assert stored(db)[1] == names(6, 7)
+
+
+def test_the_crawlers_count_is_written_as_the_server_stops(db):
+    log = querylog.QueryLog()
+    does(log, 1), does(log, 2)
+    log.close()
+    assert [(visit, kind, ip, data["pages"]) for visit, kind, _, ip, data in rows(db)] == [(None, "crawled", None, 2)] and not log.thread.is_alive()
+
+
 def test_the_counts_are_written_every_so_often(db, monkeypatch):
     monkeypatch.setattr(querylog, "HOLD", 0)
     log = querylog.QueryLog()
