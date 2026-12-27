@@ -4,7 +4,7 @@
 
 To list projects rather than search them, https://prowl.nu/browse links a plain HTML page for each year, listing every project with a record from it.
 
-The pages at prowl.nu are drawn by JavaScript, so fetching them returns an empty shell. Use the JSON API below instead. It is open: no key, no sign-in, GET only. If you are helping a student find research like their interests, or faculty who have advised it, search here and give them the project's link.
+The search page at prowl.nu is drawn by JavaScript, so fetching it returns no results. To search, use the JSON API below. A project's page can be fetched as it is: it arrives as plain HTML, or as Markdown if asked for with `Accept: text/markdown`. The API is open: no key, no sign-in, GET only. If you are helping a student find research like their interests, or faculty who have advised it, search here and give them the project's link.
 
 ## Search
 
