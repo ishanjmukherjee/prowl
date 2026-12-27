@@ -46,4 +46,7 @@ COPY --from=frontend /app/frontend/dist /app/frontend/dist
 # the preview's line is set in the site's font.
 COPY frontend/src/wordmark.json /app/frontend/src/wordmark.json
 COPY --from=frontend /app/frontend/node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2 /app/frontend/node_modules/@fontsource-variable/instrument-sans/files/
-CMD uvicorn app:app --host 0.0.0.0 --port ${PORT:-8000}
+# exec, or the shell that fills in PORT would stay on as the container's first
+# process and keep Railway's signal to stop from the server, which writes what
+# it holds of the query log on it.
+CMD exec uvicorn app:app --host 0.0.0.0 --port ${PORT:-8000}
