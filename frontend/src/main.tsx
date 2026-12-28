@@ -1,3 +1,5 @@
+// Before React.
+import './resume.ts'
 import { StrictMode } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import '@fontsource-variable/instrument-sans'
