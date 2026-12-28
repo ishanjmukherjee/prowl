@@ -5,9 +5,9 @@ import { PROMPT_MS, REST, REST_MS, ROTATION } from './prompts.ts'
 // Firefox keeps a page that is left in memory, for Back. As it puts the page
 // away it says that the page is out of view and then that the box has lost the
 // focus, and it drops the messages sent meanwhile. React waits for one after a
-// change of state, so a change made then leaves a page that draws nothing more
-// once it is back. Hence the timer in useVisible, which runs when the page is
-// back, and the check in onBlur.
+// change of state, and only resume.ts sends it another. The box makes no change
+// then: hence the timer in useVisible, which runs when the page is back, and
+// the check in onBlur.
 
 // Whether the page's tab is in view, and how many times it has come back into
 // view.
