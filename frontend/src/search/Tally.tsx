@@ -1,4 +1,5 @@
 import { feedbackForm } from '../feedback/answers.ts'
+import { counted } from '../text.ts'
 import { type Sort, SORTS } from './query.ts'
 import { corrected, countLine, part, reading, type Shown } from './shown.ts'
 
@@ -114,8 +115,7 @@ export function End({ view, onWeaker }: { view: Shown; onWeaker: (all: boolean) 
   if (!(total > 0 && query.page >= pages && weaker > 0 && !after)) return null
   return (
     <p className="notice">
-      That is every project likely to match.{' '}
-      <button onClick={() => onWeaker(true)}>Show {weaker.toLocaleString('en-US')} weaker matches</button>
+      <button onClick={() => onWeaker(true)}>{counted(weaker, 'weaker match', 'weaker matches')}</button>
     </p>
   )
 }
