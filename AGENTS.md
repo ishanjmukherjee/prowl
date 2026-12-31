@@ -32,6 +32,8 @@ There are two searches. `/api/search` is for agents: few parameters and short, f
 
 Railway deploys the `Dockerfile` as the `web` service on a push to `main`, unless the push changes only root Markdown files, `docs/`, `prompts/`, `data/raw/`, `data/eval/`, evals or tests. That list is the service's watch paths, set in Railway: if the server comes to read any of these, take it off the list. The health check path, `/api/health`, is set in the Railway service settings, not in the repository; it keeps traffic on the old container until the new one has loaded the index, where without it each deploy served 502s for 10 to 25 seconds.
 
+The web service's `VOYAGE_API_KEY` has queries embedded with the index's model; without it the site still works, on the smaller model it otherwise falls back on (`docs/search.md`, "The query model"). The queries go to Voyage, so the key's account must be opted out of Voyage's storing and training on what it is sent.
+
 After a push to `main`, run `python3 backend/deployed.py` to wait until the site serves it. It ends within seconds of that, or within half a minute of the deploy failing.
 
 Cloudflare proxies prowl.nu. Railway bills by the byte served, and Cloudflare serves `/assets/` from its cache for nothing. It caches `robots.txt` too, so a change to it reaches crawlers only once its cached copy expires, unless it is purged.

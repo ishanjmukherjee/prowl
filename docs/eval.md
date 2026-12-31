@@ -2,6 +2,8 @@
 
 The decisions behind how ranking is measured. `backend/eval_judge.py` says how topics are judged and `backend/eval_rank.py` how a ranking is scored on them.
 
+Since 31 December 2026 the site embeds queries with voyage-4-large, and so do the evals when `VOYAGE_API_KEY` is set (`uv run --env-file ../.env`); without it they measure voyage-4-nano, which the site only falls back on. Every figure here is nano's, and `docs/search.md` ("The query model") compares the two.
+
 The older checks stay beside it: `eval_names.py` for name search, and `eval_topics.py` for known items and what each source takes of broad searches. In December 2026 the known items were found first 93% of the time, so they show a change that breaks something and not one that improves anything.
 
 ## What it was designed from

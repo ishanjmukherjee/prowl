@@ -27,7 +27,12 @@ Until December 2026 every query was fused by rank (RRF, each side at equal weigh
 
 ## The query model
 
-The index is embedded with voyage-4-large, and queries with voyage-4-nano, which shares its space, on the server's CPU. Embedding queries with large as well was measured on 31 December 2026 and not adopted or ruled out. Voyage publishes large's tokenizer but not its weights, so large is a call to its API from every machine. The API doesn't serve nano.
+The index is embedded with voyage-4-large. Queries were embedded with voyage-4-nano, which shares its space, on the server's CPU until large was measured against it on 31 December 2026 and taken up for ranking better. Voyage publishes large's tokenizer but not its weights, so large is a call to its API from every machine. The API doesn't serve nano, which still runs on the server for when large can't be had (`backend/query_vectors.py`).
+
+- Large is for every search, whoever makes it. Keeping it to typed searches, to spare the cost of crawlers, was considered and dropped: a shared link would then open on another ranking than the one shared, and `/api/search` answers agents working for a person.
+- What holds the cost down is that a query is embedded once. In two weeks of the log, 110,272 searches that pages opened on had 3,348 distinct queries between them, and the most new ones in a day was 1,085. The daily limits are about twice that; a crawler that made up queries without end would cost cents a day and leave its later queries, and those of people following a link nobody had searched before, to nano.
+- Voyage's price was $0.12 a million tokens, after 200 million free for the account, of which the index had used about 5 million.
+- By default Voyage may keep what it is sent and train on it, and queries name people. Opting out is a setting of the Voyage account (Organization, Terms of Service), open to an admin once a payment method is on file; what was sent before can be deleted on request.
 
 Large ranks better. With every constant as it was tuned for nano, over the 116 topics with answers (`docs/eval.md`):
 
@@ -44,7 +49,7 @@ Large ranks better. With every constant as it was tuned for nano, over the 116 t
 - Names and known items hardly move (hit@1 0.949 to 0.948, and 0.967 to 0.984, which is one query of 61). Advisor and field coverage didn't change significantly.
 - The gain is if anything understated. The judged pools were drawn from rankings that used nano, and large's results were not graded first: 16 distinct topic and project pairs in its top 20s have no grade and count as wrong, and 343 in its top 50s, where nano has none.
 - The dense side's weight needn't change: 0.9 was level with 0.8, and 0.7 and 1 were worse.
-- The cutoff would need a refit. Under nano's weights large keeps 26 projects at the median where nano keeps 34, with precision 0.46 against 0.38 and recall 0.73 against 0.76. Refitted (`eval_cutoff fit`: dense 14.73, gap 8.93, words 2.13, bias -2.89) it keeps 36, with the same precision as nano and recall 0.79.
+- The relevance weights were refitted for large, and nano keeps its own. Under nano's weights large kept 26 projects at the median where nano keeps 34, with precision 0.46 against 0.38 and recall 0.73 against 0.76; refitted it keeps 36, with nano's precision and recall 0.79. By F2 the two are level (0.653 and 0.650, against nano's 0.636), so the refit is for recall and for keeping the weights those the judgments give, not for a better score. Nano under large's weights would do worse than under its own (F2 0.608). The cutoff stays at 0.8.
 
 Large is slower everywhere, and least so in production. Each machine ran the deployed search code on the same 40 topic queries, three times over, one at a time, with no scores kept between them and the connection to Voyage kept open. Each machine was run twice. Medians in ms, a range where runs differed:
 
@@ -62,7 +67,7 @@ Large is slower everywhere, and least so in production. Each machine ran the dep
 - Large's time is mostly distance and Voyage's service, not the machine's CPU. voyage-4-lite, a smaller model, took 67 to 68 ms from production and 101 to 102 from the VM.
 - The container had no Voyage key. Its figures for large add to its refused request what an answered one took beyond that elsewhere, 36 ms in production and 44 on the VM.
 - Everything but the embedding took 68 to 76 ms in production and about 30 on the other two. Its host was busy (load 40 to 50), which may be why; it wasn't looked into.
-- The longest call to large took 338 ms in production. Failed calls were retried and not counted, so this says nothing of outages or rate limits, for which a search would need nano to fall back on.
+- The longest call to large took 338 ms in production. Failed calls were retried and not counted, so this says nothing of outages or rate limits, for which search falls back on nano.
 
 How far the timings agree:
 

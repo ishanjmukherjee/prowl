@@ -1,5 +1,11 @@
 """The index as the evals load it: the server's, with query embeddings kept.
 
+With VOYAGE_API_KEY set (uv run --env-file ../.env) queries are embedded with
+search.INDEX_MODEL, as the site embeds them (see query_vectors), and without
+it with QUERY_MODEL, which the site only falls back on: load says which on
+stderr. Each has a store of its own, CACHE and LARGE_CACHE, so a run with one
+leaves the other's.
+
 An eval asks the same few hundred queries each time it runs, and embedding
 them is most of what it costs. load gives the server's index with each
 embedding read from CACHE, which git ignores, and embeds only the queries
@@ -30,15 +36,20 @@ import hashlib
 import inspect
 import os
 import sys
+import time
 from collections.abc import Iterable
 from importlib.metadata import version
 
+import httpx
 import numpy as np
 
+import query_vectors
 import search
 from pipeline.common import DATA_DIR
 
 CACHE = DATA_DIR / "eval" / "work" / "embeddings.npz"
+LARGE_CACHE = CACHE.with_name("embeddings-large.npz")
+LARGE = f"{search.INDEX_MODEL} {search.DIM}"  # what LARGE_CACHE's were made with
 CODE = inspect.getsource(search.Dense.model.func) + inspect.getsource(search.Dense.embed)
 MODEL = " ".join([
     search.QUERY_MODEL,
@@ -52,20 +63,21 @@ BLOCK = 64  # texts multiplied at once, whose cosines take 270 KB each
 
 
 class Kept:
-    """embed, answering from CACHE where it can."""
+    """embed, answering from CACHE where it can, or from LARGE_CACHE for
+    INDEX_MODEL's (large)."""
 
-    def __init__(self, embed) -> None:
+    def __init__(self, embed, large: bool = False) -> None:
         self.embed = embed
+        self.cache, self.made_with = (LARGE_CACHE, LARGE) if large else (CACHE, MODEL)
         self.vectors = self.read()
         self.new: dict[str, np.ndarray] = {}
         atexit.register(self.save)
 
-    @staticmethod
-    def read() -> dict[str, np.ndarray]:
-        if not CACHE.exists():
+    def read(self) -> dict[str, np.ndarray]:
+        if not self.cache.exists():
             return {}
-        with np.load(CACHE) as z:
-            return dict(zip(z["queries"].tolist(), z["vectors"])) if str(z["model"]) == MODEL else {}
+        with np.load(self.cache) as z:
+            return dict(zip(z["queries"].tolist(), z["vectors"])) if str(z["model"]) == self.made_with else {}
 
     def __call__(self, query: str) -> np.ndarray:
         if query not in self.vectors:
@@ -78,13 +90,13 @@ class Kept:
         if not self.new:
             return
         kept = self.read() | self.new
-        CACHE.parent.mkdir(parents=True, exist_ok=True)
-        # Written beside CACHE and moved over it, so that a run reading it
+        self.cache.parent.mkdir(parents=True, exist_ok=True)
+        # Written beside the store and moved over it, so that a run reading it
         # meanwhile finds it whole.
-        part = CACHE.with_name(f"{CACHE.stem}.{os.getpid()}.npz")
-        np.savez(part, model=MODEL, queries=np.array(list(kept)), vectors=np.array(list(kept.values())))
-        part.replace(CACHE)
-        print(f"embedded {len(self.new)} new queries; {len(kept)} now kept in {CACHE}", file=sys.stderr)
+        part = self.cache.with_name(f"{self.cache.stem}.{os.getpid()}.npz")
+        np.savez(part, model=self.made_with, queries=np.array(list(kept)), vectors=np.array(list(kept.values())))
+        part.replace(self.cache)
+        print(f"embedded {len(self.new)} new queries; {len(kept)} now kept in {self.cache}", file=sys.stderr)
         self.new = {}
 
 
@@ -116,10 +128,31 @@ def prepare(index: search.Index, queries: Iterable[str]) -> None:
     index.dense.scores.prepare(index.expand(index.spelling.corrected(q)) for q in queries)
 
 
+def patient(ask, tries: int = 6):
+    """ask, tried again after a wait when Voyage doesn't answer: an eval must
+    not fall back on the other model, as the site does."""
+
+    def embed(query: str) -> np.ndarray:
+        for n in range(tries):
+            try:
+                return ask(query).astype(np.float32)
+            except httpx.HTTPError as e:
+                if n == tries - 1 or (isinstance(e, httpx.HTTPStatusError) and e.response.status_code in (400, 401, 403)):
+                    raise
+                time.sleep(2**n)
+
+    return embed
+
+
 def load(queries: Iterable[str] = (), strict: bool = True) -> search.Index:
     """search.Index.load, with the embeddings kept, prepared for the queries."""
     index = search.Index.load(strict)
-    index.dense.embed = Kept(index.dense.embed)
+    if key := os.environ.get("VOYAGE_API_KEY"):
+        index.dense.embed = Kept(patient(query_vectors.Voyage(key)), large=True)
+        index.dense.embedder = lambda query: search.INDEX_MODEL
+    else:
+        index.dense.embed = Kept(index.dense.embed)
+    print(f"queries embedded with {index.dense.embedder('')}" + ("" if key else ", which the site only falls back on: set VOYAGE_API_KEY to measure what it does"), file=sys.stderr)
     index.dense.scores = Together(index.dense)
     prepare(index, queries)
     return index

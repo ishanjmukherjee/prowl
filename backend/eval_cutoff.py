@@ -60,7 +60,8 @@ weights fitted on the others: with "logged", how weights fitted on queries
 written for the purpose do on what visitors type. Search keeps a pinned
 project (see people.People.pins) whatever its chance, as fit does.
 
-topics scores the weights in search.RELEVANCE at a range of cutoffs on the
+topics scores the weights in search.RELEVANCE for the model that embeds the
+queries (see eval_index) at a range of cutoffs on the
 ranking eval's topics (eval_judge), which were judged in full by other
 judges against a written need, and are not fitted on: there a project is
 relevant when both judges give it a 2 or more (eval_judge.relevant), and
@@ -322,7 +323,8 @@ def fit(per_query: bool, hold: str | None, grade: int) -> None:
     rules = {f"top {n}": scored(lambda query, n=n: rank[query] <= n) for n in TOP_N}
     for cutoff in sorted({*CUTOFFS, search.CUTOFF}):
         rules[f"chance >= {cutoff} (held out)"] = scored(lambda query, cutoff=cutoff: held_out[query] >= cutoff)
-    current = np.array([search.RELEVANCE[k] for k in ("dense", "gap", "words", "bias")])
+    model = index.dense.embedder("")
+    current = np.array([search.RELEVANCE[model][k] for k in ("dense", "gap", "words", "bias")])
     rules["search.RELEVANCE"] = scored(lambda query: chance(query, current) >= search.CUTOFF)
 
     sets = sorted({q["set"] for q in reported.values()})
@@ -338,7 +340,7 @@ def fit(per_query: bool, hold: str | None, grade: int) -> None:
         print(f"{name:28}" + "".join(f"{c:>26}" for c in cells))
 
     beta = weights(names)
-    print(f'\nfitted on every query: RELEVANCE = {{"dense": {beta[0]:.2f}, "gap": {beta[1]:.2f}, "words": {beta[2]:.2f}, "bias": {beta[3]:.2f}}}')
+    print(f'\nfitted on every query, embedded with {model}: {{"dense": {beta[0]:.2f}, "gap": {beta[1]:.2f}, "words": {beta[2]:.2f}, "bias": {beta[3]:.2f}}}')
     if per_query:
         held = rules[f"chance >= {search.CUTOFF} (held out)"]
         print(f"\n{'query':48} {'set':6} {'relevant':>8} {'kept':>6} {'P':>5} {'R':>5}")
@@ -369,7 +371,7 @@ def topics() -> None:
             if form == "typo":  # scored apart in eval_rank, against its keywords
                 continue
             found = index.scores(query)
-            chance = index.relevance(found.dense, found.coverage)
+            chance = index.relevance(found.dense, found.coverage, found.model)
             pinned = np.zeros(len(index.corpus.projects), dtype=bool)
             pinned[[index.corpus.position[p] for p in index.people.pins(query)[0] if p in index.corpus.position]] = True
             queries.append((chance, pinned, relevant, fair))

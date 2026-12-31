@@ -207,6 +207,12 @@ class StandIn:
     def __init__(self, c: corpus.Corpus) -> None:
         self.has_vectors = np.array([bool(p["cards"]) for p in c.projects])
 
+    def ready(self, query: str) -> bool:
+        return True
+
+    def embedder(self, query: str) -> str:
+        return search.QUERY_MODEL
+
     def scores(self, query: str) -> np.ndarray:
         rng = np.random.default_rng(zlib.crc32(query.encode()))
         return np.where(self.has_vectors, rng.uniform(0, 0.6, len(self.has_vectors)), -np.inf)

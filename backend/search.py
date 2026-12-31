@@ -3,8 +3,9 @@
 - BM25 covers every project: title, people, advisors, abstracts (and what a
   fellowship's faculty wrote of their project), and the
   card's fields, concepts, acronyms and generated queries (not the gloss).
-- Dense: the query is embedded on the CPU with QUERY_MODEL, which shares the
-  index's embedding space, and a project scores
+- Dense: the query is embedded with INDEX_MODEL, as the index is, or, where
+  that can't be had, on the CPU with QUERY_MODEL, which shares its space (see
+  query_vectors), and a project scores
   max(W_DOC * best of its document and summary sims, W_SKILLS * the sim of
   what its student has shown they can do (pipeline.skills), W_QUERY * best
   generated-query sim). Projects whose title-only card is a refusal have no
@@ -149,6 +150,7 @@ from pipeline.common import english_words, fold
 from pipeline.projects import (
     DIM,
     INDEX_DIR,
+    INDEX_MODEL,
     rows,
     stage,
 )
@@ -167,8 +169,12 @@ RRF_K = 60
 # logistic of a weighted sum: of its dense score, of how far that falls
 # below the best project's, and of the share of the query's words it holds,
 # each word weighted by its IDF. eval_cutoff fits the weights to judged
-# results and prints them for here.
-RELEVANCE = {"dense": 13.46, "gap": 9.18, "words": 2.14, "bias": -2.94}
+# results and prints them for here, for each model a query may be embedded
+# with, as they score alike but not on the same scale.
+RELEVANCE = {
+    INDEX_MODEL: {"dense": 14.73, "gap": 8.93, "words": 2.13, "bias": -2.89},
+    QUERY_MODEL: {"dense": 13.46, "gap": 9.18, "words": 2.14, "bias": -2.94},
+}
 CUTOFF = 0.8  # a query's results are the projects at least this likely relevant; see eval_cutoff topics
 # Low term-frequency saturation: containing a query word counts for more than
 # repeating it, which the cards' generated queries and concepts do a lot.
@@ -492,7 +498,8 @@ class Scores:
     as the one it is taken for (see Spelling). meant: the query searched in
     its place (see Spelling.corrected). bm25 and dense: per project, each
     side's score, dense -inf for a project without vectors. coverage: per
-    project, the share of meant's words it holds (see Index.coverage). With
+    project, the share of meant's words it holds (see Index.coverage). model:
+    what the query was embedded with, INDEX_MODEL or QUERY_MODEL. With
     verbatim, tokens and meant are the query's own. The arrays are
     read-only, as they are shared by every search of the query."""
 
@@ -501,6 +508,7 @@ class Scores:
     bm25: np.ndarray
     dense: np.ndarray
     coverage: np.ndarray
+    model: str
 
 
 @dataclass(frozen=True)
@@ -622,7 +630,10 @@ class Spelling:
 
 class Dense:
     """The dense side: the index's vectors, and the query model that embeds
-    a query into their space."""
+    a query into their space. large, if it is set, embeds queries with
+    INDEX_MODEL instead (query_vectors.QueryVectors), those it can."""
+
+    large = None
 
     def __init__(self, corpus: Corpus, strict: bool = True) -> None:
         """strict: refuse to start when the index's rows are not exactly the
@@ -673,10 +684,22 @@ class Dense:
     def embed(self, query: str) -> np.ndarray:
         return self.model.encode_query(query, normalize_embeddings=True)
 
+    def ready(self, query: str) -> bool:
+        """Get the query's embedding, if INDEX_MODEL is to make it, for
+        scores and embedder to find; False when it can't be had now but may be
+        later, so that nothing made without it should be kept."""
+        return self.large is None or self.large.ready(query)
+
+    def embedder(self, query: str) -> str:
+        """The model whose embedding of the query scores reads."""
+        return INDEX_MODEL if self.large is not None and self.large.kept(query) is not None else QUERY_MODEL
+
     def scores(self, query: str) -> np.ndarray:
         """Per project, its dense score for the query; -inf for projects
         without vectors."""
-        return self.weighed(*self.best(product(self.vecs, self.embed(query)) / self.lengths))
+        vector = self.large.kept(query) if self.large is not None else None
+        vector = self.embed(query) if vector is None else vector
+        return self.weighed(*self.best(product(self.vecs, vector) / self.lengths))
 
     def best(self, sims: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Per project, the best of its document and summary rows' cosines
@@ -709,8 +732,8 @@ class Index:
     docstring)."""
 
     def __init__(self, corpus: Corpus, dense: Dense) -> None:
-        """dense: the dense side (see Dense), or anything with its scores
-        and nearest, such as a test's stand-in without the model."""
+        """dense: the dense side (see Dense), or anything with its ready,
+        embedder, scores and nearest, such as a test's stand-in without the model."""
         self.corpus = corpus
         self.dense = dense
         projects = corpus.projects
@@ -729,7 +752,7 @@ class Index:
         self.shown = [shown_text(p) for p in projects]
         self.acronyms = acronyms.expansions()
         self.people = People(projects)
-        self.scores = functools.lru_cache(maxsize=SCORES_KEPT)(self.scores)
+        self.kept_scores = functools.lru_cache(maxsize=SCORES_KEPT)(self.score)
 
     @classmethod
     def load(cls, strict: bool = True) -> "Index":
@@ -760,28 +783,37 @@ class Index:
     def scores(self, query: str, verbatim: bool = False) -> Scores:
         """The query's Scores, which no filter changes, so that a search
         filtered another way (see search), and every eval, read the same.
-        The last SCORES_KEPT queries' are kept; whatever changes how a query
-        scores (search's constants, the dense side) must clear them, with
-        scores.cache_clear()."""
+        The last SCORES_KEPT queries' are kept, but for one embedded with
+        QUERY_MODEL only because INDEX_MODEL could not be had (Dense.ready);
+        whatever changes how a query scores (search's constants, the dense
+        side) must clear them, with kept_scores.cache_clear()."""
+        text = self.expand(query if verbatim else self.spelling.corrected(query))
+        return (self.kept_scores if self.dense.ready(text) else self.score)(query, verbatim)
+
+    def score(self, query: str, verbatim: bool) -> Scores:
+        """What scores gives, worked out anew."""
         tokens = tokenize([query])[0] if verbatim else self.spelling.tokens(query)
         meant = query if verbatim else self.spelling.corrected(query)
         bm25 = self.bm25.get_scores(tokens) if tokens else np.zeros(len(self.corpus.projects))
-        dense = self.dense.scores(self.expand(meant))
+        text = self.expand(meant)
+        model, dense = self.dense.embedder(text), self.dense.scores(text)
         coverage = self.coverage(tokenize([meant])[0])
         for a in (bm25, dense, coverage):
             a.flags.writeable = False
-        return Scores(tuple(tokens), meant, bm25, dense, coverage)
+        return Scores(tuple(tokens), meant, bm25, dense, coverage, model)
 
-    def relevance(self, dense: np.ndarray, words: np.ndarray) -> np.ndarray:
+    def relevance(self, dense: np.ndarray, words: np.ndarray, model: str) -> np.ndarray:
         """Per project, the chance it is relevant to a query, from its dense
         scores over every project (not only those the filters keep, so that a
         filter does not change which are relevant) and its coverage of the
-        query's words (see RELEVANCE and eval_cutoff). A project without
+        query's words (see RELEVANCE and eval_cutoff), weighed as model, which
+        embedded the query, needs. A project without
         vectors is relevant when it holds every word of the query."""
         scored = np.isfinite(dense)
         top = dense[scored].max()
         dense = np.where(scored, dense, top)
-        x = RELEVANCE["dense"] * dense - RELEVANCE["gap"] * (top - dense) + RELEVANCE["words"] * words + RELEVANCE["bias"]
+        weight = RELEVANCE[model]
+        x = weight["dense"] * dense - weight["gap"] * (top - dense) + weight["words"] * words + weight["bias"]
         return np.where(scored, 1 / (1 + np.exp(-x)), (words >= 1 - 1e-9).astype(float))
 
     def similar(self, p: dict, n: int = 5) -> list[dict]:
@@ -901,7 +933,7 @@ class Index:
             return page(ranked, self.offered(ranked[:FACET_N]))
         # Only the projects likely to be relevant are results, the pinned
         # always among them; the rest are weaker matches.
-        relevant = self.relevance(scores.dense, scores.coverage) >= CUTOFF
+        relevant = self.relevance(scores.dense, scores.coverage, scores.model) >= CUTOFF
         relevant[pinned] = True
         weaker = ranked[~relevant[ranked]]
         ranked = ranked[relevant[ranked]]

@@ -137,6 +137,7 @@ import brief
 import feedback
 import prerender
 import preview
+import query_vectors
 import querylog
 import search
 import visitors
@@ -214,7 +215,11 @@ class Fixed:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.index = index = search.Index.load()
-    index.search("undergraduate research")  # loads the query model, and spares the first visitor what a first search costs
+    # Loads the query model that runs here, which a search falls back on, and
+    # spares the first visitor what a first search costs.
+    index.search("undergraduate research")
+    index.dense.large = query_vectors.from_env()
+    index.kept_scores.cache_clear()
     projects = index.corpus.projects
     app.state.known = {r["id"] for p in projects for r in p["records"]} | {e["id"] for p in projects for e in p["entries"]}
     # A project by the id of any of its records and listings, as events name it.
@@ -305,6 +310,9 @@ def find(
     verbatim: bool = False,
 ) -> search.SearchPage:
     """Run a search and log it."""
+    cause = request.headers.get("x-cause")
+    asked = request.url.path == "/api/search" or (cause in CAUSES and cause != "load")
+    query_vectors.OPENED.set(not asked)
     years = None if year_from is None and year_to is None else (year_from or 0, year_to or 9999)
     start = time.perf_counter()
     areas = tuple(dict.fromkeys(area or ()))
@@ -313,7 +321,6 @@ def find(
     chosen = tuple(d for choice in choices for d in choice)
     sources = tuple(dict.fromkeys(source or ()))
     found = app.state.index.search(q, sources, years, n, offset, choices, mode=search.Mode.WITH_WEAKER if with_weaker else search.Mode.RELEVANT, newest_first=sort == "recent", verbatim=verbatim)
-    cause = request.headers.get("x-cause")
     log(request, "search", {
         "q": q.replace("\x00", ""),  # Postgres refuses JSON holding a NUL
         "source": list(sources),
