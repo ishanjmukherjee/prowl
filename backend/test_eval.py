@@ -6,6 +6,7 @@ Usage: uv run --with pytest pytest test_eval.py
 import json
 
 import numpy as np
+import pytest
 import torch
 
 import eval_index
@@ -134,6 +135,12 @@ def test_pooling_weighs_a_topic_by_its_students():
     row = lambda n, share: {"students": n, "forms": {f: {"students@20": share} for f in eval_rank.FORMS} if n else {}}
     assert eval_rank.pooled([row(9, 1.0), row(1, 0.0), row(0, None)], "students@20") == 0.9
     assert eval_rank.pooled([row(0, None)], "students@20") is None
+
+
+def test_a_balanced_mean_counts_an_intent_once_however_many_topics_it_has():
+    assert eval_rank.shares(["advisor", "advisor", "story"]) == [0.25, 0.25, 0.5]
+    row = lambda intent, score: {"intent": intent, "forms": {f: {"R@20": score} for f in eval_rank.FORMS}}
+    assert eval_rank.balanced([row("advisor", 1.0)] * 9 + [row("story", 0.0)], "R@20") == pytest.approx(0.5)
 
 
 def test_randomization_sees_a_steady_gain_and_not_noise():
