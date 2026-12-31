@@ -41,8 +41,8 @@ OpenType specification says the least restrictive bit then applies; MuPDF
 refuses to embed such a font, so for those the restricted bit is cleared.
 No font sets it alone.
 
-Writes data/pdfs/nurj/<source id>.pdf and data/nurj_pdfs.jsonl, one line per
-version: {source, work, file, url, pages, bytes, made} where url is where
+Writes data/pdfs/nurj-<year>-<title>.pdf (see file_names) and data/nurj_pdfs.jsonl,
+one line per version: {source, work, file, url, pages, bytes, made} where url is where
 files.prowl.nu serves it (see pipeline.upload_files) and made says how the
 PDF was made, plus missing (the sections drawn from archived text) where
 there are any, and lead on the one PDF of each work that search links: the
@@ -68,18 +68,19 @@ import shutil
 import struct
 import subprocess
 import tempfile
+import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 
 import pymupdf
 from fontTools.ttLib import TTFont
 
-from pipeline.common import DATA_DIR, RAW_DIR
+from pipeline.common import DATA_DIR, RAW_DIR, fold
 from pipeline.nurj_works import texts
 from pipeline.upload_files import PUBLIC, ROOT
 
-OUT_DIR = DATA_DIR / "pdfs" / "nurj"
 MANIFEST = DATA_DIR / "nurj_pdfs.jsonl"
+SMALL_WORDS = {"a", "an", "and", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with", "de", "la", "les"}
 PAGE_HEIGHT = 792  # points: Issuu pages are 1500 pixels tall, drawn 11 inches tall
 OVERLAP = 0.5
 
@@ -409,6 +410,36 @@ def save(doc: pymupdf.Document, path: Path, title: str, authors: list[str], subj
     doc.save(path, garbage=4, deflate=True, no_new_id=True)
 
 
+def file_name(work: dict) -> str:
+    """What a paper's file is called, for whoever reads its address: its year
+    and the start of its title, up to a colon and in about 60 letters, as in
+    nurj-2016-why-tolstoy-was-wrong. It doesn't end on a small word."""
+    title = unicodedata.normalize("NFKD", fold(work["title"].split(": ")[0])).lower()
+    title = "".join(c for c in title if c != "'" and not unicodedata.combining(c))
+    words = []
+    for word in re.findall(r"[a-z0-9]+", title):
+        if len("-".join([*words, word])) > 60:
+            while words[-1] in SMALL_WORDS:
+                words.pop()
+            break
+        words.append(word)
+    return "-".join(["nurj", str(work["year"]), *words])
+
+
+def file_names(works: list[dict], text: dict[str, str]) -> dict[str, str]:
+    """The name of each version's file, by its source id. A paper's version
+    with the longest text, which search links, has the paper's name, and its
+    others the name and -2, -3 and so on. A post or a NURJ x CAURS entry has no
+    file to name."""
+    out = {}
+    for w in works:
+        versions = sorted((s["id"] for s in w["extra"]["sources"] if s["type"] in ("print", "document")), key=lambda sid: (-len(text.get(sid, "")), sid))
+        out |= {sid: file_name(w) + (f"-{n}" if n > 1 else "") for n, sid in enumerate(versions, 1)}
+    if clashes := [n for n, k in Counter(out.values()).items() if k > 1]:
+        raise SystemExit(f"two papers would have one name: {', '.join(clashes)}")
+    return out
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--raw", type=Path, default=RAW_DIR)
@@ -419,7 +450,9 @@ def main() -> None:
     issuu = {v["slug"]: v for v in json.loads((DATA_DIR / "issuu_pages.json").read_text())["volumes"]}
     editions = {v["slug"]: v for v in json.loads((DATA_DIR / "document_pages.json").read_text())["volumes"]}
     documents = {d["id"]: d for d in json.loads((DATA_DIR / "document_texts.json").read_text())}
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    ROOT.mkdir(parents=True, exist_ok=True)
+    text = texts()
+    named = file_names(works, text)
     old = {r["source"]: r for r in map(json.loads, MANIFEST.open())} if MANIFEST.exists() else {}
     rows, skipped, report, stats = [], [], [], Counter()
     for w in works:
@@ -430,7 +463,7 @@ def main() -> None:
                 if sid in old:
                     rows.append(old[sid])
                 continue
-            out = OUT_DIR / f"{sid}.pdf"
+            out = ROOT / f"{named[sid]}.pdf"
             row = {"source": sid, "work": w["id"], "file": str(out.relative_to(DATA_DIR))}
             if src["type"] == "print":
                 item = items[sid]
@@ -473,7 +506,6 @@ def main() -> None:
                 row["pages"] = doc.page_count
             row["bytes"] = out.stat().st_size
             rows.append(row)
-    text = texts()
     by_work = defaultdict(list)
     for r in rows:
         r["url"] = PUBLIC + (DATA_DIR / r["file"]).relative_to(ROOT).as_posix()
@@ -481,10 +513,14 @@ def main() -> None:
         by_work[r["work"]].append(r)
     for group in by_work.values():
         max(group, key=lambda r: len(text.get(r["source"], "")))["lead"] = True
+    kept = {r["file"] for r in rows}
+    for stale in ROOT.glob("nurj-*.pdf"):
+        if stale.relative_to(DATA_DIR).as_posix() not in kept:
+            stale.unlink()
     rows.sort(key=lambda r: r["source"])
     MANIFEST.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows))
     made = Counter(r["made"] for r in rows)
-    print(f"{len(rows)} PDFs, {sum(r['bytes'] for r in rows) / 1e6:.0f} MB -> {OUT_DIR}")
+    print(f"{len(rows)} PDFs, {sum(r['bytes'] for r in rows) / 1e6:.0f} MB -> {ROOT}")
     for k, n in made.most_common():
         print(f"  {n:4} {k}")
     print("drawn:", dict(stats))

@@ -27,7 +27,7 @@ data/index/*.part
 data/pdfs/mmss/
 
 # Expo posters, copied from data/raw by pipeline.expo_pdfs
-data/pdfs/expo/
+data/pdfs/expo-*.pdf
 
 # Per-query ranks written by eval_names run
 data/eval/names_ranks.jsonl

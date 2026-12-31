@@ -1,9 +1,9 @@
 """Upload the files Prowl hosts to Cloudflare R2, where https://files.prowl.nu/ serves them.
 
 Every file under data/pdfs/ goes to the R2 bucket BUCKET under its path there,
-so data/pdfs/nurj/issuu-2003-2004-03.pdf is served at
-https://files.prowl.nu/nurj/issuu-2003-2004-03.pdf. data/pdfs/expo/ is not in
-git: pipeline.expo_pdfs copies it from data/raw, and has to have run before
+so data/pdfs/nurj-2016-why-tolstoy-was-wrong.pdf is served at
+https://files.prowl.nu/nurj-2016-why-tolstoy-was-wrong.pdf. Expo's posters are
+not in git: pipeline.expo_pdfs copies them from data/raw, and has to have run before
 --delete, which would otherwise delete those objects. MMSS theses are not
 public, so a file under data/pdfs/mmss/, where they once were, stops the run
 (PRIVATE). The bucket is public only
