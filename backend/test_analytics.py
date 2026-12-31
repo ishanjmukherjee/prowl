@@ -243,7 +243,7 @@ def test_nothing_is_read_without_a_database():
     assert analytics.read("postgresql://nobody@127.0.0.1:1/none", None) is None
 
 
-def test_what_a_bot_loads_is_not_logged():
+def test_a_bots_search_is_not_logged():
     import querylog
 
     log = querylog.QueryLog.__new__(querylog.QueryLog)
@@ -251,10 +251,8 @@ def test_what_a_bot_loads_is_not_logged():
     person = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15"
     for agent in (None, "", "Mozilla/5.0 (compatible; Googlebot/2.1)", "Mozilla/5.0 HeadlessChrome/130.0", "python-httpx/0.27"):
         log.put("abcdefgh12345678", "search", False, agent, {"q": "coral"})
-        log.put("abcdefgh12345678", "project", False, agent, {"number": 1})
     assert log.queue.empty()
     log.put("abcdefgh12345678", "search", False, person, {"q": "coral"})
-    log.put("abcdefgh12345678", "project", False, person, {"number": 1})
-    log.put("abcdefgh12345678", "share", False, "Mozilla/5.0 (compatible; Googlebot/2.1)", {"project": "surg-2020-1"})
-    rows = [row for row, _ in (log.queue.get_nowait() for _ in range(3))]
-    assert [(row[2], json.loads(row[4])["device"]) for row in rows] == [("search", "desktop"), ("project", "desktop"), ("share", "bot")]
+    log.put("abcdefgh12345678", "project", False, "Mozilla/5.0 (compatible; Googlebot/2.1)", {"number": 1})
+    rows = [row for row, _ in (log.queue.get_nowait(), log.queue.get_nowait())]
+    assert [(row[2], json.loads(row[4])["device"]) for row in rows] == [("search", "desktop"), ("project", "bot")]

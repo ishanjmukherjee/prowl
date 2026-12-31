@@ -8,9 +8,8 @@ without it (development, scripts) nothing is logged. Each row is
   frontend/src/telemetry.ts), kept in the tab's sessionStorage, so it links
   one tab's searches and clicks and ends when the tab closes. None for a
   request the frontend did not make, such as a script's or a crawler's.
-- kind: "search", "project" (a project page was loaded), "crawled" (how many
-  pages the crawler of CRAWLER opened, which have no rows of their own, see
-  below), "passed" (visits only counted, for a few hours, see below), what the
+- kind: "search", "project" (a project page was loaded), "crawled" and
+  "passed" (pages and visits only counted, for a few days, see below), what the
   visitor did with a result: "click", "expand" (opened a clamped abstract) or
   "share", or what became of the feedback question the search page puts to
   a visitor (see Ask in frontend/src/feedback/Ask.tsx): "ask" (it came
@@ -64,20 +63,16 @@ without it (development, scripts) nothing is logged. Each row is
 
 A search whose User-Agent is a bot's (see device) is not logged: crawlers
 that run the page's scripts load it hundreds of thousands of times a day,
-each load a search and a visit of its own. Nor, from 2026-12-27, is a
-project's page a bot loads. Whatever else a bot does is logged, as device
-"bot".
+each load a search and a visit of its own. Whatever else a bot does is
+logged, as device "bot". A crawler that calls itself a browser is logged like
+a visitor.
 
-Nor, from 2026-12-27, is what one crawler that calls itself a browser does,
-which CRAWLER tells by its User-Agent and CRAWLER_VIEW by the size of its
-window: the pages it opens, of results and of projects, are only counted, and
-the counts written as "crawled" events every TALLY seconds. No one else had
-both in 630,000 visits. If a visitor ever does, they are logged from the first
-thing they do beyond opening a page.
-
-For five hours from 23:53 UTC on 2026-12-26, a visit that opened a page of
-results with no words searched for, came from no other site and did nothing
-more for half an hour was only counted too, as "passed".
+From 2026-12-27 to the end of the year two things more were left out: a
+project's page a bot loaded, and the pages one crawler that calls itself a
+browser opened, which were only counted, in "crawled" events. For five hours
+from 23:53 UTC on 2026-12-26, a visit that opened a page of results with no
+words searched for, came from no other site and did nothing more for half an
+hour was only counted too, as "passed".
 
 Results update as a visitor types, so most searches are of a query half
 typed. Every other one is logged, since each is a list of results someone
@@ -146,12 +141,6 @@ BATCH = 500
 # so this bounds what a flood can write.
 MAX_REPORTS = 600
 REMEMBERED = 100_000  # visits whose row the writer knows to be whole
-# A crawler that opens every page of the filtered search, from tens of thousands
-# of addresses. Its Chrome was 159 in December 2026; any version is taken, as it
-# will be updated.
-CRAWLER = re.compile(r"Mozilla/5\.0 \(X11; Linux x86_64\) AppleWebKit/537\.36 \(KHTML, like Gecko\) Chrome/\d+\.0\.0\.0 Safari/537\.36")
-CRAWLER_VIEW = "1919x992"
-TALLY = 10 * 60  # seconds between the counts of its pages
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS events (
@@ -267,17 +256,6 @@ def client(sent: dict) -> str | None:
     return value if isinstance(value, str) else None
 
 
-def crawled(row: tuple | None, visiting: tuple | None) -> bool:
-    """Whether an event is one the crawler of CRAWLER makes: a page it
-    opened, or the feedback question coming into view as it stayed there."""
-    if not row or not visiting or row[3]:
-        return False
-    agent, view = (visiting[2 + visitors.FIELDS.index(f)] for f in ("user_agent", "view"))
-    if view != CRAWLER_VIEW or not agent or not CRAWLER.fullmatch(agent):
-        return False
-    return row[2] in ("project", "ask") or (row[2] == "search" and json.loads(row[4]).get("cause") == "load")
-
-
 class QueryLog:
     def __init__(self) -> None:
         self.url = os.environ.get("DATABASE_URL")
@@ -285,8 +263,6 @@ class QueryLog:
         self.queue: queue.Queue = queue.Queue(MAX_QUEUE)
         self.reports = (0, 0)  # the minute being counted, and the browser events accepted in it
         self.whole: OrderedDict[str, None] = OrderedDict()  # visits whose row has the browser's fields
-        self.crawled: tuple | None = None  # pages the crawler opened, not yet written: how many, and when the last was
-        self.tallied = time.monotonic()  # when that was last written
         self.stopping = False  # whether the writer has been told to stop
         self.thread = None
         if self.url:
@@ -295,10 +271,10 @@ class QueryLog:
 
     def put(self, visit: str | None, kind: str, internal: bool, user_agent: str | None, data: dict, who: dict | None = None) -> None:
         """Queue an event, with what visitors.request says of its visitor
-        (who); dropped when logging is off, when it is a bot's search or a
-        project's page a bot loaded, or when the queue is full."""
+        (who); dropped when logging is off, when it is a bot's search, or
+        when the queue is full."""
         by = device(user_agent)
-        if not self.thread or (kind in ("search", "project") and by == "bot"):
+        if not self.thread or (kind == "search" and by == "bot"):
             return
         at = datetime.now(UTC)
         row = (at, visit, kind, internal, json.dumps(data | {"device": by, "sha": self.sha}), who and who["ip"])
@@ -353,12 +329,12 @@ class QueryLog:
                     conn.execute(SCHEMA)
                 if batch and self.landed(conn, batch):
                     batch, failures = [], 0
-                if not batch and self.stopping:
-                    batch = self.tally()
-                    if not batch:
+                if not batch:
+                    if self.stopping:
                         return
-                elif not batch:
-                    batch = (self.tally() if time.monotonic() - self.tallied >= TALLY else []) or self.keep(self.take())
+                    taken = self.take()
+                    self.stopping = None in taken
+                    batch = [item for item in taken if item is not None]
                 self.record(conn, batch)
                 batch, failures = [], 0
             except (psycopg.Error, OSError) as e:
@@ -372,28 +348,6 @@ class QueryLog:
                 if self.stopping and failures > 1:
                     return
                 time.sleep(0 if self.stopping else min(60, 5 * failures))
-
-    def keep(self, batch: list) -> list:
-        """What to write of a batch just taken: all but what the crawler did,
-        which is counted."""
-        out = []
-        for item in batch:
-            if item is None:
-                self.stopping = True
-            elif not crawled(*item):
-                out.append(item)
-            elif item[0][2] != "ask":
-                self.crawled = (self.crawled or (0,))[0] + 1, item[0][0]
-        return out
-
-    def tally(self) -> list:
-        """The count of the crawler's pages as a "crawled" event, begun again
-        from none; empty if there were none."""
-        counted, self.crawled, self.tallied = self.crawled, None, time.monotonic()
-        if not counted:
-            return []
-        n, at = counted
-        return [((at, None, "crawled", False, json.dumps({"pages": n, "device": "desktop", "sha": self.sha}), None), None)]
 
     def record(self, conn, items: list[tuple]) -> None:
         """Store events and their visits' rows, one row a visit: its first,
