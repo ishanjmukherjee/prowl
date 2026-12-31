@@ -68,19 +68,17 @@ import shutil
 import struct
 import subprocess
 import tempfile
-import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 
 import pymupdf
 from fontTools.ttLib import TTFont
 
-from pipeline.common import DATA_DIR, RAW_DIR, fold
+from pipeline.common import DATA_DIR, RAW_DIR
 from pipeline.nurj_works import texts
-from pipeline.upload_files import PUBLIC, ROOT
+from pipeline.upload_files import PUBLIC, ROOT, file_name
 
 MANIFEST = DATA_DIR / "nurj_pdfs.jsonl"
-SMALL_WORDS = {"a", "an", "and", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with", "de", "la", "les"}
 PAGE_HEIGHT = 792  # points: Issuu pages are 1500 pixels tall, drawn 11 inches tall
 OVERLAP = 0.5
 
@@ -410,22 +408,6 @@ def save(doc: pymupdf.Document, path: Path, title: str, authors: list[str], subj
     doc.save(path, garbage=4, deflate=True, no_new_id=True)
 
 
-def file_name(work: dict) -> str:
-    """What a paper's file is called, for whoever reads its address: its year
-    and the start of its title, up to a colon and in about 60 letters, as in
-    nurj-2016-why-tolstoy-was-wrong. It doesn't end on a small word."""
-    title = unicodedata.normalize("NFKD", fold(work["title"].split(": ")[0])).lower()
-    title = "".join(c for c in title if c != "'" and not unicodedata.combining(c))
-    words = []
-    for word in re.findall(r"[a-z0-9]+", title):
-        if len("-".join([*words, word])) > 60:
-            while words[-1] in SMALL_WORDS:
-                words.pop()
-            break
-        words.append(word)
-    return "-".join(["nurj", str(work["year"]), *words])
-
-
 def file_names(works: list[dict], text: dict[str, str]) -> dict[str, str]:
     """The name of each version's file, by its source id. A paper's version
     with the longest text, which search links, has the paper's name, and its
@@ -434,7 +416,7 @@ def file_names(works: list[dict], text: dict[str, str]) -> dict[str, str]:
     out = {}
     for w in works:
         versions = sorted((s["id"] for s in w["extra"]["sources"] if s["type"] in ("print", "document")), key=lambda sid: (-len(text.get(sid, "")), sid))
-        out |= {sid: file_name(w) + (f"-{n}" if n > 1 else "") for n, sid in enumerate(versions, 1)}
+        out |= {sid: file_name("nurj", w["year"], w["title"]) + (f"-{n}" if n > 1 else "") for n, sid in enumerate(versions, 1)}
     if clashes := [n for n, k in Counter(out.values()).items() if k > 1]:
         raise SystemExit(f"two papers would have one name: {', '.join(clashes)}")
     return out
