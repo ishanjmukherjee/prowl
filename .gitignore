@@ -23,7 +23,7 @@ data/cache/
 data/index/vectors.npy
 data/index/*.part
 
-# MMSS papers, copied from the mmss-papers checkout by pipeline.mmss_pdfs
+# MMSS papers, which are not public (see docs/sources.md)
 data/pdfs/mmss/
 
 # Expo posters, copied from data/raw by pipeline.expo_pdfs

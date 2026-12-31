@@ -2,10 +2,11 @@
 
 Every file under data/pdfs/ goes to the R2 bucket BUCKET under its path there,
 so data/pdfs/nurj/issuu-2003-2004-03.pdf is served at
-https://files.prowl.nu/nurj/issuu-2003-2004-03.pdf. data/pdfs/mmss/ is not in
-git: pipeline.mmss_pdfs copies it from the mmss-papers checkout, and has to
-have run before --delete, which would otherwise delete those objects. So
-does pipeline.expo_pdfs, which copies data/pdfs/expo/ from data/raw. The bucket is public only
+https://files.prowl.nu/nurj/issuu-2003-2004-03.pdf. data/pdfs/expo/ is not in
+git: pipeline.expo_pdfs copies it from data/raw, and has to have run before
+--delete, which would otherwise delete those objects. MMSS theses are not
+public, so a file under data/pdfs/mmss/, where they once were, stops the run
+(PRIVATE). The bucket is public only
 through its custom domain, files.prowl.nu (prowl.nu's DNS is on Cloudflare).
 Both were set up once with Cloudflare's API, using a token that could also
 read the prowl.nu zone and edit its DNS:
@@ -49,6 +50,7 @@ BUCKET = "prowl-files"
 ROOT = DATA_DIR / "pdfs"
 PUBLIC = "https://files.prowl.nu/"
 CACHE_CONTROL = "public, max-age=86400"
+PRIVATE = "mmss/"
 LFS_POINTER = b"version https://git-lfs"
 # Upload in one part, whatever the size, so every object's ETag is its MD5.
 SINGLE_PART = TransferConfig(multipart_threshold=5 * 1024**3)
@@ -108,6 +110,8 @@ def main() -> None:
     for page in s3.get_paginator("list_objects_v2").paginate(Bucket=BUCKET):
         remote |= {o["Key"]: o["ETag"].strip('"') for o in page.get("Contents", []) if not o["Key"].startswith(index_file.PREFIX)}
     files = sorted(p for p in ROOT.rglob("*") if p.is_file())
+    if any(p.relative_to(ROOT).as_posix().startswith(PRIVATE) for p in files):
+        raise SystemExit(f"{ROOT / PRIVATE} holds MMSS theses, which are not to be public; delete it")
     upload = []
     for path in files:
         data = path.read_bytes()

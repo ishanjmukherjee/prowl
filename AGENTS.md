@@ -18,7 +18,7 @@ LFS storage is short: GitHub includes 10 GiB across all the account's repositori
 
 What isn't public stays in private repositories, also in Git LFS:
 
-- [`mmss-papers`](https://github.com/ishanjmukherjee/mmss-papers): the MMSS thesis library, behind a Northwestern login, read from a checkout at `mmss-papers-wt/mmss-papers` beside `grantsearch-wt`.
+- [`mmss-papers`](https://github.com/ishanjmukherjee/mmss-papers): the MMSS thesis library, behind a Northwestern login, read from a checkout at `mmss-papers-wt/mmss-papers` beside `grantsearch-wt`. The papers alone, under the library's file names, are also in a private [Google Drive folder](https://drive.google.com/drive/folders/1hht11rS5st79RnCk4rVPMU1Ko9oPea_7), "Prowl: MMSS theses (mmss-papers)", and in the R2 bucket `prowl-private`, named by library item id, which has no public address and must not be given one.
 - [`expo2020-videos`](https://github.com/ishanjmukherjee/expo2020-videos): the 2020 Expo presentations' YouTube videos, which the students posted unlisted.
 - The 2022 Expo's videos, unlisted too, are not in Git: `expo2022-videos` on GitHub is empty. They are only in the checkout `fetch_forager_videos.py` downloads into, `~/expo2022-videos-wt/expo2022-videos` on `fire-lightrail`, so don't delete it. Their captions and metadata are also in a private [Google Drive folder](https://drive.google.com/drive/folders/1OsRlgX1JWWv1LjOh459m3xWwpM3tUMNo).
 
