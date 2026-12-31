@@ -103,7 +103,9 @@ with its first event, or with its first feedback; the browser's fields fill
 in from a later request where the first lacked them. No cookie is stored.
 Queries often name people, and the addresses and places say who many of
 them are, so the log is private: it stays in the database, never in this
-repository. Nothing is deleted from it.
+repository. Nothing is lost from it, but a week on, visits that did nothing
+but open pages move from these tables to a compressed one (see archive), so
+what is counted here of older days counts people and not crawlers.
 
 Logging must never slow or break a search: put() only adds to a bounded queue
 that one thread writes from. While the database is unreachable the queue
@@ -115,6 +117,7 @@ prints the log as JSON lines, oldest first, and python -m querylog visits
 [--days N] the visits table. The database is reachable only inside the
 Railway project, so run it in the deployed service:
 railway ssh --service web python -m querylog export --days 7
+Neither prints what is archived: python -m archive does.
 """
 
 import argparse

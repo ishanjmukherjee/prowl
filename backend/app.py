@@ -132,6 +132,7 @@ from starlette.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 
 import analytics
+import archive
 import brief
 import feedback
 import prerender
@@ -227,8 +228,10 @@ async def lifespan(app: FastAPI):
     # that runs only the API may not have.
     app.state.card = preview.draw(len(projects)) if preview.FONT.exists() else None
     app.state.log = querylog.QueryLog()
+    archiver = archive.Archiver()
     app.state.feedback = feedback.Feedback()
     yield
+    archiver.close()
     app.state.log.close()
 
 
