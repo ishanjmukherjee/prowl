@@ -116,7 +116,7 @@ def record(x: dict, shown: str) -> str:
         return (
             f"<section>{heading(what, x['title'], shown)}"
             f"{by(x['students'], x['advisors'])}{paragraph(x['abstract'])}"
-            f"{line(link(x['pdf'], 'PDF'), link(x['url'], 'Source'))}</section>"
+            f"{line(link(x.get('pdf'), 'PDF'), link(x['url'], 'Source'))}</section>"
         )
     return "".join(
         f"<section>{heading(f'Presented at {tag}', e['title'], shown)}"

@@ -852,17 +852,6 @@
             }
           ]
         },
-        "pdf": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "An MMSS thesis's paper, which Prowl hosts at files.prowl.nu."
-        },
         "department": {
           "type": "string"
         },
@@ -892,7 +881,6 @@
         "students",
         "advisors",
         "abstract",
-        "pdf",
         "department",
         "academic_year",
         "report"

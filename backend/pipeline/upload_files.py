@@ -1,11 +1,12 @@
 """Upload the files Prowl hosts to Cloudflare R2, where https://files.prowl.nu/ serves them.
 
 Every file under data/pdfs/ goes to the R2 bucket BUCKET under its path there,
-so data/pdfs/nurj/issuu-2003-2004-03.pdf is served at
-https://files.prowl.nu/nurj/issuu-2003-2004-03.pdf. data/pdfs/mmss/ is not in
-git: pipeline.mmss_pdfs copies it from the mmss-papers checkout, and has to
-have run before --delete, which would otherwise delete those objects. So
-does pipeline.expo_pdfs, which copies data/pdfs/expo/ from data/raw. The bucket is public only
+so data/pdfs/nurj-2016-why-tolstoy-was-wrong.pdf is served at
+https://files.prowl.nu/nurj-2016-why-tolstoy-was-wrong.pdf. Expo's posters are
+not in git: pipeline.expo_pdfs copies them from data/raw, and has to have run before
+--delete, which would otherwise delete those objects. MMSS theses are not
+public, so a file under data/pdfs/mmss/, where they once were, stops the run
+(PRIVATE). The bucket is public only
 through its custom domain, files.prowl.nu (prowl.nu's DNS is on Cloudflare).
 Both were set up once with Cloudflare's API, using a token that could also
 read the prowl.nu zone and edit its DNS:
@@ -36,6 +37,8 @@ import argparse
 import hashlib
 import mimetypes
 import os
+import re
+import unicodedata
 from pathlib import Path
 
 import boto3
@@ -43,16 +46,35 @@ import httpx
 from boto3.s3.transfer import TransferConfig
 
 import index_file
-from pipeline.common import DATA_DIR
+from pipeline.common import DATA_DIR, fold
 
 BUCKET = "prowl-files"
 ROOT = DATA_DIR / "pdfs"
 PUBLIC = "https://files.prowl.nu/"
 CACHE_CONTROL = "public, max-age=86400"
+PRIVATE = "mmss/"
 LFS_POINTER = b"version https://git-lfs"
 # Upload in one part, whatever the size, so every object's ETag is its MD5.
 SINGLE_PART = TransferConfig(multipart_threshold=5 * 1024**3)
 TOKEN_FILE = Path.home() / ".cloudflare_token"
+SMALL_WORDS = {"a", "an", "and", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with", "de", "la", "les"}
+
+
+def file_name(source: str, year: int, title: str) -> str:
+    """What a work's file is called, for whoever reads its address: its source
+    ("nurj" or "expo"), its year and the start of its title, up to a colon and
+    in about 60 letters, as in nurj-2016-why-tolstoy-was-wrong. It doesn't end
+    on a small word."""
+    title = unicodedata.normalize("NFKD", fold(title.split(": ")[0])).lower()
+    title = "".join(c for c in title if c != "'" and not unicodedata.combining(c))
+    words = []
+    for word in re.findall(r"[a-z0-9]+", title):
+        if len("-".join([*words, word])) > 60:
+            while words[-1] in SMALL_WORDS:
+                words.pop()
+            break
+        words.append(word)
+    return "-".join([source, str(year), *words])
 
 
 def api_token() -> str:
@@ -108,6 +130,8 @@ def main() -> None:
     for page in s3.get_paginator("list_objects_v2").paginate(Bucket=BUCKET):
         remote |= {o["Key"]: o["ETag"].strip('"') for o in page.get("Contents", []) if not o["Key"].startswith(index_file.PREFIX)}
     files = sorted(p for p in ROOT.rglob("*") if p.is_file())
+    if any(p.relative_to(ROOT).as_posix().startswith(PRIVATE) for p in files):
+        raise SystemExit(f"{ROOT / PRIVATE} holds MMSS theses, which are not to be public; delete it")
     upload = []
     for path in files:
         data = path.read_bytes()

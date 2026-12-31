@@ -26,17 +26,20 @@ export function paperLink(x: Paper) {
   return x.qa ? 'Q&A' : 'post'
 }
 
-// The MMSS thesis library's front page, behind a Northwestern login.
+// The MMSS thesis library's front page, the url of each of its theses that has
+// no paper there. Like the papers, it is behind a Northwestern login.
 const MMSS_LIBRARY = 'https://nuwildcat.sharepoint.com/sites/WNB-MMSS-Library/Thesis%20Library%20Public/'
 
 // A thesis's source: its technical report, its department's list of honors
-// theses, or the MMSS library. The library is linked at its front page, also
-// for a thesis whose paper Prowl hosts (the library's copy of which is the
-// same file), and says so where it has only the catalog entry.
-export function thesisLink(t: Thesis): SourceLink {
+// theses, or its paper in the MMSS library. Where the library has only the
+// catalog entry, the link is to its front page and says so. Brief, the paper's
+// link leaves out the year.
+export function thesisLink(t: Thesis, brief: boolean): SourceLink {
   if (t.report) return sourceLink(t.id, t.source, t.url, 'Technical report', t.url.endsWith('.pdf'))
   if (department(t) === 'MMSS')
-    return sourceLink(t.id, t.source, MMSS_LIBRARY, t.pdf ? 'MMSS thesis library' : 'MMSS thesis library (paper unavailable)')
+    return t.url === MMSS_LIBRARY
+      ? sourceLink(t.id, t.source, t.url, 'MMSS thesis library (paper unavailable)')
+      : sourceLink(t.id, t.source, t.url, `${brief ? 'Thesis' : `Thesis ${t.year}`} in the MMSS library`, true)
   const [from, to] = t.academic_year.split('-')
   return sourceLink(t.id, t.source, t.url, `${t.department} honors theses, ${from}–${to.slice(2)}`, t.url.endsWith('.pdf'))
 }

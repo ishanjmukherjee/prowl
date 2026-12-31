@@ -122,8 +122,6 @@ class Thesis(Record):
     students: list[str]
     advisors: list[str]
     abstract: str | None
-    pdf: str | None
-    """An MMSS thesis's paper, which Prowl hosts at files.prowl.nu."""
     department: str
     academic_year: str
     """As "2019-20"."""

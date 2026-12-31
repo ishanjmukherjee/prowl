@@ -347,10 +347,10 @@ def public(p: dict) -> dict:
         if r["kind"] in ("thesis", "paper"):
             extra = r["extra"] or {}
             out |= people | {"abstract": r["abstract"]}
-            out["pdf"] = r.get("pdf")
             if r["kind"] == "thesis":
                 out |= {"department": extra["department"], "academic_year": extra["academic_year"], "report": extra.get("report")}
             else:
+                out["pdf"] = r.get("pdf")
                 out["qa"] = extra["url_kind"].startswith("Q&A")
             return out
         listings = [

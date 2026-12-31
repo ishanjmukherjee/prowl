@@ -3,10 +3,8 @@
 pipeline.projects.load_projects gives the projects as the pipeline writes
 them. load adds what the site shows of each beyond that, in place:
 
-- each record's pdf: a NURJ paper's PDF, or an MMSS thesis's paper, as
-  files.prowl.nu serves it (see pipeline.nurj_pdfs and pipeline.mmss_pdfs),
-  or None. An MMSS thesis without one links the library, labelled as having
-  no paper, so every paper the library has must be hosted.
+- each NURJ paper's pdf, as files.prowl.nu serves it (see
+  pipeline.nurj_pdfs), or None.
 - each Expo listing's pdf: its ForagerOne poster as files.prowl.nu serves it
   (see pipeline.expo_pdfs), for the years it hosts, as {url, kind} (a
   poster, slides or a document), or None.
@@ -55,17 +53,12 @@ def load(strict: bool = True) -> Corpus:
     not hosted, or a project is not filed under disciplines."""
     projects = load_projects()
     pdfs = {r["work"]: r["url"] for r in map(json.loads, (DATA_DIR / "nurj_pdfs.jsonl").open()) if r.get("lead")}
-    papers = {r["source"]: r["url"] for r in map(json.loads, (DATA_DIR / "mmss_pdfs.jsonl").open())}
     posters = {r["forager_id"]: r for r in map(json.loads, (DATA_DIR / "expo_pdfs.jsonl").open())}
     hosted = {r["year"] for r in posters.values()}
     for p in projects:
         for r in p["records"]:
             if r["source"] == "nurj":
                 r["pdf"] = pdfs.get(r["id"])
-            elif r["kind"] == "thesis" and (r["extra"] or {}).get("paper"):
-                r["pdf"] = papers.get(r["url"])
-                if strict and not r["pdf"]:
-                    raise SystemExit(f"{r['id']}'s paper is not in data/mmss_pdfs.jsonl; rerun pipeline.mmss_pdfs")
         for e in p["entries"]:
             poster = posters.get(e["forager_id"]) if e["forager_id"] else None
             if strict and e["forager_id"] and e["year"] in hosted and not poster:
