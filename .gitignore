@@ -19,6 +19,10 @@ data/*_run.log
 # Rendered pages for reading
 data/cache/
 
+# The index's vectors, fetched from R2 (backend/index_file.py)
+data/index/vectors.npy
+data/index/*.part
+
 # MMSS papers, copied from the mmss-papers checkout by pipeline.mmss_pdfs
 data/pdfs/mmss/
 

@@ -12,12 +12,15 @@ The pipeline reads only what is saved under `data/raw/<source>/`, never the site
 
 Each source's parser writes `data/records/<source>.jsonl`, all in the shape `backend/pipeline/records.py` describes, and every later stage reads only those files.
 
-Git LFS holds `data/raw/`, `data/pdfs/` and the search index; clones skip the first two (`.lfsconfig`). Fetch a source with `git lfs pull -I "data/raw/<source>/**" -X ""`, and the hosted PDFs, which `upload_files.py` needs, with `git lfs pull -I "data/pdfs/**" -X ""`. A clone that won't run search can skip the index: `GIT_LFS_SKIP_SMUDGE=1 git clone ...`, then `git lfs pull -I data/index/vectors.npy`.
+Git LFS holds `data/raw/` and `data/pdfs/`, and clones skip both (`.lfsconfig`). Fetch a source with `git lfs pull -I "data/raw/<source>/**" -X ""`, and the hosted PDFs, which `upload_files.py` needs, with `git lfs pull -I "data/pdfs/**" -X ""`.
+
+LFS storage is short: GitHub includes 10 GiB across all the account's repositories, counts every version of a file ever pushed, and refuses pushes past that. Rewriting history frees nothing; only GitHub's support, or deleting the repository, does. So what is rewritten often doesn't belong in it. The search index was in it until 31 December 2026, a full copy for each version, and is now on R2 (`backend/index_file.py`); commits from before then need the LFS version, and GitHub may have purged it. Nothing deletes old versions from R2, whose free 10 GB holds about 30 of them beside the hosted PDFs.
 
 What isn't public stays in private repositories, also in Git LFS:
 
 - [`mmss-papers`](https://github.com/ishanjmukherjee/mmss-papers): the MMSS thesis library, behind a Northwestern login, read from a checkout at `mmss-papers-wt/mmss-papers` beside `grantsearch-wt`.
-- [`expo2020-videos`](https://github.com/ishanjmukherjee/expo2020-videos) and [`expo2022-videos`](https://github.com/ishanjmukherjee/expo2022-videos): Expo presentations' YouTube videos, which the students posted unlisted. `fetch_forager_videos.py` downloads into a checkout at `expo2022-videos-wt/expo2022-videos`.
+- [`expo2020-videos`](https://github.com/ishanjmukherjee/expo2020-videos): the 2020 Expo presentations' YouTube videos, which the students posted unlisted.
+- The 2022 Expo's videos, unlisted too, are not in Git: `expo2022-videos` on GitHub is empty. They are only in the checkout `fetch_forager_videos.py` downloads into, `~/expo2022-videos-wt/expo2022-videos` on `fire-lightrail`, so don't delete it. Their captions and metadata are also in a private [Google Drive folder](https://drive.google.com/drive/folders/1OsRlgX1JWWv1LjOh459m3xWwpM3tUMNo).
 
 ## The API's shape
 

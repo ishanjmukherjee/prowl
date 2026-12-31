@@ -11,11 +11,12 @@ card's owner (pipeline.projects.rows):
 User queries are embedded at search time with QUERY_MODEL, which shares
 INDEX_MODEL's embedding space. Title-only grants whose card is a refusal get
 no vectors; they are found by BM25 alone. Writes L2-normalized vectors as
-float16 (small enough to commit) to data/index/vectors.npy and, row for row,
-{id, kind, text} to data/index/vectors.jsonl. Rows whose (id, kind, text) is
+float16 to data/index/vectors.npy and, row for row, {id, kind, text} to
+data/index/vectors.jsonl, then uploads the vectors to R2, as git tracks only
+their hash (see index_file). Rows whose (id, kind, text) is
 already in the index keep their vector, so only new or changed rows are sent
-to the API. Needs VOYAGE_API_KEY, but for --check, which only counts the rows
-that would be sent.
+to the API. Needs VOYAGE_API_KEY and what pipeline.upload_files needs, but for
+--check, which only counts the rows that would be sent.
 
 Usage: uv run --env-file ../.env python -m pipeline.embed [--check]
 """
@@ -28,6 +29,8 @@ import time
 import httpx
 import numpy as np
 
+import index_file
+from pipeline import upload_index
 from pipeline.projects import DIM, INDEX_DIR, INDEX_MODEL, load_projects, rows
 
 URL = "https://api.voyageai.com/v1/embeddings"
@@ -69,9 +72,9 @@ def main() -> None:
     kinds = {kind: [(owner, t) for owner, k, t in all_rows if k == kind] for kind in ("doc", "summary", "skills", "query")}
 
     known = {}  # (id, kind, text) -> vector already in the index
-    if (INDEX_DIR / "vectors.npy").exists():
+    if index_file.POINTER.exists():
         index_rows = map(json.loads, (INDEX_DIR / "vectors.jsonl").open())
-        known = {(r["id"], r["kind"], r["text"]): v for r, v in zip(index_rows, np.load(INDEX_DIR / "vectors.npy"))}
+        known = {(r["id"], r["kind"], r["text"]): v for r, v in zip(index_rows, np.load(index_file.ensure()), strict=True)}
 
     if "--check" in sys.argv:
         for kind, kind_rows in kinds.items():
@@ -87,12 +90,14 @@ def main() -> None:
 
     INDEX_DIR.mkdir(exist_ok=True)
     out = [known.get((pid, kind, t), vecs[kind].get(t)) for kind, kind_rows in kinds.items() for pid, t in kind_rows]
-    np.save(INDEX_DIR / "vectors.npy", np.vstack(out).astype(np.float16))
+    np.save(index_file.VECTORS, np.vstack(out).astype(np.float16))
     with (INDEX_DIR / "vectors.jsonl").open("w") as f:
         for kind, kind_rows in kinds.items():
             for pid, text in kind_rows:
                 f.write(json.dumps({"id": pid, "kind": kind, "text": text}) + "\n")
     print(" + ".join(f"{len(kind_rows)} {kind}" for kind, kind_rows in kinds.items()) + f" vectors -> {INDEX_DIR}")
+    index_file.write_pointer()
+    upload_index.main()
 
 
 if __name__ == "__main__":

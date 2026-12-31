@@ -11,3 +11,4 @@ data/raw
 data/index_qwen4b
 data/*.log
 data/pdfs
+data/index/vectors.npy

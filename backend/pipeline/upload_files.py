@@ -17,7 +17,8 @@ read the prowl.nu zone and edit its DNS:
 A run lists the bucket and uploads the files that are missing from it or whose
 MD5 differs from the object's ETag (R2's ETag of a single-part upload is its
 MD5), so it uploads only what changed. Objects with no file are listed, and
-deleted with --delete. Cloudflare's edge keeps a file for a day
+deleted with --delete, but for the search index's versions, under index/, which
+are pipeline.upload_index's. Cloudflare's edge keeps a file for a day
 (CACHE_CONTROL), so every file it replaces or deletes is purged from the
 prowl.nu zone's cache, which takes the token's cache purge permission too.
 
@@ -41,6 +42,7 @@ import boto3
 import httpx
 from boto3.s3.transfer import TransferConfig
 
+import index_file
 from pipeline.common import DATA_DIR
 
 BUCKET = "prowl-files"
@@ -104,7 +106,7 @@ def main() -> None:
     s3 = client()
     remote = {}
     for page in s3.get_paginator("list_objects_v2").paginate(Bucket=BUCKET):
-        remote |= {o["Key"]: o["ETag"].strip('"') for o in page.get("Contents", [])}
+        remote |= {o["Key"]: o["ETag"].strip('"') for o in page.get("Contents", []) if not o["Key"].startswith(index_file.PREFIX)}
     files = sorted(p for p in ROOT.rglob("*") if p.is_file())
     upload = []
     for path in files:

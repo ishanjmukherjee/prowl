@@ -141,6 +141,7 @@ import Stemmer
 import torch
 
 import corpus
+import index_file
 from corpus import Corpus
 from people import People, letters
 from pipeline import acronyms, disciplines
@@ -646,7 +647,7 @@ class Dense:
         docs = int(self.row_is_doc.sum())
         if not self.row_is_doc[:docs].all():
             raise SystemExit(f"{INDEX_DIR} does not hold its document rows first; rerun pipeline.embed")
-        self.vecs = torch.from_numpy(np.load(INDEX_DIR / "vectors.npy"))
+        self.vecs = torch.from_numpy(np.load(index_file.ensure()))
         self.lengths = np.concatenate([part.float().norm(dim=1).numpy() for part in self.vecs.split(BLOCK)])
         self.doc_vecs = self.vecs[:docs]
         self.doc_project = self.row_project[self.row_is_doc]

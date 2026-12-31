@@ -61,7 +61,7 @@ cd prowl/backend && uv sync && uv run uvicorn app:app --port 8000
 cd prowl/frontend && npm ci && npm run dev   # proxies /api to port 8000
 ```
 
-A clone downloads about 400 MB, most of it the search index. The raw sources (about 2.4 GB) and the PDFs the site hosts stay in Git LFS and are left out of clones; `.lfsconfig` says how to fetch them.
+The first start downloads the search index's vectors, about 290 MB, from files.prowl.nu. The raw sources and the PDFs the site hosts stay in Git LFS and are left out of clones; `.lfsconfig` says how to fetch them.
 
 The query log and feedback form need `DATABASE_URL`. Search works without it.
 
