@@ -5,7 +5,8 @@
   card's fields, concepts, acronyms and generated queries (not the gloss).
 - Dense: the query is embedded on the CPU with QUERY_MODEL, which shares the
   index's embedding space, and a project scores
-  max(W_DOC * best of its document and summary sims, W_QUERY * best
+  max(W_DOC * best of its document and summary sims, W_SKILLS * the sim of
+  what its student has shown they can do (pipeline.skills), W_QUERY * best
   generated-query sim). Projects whose title-only card is a refusal have no
   vectors and are found by BM25 alone.
 
@@ -154,6 +155,7 @@ from pipeline.query_model import QUERY_MODEL, QUERY_MODEL_REVISION
 from pipeline.records import same_person
 
 W_DOC = 1.0
+W_SKILLS = 1.0
 W_QUERY = 0.6  # query-query cosines run well above query-doc ones
 # The dense side's part of a fused score, and BM25's the rest; and for a
 # query fused by rank, the constant its ranks are added to (see fuse, and
@@ -632,7 +634,10 @@ class Dense:
             raise SystemExit(f"{INDEX_DIR} does not match the cards; rerun pipeline.embed")
         owner = {c["owner"]: i for i, p in enumerate(corpus.projects) for c in p["cards"]}
         self.row_project = np.array([owner[r["id"]] for r in index_rows])
-        self.row_is_doc = np.array([r["kind"] in ("doc", "summary") for r in index_rows])
+        kind = np.array([r["kind"] for r in index_rows])
+        self.row_is_doc = np.isin(kind, ("doc", "summary"))
+        self.row_is_skills = kind == "skills"
+        self.row_is_query = kind == "query"
         # As the file holds them, float16, which rounds their lengths a little
         # off 1: lengths puts that right in what is computed from them (see
         # product, scores and nearest). The document and summary rows, which
@@ -672,19 +677,21 @@ class Dense:
         without vectors."""
         return self.weighed(*self.best(product(self.vecs, self.embed(query)) / self.lengths))
 
-    def best(self, sims: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    def best(self, sims: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Per project, the best of its document and summary rows' cosines
-        with a query, and the best of its generated queries'; -inf for
-        projects without any. sims: every row's cosine."""
-        doc = np.full(self.size, -np.inf)
-        np.maximum.at(doc, self.row_project[self.row_is_doc], sims[self.row_is_doc])
-        best_query = np.full(self.size, -np.inf)
-        np.maximum.at(best_query, self.row_project[~self.row_is_doc], sims[~self.row_is_doc])
-        return doc, best_query
+        with a query, its skills row's, and the best of its generated
+        queries'; -inf for projects without any. sims: every row's cosine."""
 
-    def weighed(self, doc: np.ndarray, best_query: np.ndarray) -> np.ndarray:
+        def top(rows: np.ndarray) -> np.ndarray:
+            out = np.full(self.size, -np.inf)
+            np.maximum.at(out, self.row_project[rows], sims[rows])
+            return out
+
+        return top(self.row_is_doc), top(self.row_is_skills), top(self.row_is_query)
+
+    def weighed(self, doc: np.ndarray, skills: np.ndarray, best_query: np.ndarray) -> np.ndarray:
         """Per project, its dense score, from what best gives."""
-        return np.maximum(W_DOC * doc, W_QUERY * best_query)
+        return np.maximum(np.maximum(W_DOC * doc, W_SKILLS * skills), W_QUERY * best_query)
 
     def nearest(self, i: int) -> np.ndarray:
         """Per project, how like project i it is: the best cosine between a

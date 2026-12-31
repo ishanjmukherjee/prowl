@@ -182,6 +182,8 @@ def test_scores_made_together_are_the_dense_sides_own(monkeypatch):
     dense = search.Dense.__new__(search.Dense)
     dense.size, dense.row_project = 5, rows
     dense.row_is_doc = np.array([True, True, False, True, False, True, False, False])
+    dense.row_is_skills = np.array([False, False, True, False, False, False, False, False])
+    dense.row_is_query = ~(dense.row_is_doc | dense.row_is_skills)
     dense.vecs = torch.from_numpy(rng.standard_normal((len(rows), 16)).astype(np.float16))
     dense.lengths = np.linalg.norm(dense.vecs.numpy().astype(np.float32), axis=1)
     dense.embed = lambda text: np.random.default_rng(len(text)).standard_normal(16).astype(np.float32)
