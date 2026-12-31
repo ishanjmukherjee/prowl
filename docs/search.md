@@ -25,6 +25,52 @@ Until December 2026 every query was fused by rank (RRF, each side at equal weigh
 - Fusing name queries by score too, with BM25 weighted up, put four more names first and three fewer in the top five. They stayed on ranks.
 - The two method topics that fell furthest ("text analysis political speeches", "field experiment randomized controlled trial") are both searches for a technique. Nothing was done for them.
 
+## The query model
+
+The index is embedded with voyage-4-large, and queries with voyage-4-nano, which shares its space, on the server's CPU. Embedding queries with large as well was measured on 31 December 2026 and not adopted or ruled out. Voyage publishes large's tokenizer but not its weights, so large is a call to its API from every machine. The API doesn't serve nano.
+
+Large ranks better. With every constant as it was tuned for nano, over the 116 topics with answers (`docs/eval.md`):
+
+| | nano | large | change | topics up, down | p |
+|---|---|---|---|---|---|
+| P@10 | 0.602 | 0.632 | +0.030 | 53, 16 | < 0.001 |
+| nDCG@10 | 0.727 | 0.763 | +0.036 | 73, 36 | < 0.001 |
+| R@20 | 0.642 | 0.662 | +0.020 | 51, 24 | < 0.001 |
+| R@50 | 0.787 | 0.807 | +0.020 | 45, 22 | < 0.001 |
+| nDCG@10, every intent once | 0.686 | 0.726 | +0.040 | | < 0.001 |
+| nDCG@10, dense side alone | 0.702 | 0.757 | +0.055 | 82, 31 | < 0.001 |
+
+- Sentences gain more than keywords: nDCG@10 rose from 0.655 to 0.691 on questions and 0.738 to 0.789 on stated intents, against 0.789 to 0.809 on keywords.
+- Names and known items hardly move (hit@1 0.949 to 0.948, and 0.967 to 0.984, which is one query of 61). Advisor and field coverage didn't change significantly.
+- The gain is if anything understated. The judged pools were drawn from rankings that used nano, and large's results were not graded first: 16 distinct topic and project pairs in its top 20s have no grade and count as wrong, and 343 in its top 50s, where nano has none.
+- The dense side's weight needn't change: 0.9 was level with 0.8, and 0.7 and 1 were worse.
+- The cutoff would need a refit. Under nano's weights large keeps 26 projects at the median where nano keeps 34, with precision 0.46 against 0.38 and recall 0.73 against 0.76. Refitted (`eval_cutoff fit`: dense 14.73, gap 8.93, words 2.13, bias -2.89) it keeps 36, with the same precision as nano and recall 0.79.
+
+Large is slower everywhere, and least so in production. Each machine ran the deployed search code on the same 40 topic queries, three times over, one at a time, with no scores kept between them and the connection to Voyage kept open. Each machine was run twice. Medians in ms, a range where runs differed:
+
+| | production (Railway, us-west2, EPYC 9655P, 4 threads) | VM (`fire-lightrail`, New York, EPYC 9554P, 2 cores) | cloud container (Xeon 2.1 GHz, 4 cores) |
+|---|---|---|---|
+| embedding, nano | 48 to 60 | 50 to 51 | 62 to 64 |
+| embedding, large | 77 to 78 | 115 to 116 | about 90, estimated |
+| whole search, nano | 118 to 138 | 78 to 79 | 95 to 99 |
+| whole search, large | 148 to 165 | 144 to 146 | about 120, estimated |
+| whole search, nano, p90 | 147 to 206 | 91 to 95 | 187 to 239 |
+| whole search, large, p90 | 178 to 215 | 162 to 166 | |
+| a request Voyage refuses for want of a key | 41 to 42 | 72 | 48 to 49 |
+
+- Query by query, large added 26 to 33 ms at the median in production and 65 to 67 on the VM. In production it was the faster of the two for 10 to 25% of queries.
+- Large's time is mostly distance and Voyage's service, not the machine's CPU. voyage-4-lite, a smaller model, took 67 to 68 ms from production and 101 to 102 from the VM.
+- The container had no Voyage key. Its figures for large add to its refused request what an answered one took beyond that elsewhere, 36 ms in production and 44 on the VM.
+- Everything but the embedding took 68 to 76 ms in production and about 30 on the other two. Its host was busy (load 40 to 50), which may be why; it wasn't looked into.
+- The longest call to large took 338 ms in production. Failed calls were retried and not counted, so this says nothing of outages or rate limits, for which a search would need nano to fall back on.
+
+How far the timings agree:
+
+- Between runs, medians on the VM came within 2 ms. In production the whole search moved by about 20 ms with either model and the gap between the models by 7, so compare models within a run.
+- From outside, prowl.nu took 145 ms on the same 40 queries and 140 on 80 others, less a health check's time, against 118 to 138 measured inside.
+- One query's time says nothing. The 40 queries' nano times ranked alike between the VM's two runs only loosely (correlation 0.56) and not at all between production's (-0.01), nor did a query's length matter much, as all are short.
+- `bench_live.py` asks for each query's second page too, which the server answers from the scores it kept without embedding anything, so its median is not one of these.
+
 ## Words no project uses
 
 A misspelled word gave BM25 nothing to match, so it ranked on the rest of the query and half the fused first page was about half the query. On the topics' 21 misspelled queries nDCG@10 was 0.59, against 0.87 for the same queries spelled right. Such a word is now read as one the projects use, and with the fusion above that is 0.84.
