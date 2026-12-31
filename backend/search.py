@@ -119,7 +119,7 @@ a result carries that no source prints is the disciplines the project is
 filed under, which the frontend sets apart from the source tags. Index rows are
 keyed by the record whose card they come from (see pipeline.projects.rows).
 
-Usage: uv run python -m search QUERY [--source surg|expo|theses|nurj|leopold ...] [--years FROM TO] [--discipline ID ...] [-n 10] [--ranking] [--newest]
+Usage: uv run python -m search QUERY [--source grants|expo|theses|nurj|leopold ...] [--years FROM TO] [--discipline ID ...] [-n 10] [--ranking] [--newest]
 """
 
 import argparse
@@ -197,10 +197,11 @@ PLAIN = re.compile("[a-hjl-rt-z0-9]+")
 stemmer = Stemmer.Stemmer("english")
 
 
-# The record sources each source filter keeps: Expo includes its predecessor,
+# The record sources each source filter keeps: grants are SURG's and the
+# academic-year ones, and Expo includes its predecessor,
 # the Undergraduate Research Symposium.
 TAGS = {"surg": "SURG", "ay_urg": "AY URG", "expo": "Expo", "symposium": "Symposium", "theses": "Thesis", "nurj": "NURJ", "leopold": "Leopold"}
-FILTERS = {"surg": ("surg", "ay_urg"), "expo": ("expo", "symposium"), "theses": ("theses",), "nurj": ("nurj",), "leopold": ("leopold",)}
+FILTERS = {"grants": ("surg", "ay_urg"), "expo": ("expo", "symposium"), "theses": ("theses",), "nurj": ("nurj",), "leopold": ("leopold",)}
 
 
 def tokenize(texts: list[str]) -> list[list[str]]:
@@ -303,7 +304,7 @@ def browse_orders(projects: list[dict]) -> dict[frozenset[str], list[int]]:
         )
 
     one = {
-        "surg": granted,
+        "grants": granted,
         "expo": newest_first(lambda p: p["entries"], expo_year),
         "theses": newest_first(lambda p: any(r["kind"] == "thesis" for r in p["records"]), thesis_year),
         "nurj": newest_first(lambda p: any(r["source"] == "nurj" for r in p["records"]), paper_year),

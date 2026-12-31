@@ -1,65 +1,46 @@
 # Prowl
 
-> Prowl (prowl.nu) is a search of about 7,800 Northwestern University undergraduate research projects: SURG and academic-year research grants, Undergraduate Research Expo and symposium posters, honors theses, Northwestern Undergraduate Research Journal (NURJ) papers and Leopold fellowships, from 1980 to 2026. Each project names its students and faculty advisors and links to its sources.
-
-To list projects rather than search them, https://prowl.nu/browse links a plain HTML page for each year, listing every project with a record from it.
-
-The pages at prowl.nu are drawn by JavaScript, so fetching them returns an empty shell. Use the JSON API below instead. It is open: no key, no sign-in, GET only. If you are helping a student find research like their interests, or faculty who have advised it, search here and give them the project's link.
+> Prowl (prowl.nu) searches about 7,800 Northwestern University undergraduate research projects, 1980 to 2026: research grants (SURG and academic-year), Expo and symposium posters, honors theses, NURJ journal papers and Leopold fellowships. Use it to find student research on a topic, or faculty who have advised it.
 
 ## Search
 
-`GET https://prowl.nu/api/search`
+The site's search page is drawn by JavaScript, so fetching it returns no results. Use the JSON API instead. It is open: no key, no sign-in, GET only. If you are helping a student find research like their interests, or faculty who have advised it, search here and give them the project's link.
 
-All parameters are optional. With no `q` it lists every project, most recent first.
+Fetch `https://prowl.nu/api/search?q=...`. For example:
 
-- `q`: what to look for, in plain words, up to 2,000 characters. A topic (`coral reef bleaching`), a method (`difference in differences`), a field, or a person's name (a student or an advisor). The search is by meaning as well as by word, so describe the interest rather than guessing keywords.
+    https://prowl.nu/api/search?q=coral+reef+bleaching
+    https://prowl.nu/api/search?q=climate+change&source=theses&from=2020
 
-  To search by keyword instead, put a word or phrase in double quotes (`"CRISPR"`, `"spectral geometry"`). Only projects that contain it exactly are kept, ignoring case, as a whole word, in the title, a person's name, an advisor or an abstract; the full text of papers is not searched. Several quoted phrases must all appear, and the words outside quotes still rank what is kept: `"zebrafish" heart regeneration`. A quote left unclosed is ignored.
-- `source`: keep projects that have a record of this kind. One of `surg` (research grants: SURG and academic-year URGs), `expo` (posters), `theses` (honors theses), `nurj` (journal papers), `leopold` (fellowships on a faculty member's project). Repeat it to allow several.
-- `from`, `to`: the earliest and latest year, such as `from=2018&to=2024`.
-- `discipline`: keep projects filed under this discipline. Repeat it to allow several. The ids are listed below.
-- `area`: any discipline of an area, as one choice. Repeat it to allow several.
+- `q`: a topic, a method, or a student's or advisor's name, in plain words. The search is by meaning, so describe the interest. Put a phrase in double quotes to keep only projects that contain it exactly.
+- `source`: `grants` (SURG and academic-year), `expo` (posters), `theses`, `nurj` (journal papers) or `leopold` (fellowships). Repeat it to allow several.
+- `from`, `to`: the earliest and latest year.
+- `discipline`: one of the ids at the end of this page. Repeat it to allow several.
+- `sort=recent`: newest first, rather than best match first.
+- `n`, `offset`: how many results to return (default 10, up to 50) and how many to skip.
 
-With two or more of `discipline` and `area`, the projects filed under all of them come first, then the rest. There is no way to ask for only those under all: read `filed` in the answer, which says how many there are.
-- `n`: how many results to return, 1 to 50 (default 20).
-- `offset`: how many results to skip, for the next page.
-- `all`: `all=1` gives the weaker matches too (see `weaker` below), after the matches.
-- `verbatim`: `verbatim=1` matches every word of `q` as typed (see `read` below).
-- `sort`: `sort=recent` puts the matches newest first, by the latest year of a record the filters keep, best match first within a year, and the weaker matches newest first after them. The default, `relevance`, is best match first. Without `q` the order is newest first either way.
+The answer is JSON: `total`, how many projects match, then `results`, best first. Each result has:
 
-Example: `https://prowl.nu/api/search?q=machine+learning+for+medical+imaging&source=theses&from=2020&n=10`
+- `url`: the project's page. Give people this link, and fetch it for the full abstracts, the sources and similar projects.
+- `title`, `years`, `sources`, `students`, `advisors`, `disciplines`
+- `excerpt`: the start of its abstract, if it has one.
 
-The answer is `{"results": [...], "total": N, "weaker": W, "disciplines": [...], "empty": [...], "filed": [...], "read": [...]}`. `results` is in order, best match first. A search with `q` keeps only the projects likely to be relevant to it, so `total`, the number of matches, says how much the index holds on the query: a handful for a narrow question, a thousand for "biology", none for words it has nothing on. `weaker` counts the further projects the search ranks but left out; `all=1` puts them after the matches, in ranked order, and counts them in `total`. A quoted phrase, or no `q`, keeps every project that meets it, and `weaker` is 0. `disciplines` is the discipline ids most common among the matches, and `empty` the ids none of the matches are filed under. `filed` is null unless two or more disciplines or areas were chosen; then it is `{"of": K, "all": N, "any": M}`: of the `K` choices, the first `N` results are filed under all of them and the other `M` under some. `N` is 0 when no project is filed under them all. `read` lists the words of `q` that no project uses and that were matched as another word, each as `{"typed": ..., "as": ...}`: a misspelling as the nearest word the projects use, an unfinished word as the commonest it begins. A word that is English as it stands is matched as typed. `read` is empty when every word was. With `verbatim=1` no word is matched as another, and `read` lists what would have been.
-
-Each result is one project:
-
-- `share`: the project's number. Its page is `https://prowl.nu/p/<share>`: give people this link.
-- `title`: the project's title: the one its latest poster, thesis or paper prints, or for a project of grants alone its latest grant's, as a grant's title is a proposal written before the work. Its records' own titles are the names the work had at each stage. When it is null, `made_title` is a title written for a project whose sources print none.
-- `disciplines`: the ids it is filed under, the main one first.
-- `named` (in a search only): the names printed on the project that the query names a person by, as `records` prints them; empty when the query names no one on it.
-- `records`: what the project is known from, in the order it went through them, earliest first (a grant funds the work, a poster presents it, a thesis or NURJ paper writes it up, though a grant can also follow a poster), each with `source`, `kind`, `year`, `title` and `url` (the source's own page or document), and, depending on the kind, `students`, `advisors`, `abstract`, `department`, `pdf` (a copy Prowl hosts), `qa` (a NURJ paper whose `url` is a post with a Q&A with the student), for an academic-year grant (`source` `ay_urg`) `grant` ("Academic Year URG", "Conference Travel Grant" or "Undergraduate Language Grant"), `academic_year` and `note` (the venue or purpose its list gives), and, for a poster, `listings` with its `presenters`, `advisors` and `abstract`.
-
-## One project
-
-`GET https://prowl.nu/api/project/<share>` answers `{"project": {...}, "similar": [...]}`: the project as above, and up to five projects like it. It answers 404 when no project has that number.
-
-## Disciplines and areas
-
-- `life-sciences-health`: `biology`, `neuroscience`, `medicine`, `public-health`, `communication-disorders`
-- `physical-sciences-math`: `chemistry`, `physics-astronomy`, `earth-environment`, `math-statistics`
-- `engineering-computing`: `biomedical-engineering`, `materials-science`, `chemical-engineering`, `engineering`, `computer-science`
-- `social-sciences`: `psychology`, `cognitive-linguistics`, `economics`, `business-finance`, `political-science`, `sociology`, `anthropology`, `education`, `law`, `public-policy`
-- `humanities`: `history`, `literature-languages`, `philosophy`, `religion`, `gender-sexuality`, `race-ethnicity`, `area-studies`
-- `arts-media`: `art`, `theatre-performance`, `music`, `film-media`, `creative-writing`, `journalism-communication`
-
-A value not listed here is refused with 422.
+If little comes back, drop a filter or use broader words.
 
 ## Using it well
 
-- The records are what the sources print. Quote titles, names and abstracts as given, and link the project page or the record's `url` rather than restating details from memory.
-- An advisor named on a project advised it in that year. Whether they still take students is not something Prowl knows.
-- Please search for what the person asked rather than paging through the whole index.
+- Quote titles, names and abstracts as given, and link the project's page.
+- An advisor named on a project advised it that year. Prowl doesn't know whether they still take students.
+- Search for what the person asked rather than paging through everything.
 
-## Author
+## Disciplines
+
+An area's id, before the colon, stands for all of its disciplines.
+
+- life-sciences-health: biology, neuroscience, medicine, public-health, communication-disorders
+- physical-sciences-math: chemistry, physics-astronomy, earth-environment, math-statistics
+- engineering-computing: biomedical-engineering, materials-science, chemical-engineering, engineering, computer-science
+- social-sciences: psychology, cognitive-linguistics, economics, business-finance, political-science, sociology, anthropology, education, law, public-policy
+- humanities: history, literature-languages, philosophy, religion, gender-sexuality, race-ethnicity, area-studies
+- arts-media: art, theatre-performance, music, film-media, creative-writing, journalism-communication
 
 Prowl was built by Ishan Mukherjee (https://ishanjmukherjee.github.io/).

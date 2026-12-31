@@ -65,7 +65,7 @@ export function searchUrl(query: Query, n: number) {
 // The start of q the search uses; the URL keeps the whole of it.
 export const usedQuery = (q: string) => q.trim().slice(0, MAX_QUERY)
 
-// The parameters /api/search is sent for a query: the URL's, but with only
+// The parameters /api/site/search is sent for a query: the URL's, but with only
 // the start of q, and the page as its offset.
 export function apiParams(query: Query) {
   const params = urlParams(query, 1)
@@ -75,7 +75,7 @@ export function apiParams(query: Query) {
   params.set('offset', String((query.page - 1) * PAGE))
   return params
 }
-export const apiUrl = (query: Query) => `/api/search?${apiParams(query)}`
+export const apiUrl = (query: Query) => `/api/site/search?${apiParams(query)}`
 
 // A wholly chosen area is named once, as area, in place of each of its
 // disciplines.

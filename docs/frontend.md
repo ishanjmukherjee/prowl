@@ -12,7 +12,22 @@ The HTML itself sends the page's first request (`frontend/src/early.ts`), so tha
 
 - It is sent at a low priority. The answer is of no use before the app, and at the default one it can take turns with the app on a slow link: on a simulated one that shared itself so, a search page was drawn about 0.1 s later. The names to complete are sent for at a low priority too: at the default one they came before the results whenever the server took long to answer, by 0.7 s.
 - It is a script because the request carries the query log's headers, which `<link rel="preload">` can't.
-- The project page's answer isn't written into its HTML, which would save the request altogether: `/api/project` is what logs that the page was opened.
+- A project's page is asked for though its HTML holds the answer (below): `/api/project` is what logs that the page was opened.
+
+## A project's page before the app
+
+A project's page arrives drawn, so it can be read at the first paint, and the app takes it over as it stands (`Drawn` in `backend/prerender.py`, `frontend/src/draw.tsx`). It is drawn by the app's own components when the site is built, not by the server in Python: a second account of how a project looks would have to be kept like the first by hand. The search page isn't drawn, since its results are the query's.
+
+- The drawn page comes in a script, beside the plain HTML for readers that run none (`AGENTS.md`), so that they are sent nothing twice.
+- The page holds the answer it was drawn from, so it needs nothing more: when no answer comes to the request, it says nothing.
+- Without `frontend/drawn.db` the app draws the page itself once it has the answer, as in development. To see the drawn page there, run `uv run python -m prerender` in `backend/`, then `npm run build` and `npm run draw` in `frontend/`, and open the server's own port; run them again after changing how a project looks.
+
+## An answer's first results
+
+A page of thirty results is drawn in two steps, its first few and then the rest (`first` in `frontend/src/search/useSearch.ts`), since the browser shows nothing until a step is done, and a slow phone needs a third of a second for all of them.
+
+- The rest are drawn as a React transition, which gives way to a key pressed meanwhile. Drawn in one go after the first few, they came a little sooner but kept the page busy for about twice as long at a stretch.
+- Results that the last answer had too stay on the page through both steps, though drawing them again with the first few puts those off a little. Taken away and drawn anew, an abstract that was open would close, and the keyboard's place in the page be lost.
 
 ## When no answer comes
 
@@ -20,6 +35,33 @@ A search or a project's page that gets no answer is asked for again by the page 
 
 - An answer that is slow to begin can't be told from one that will never come. The page gives up on a try after 15 seconds without a byte, so where the server needs 20 seconds the results come after 36. That was taken as the lesser harm: a phone that changes networks is left with a connection nothing comes back on, and in Chromium a page that only waited still had no results after nearly two minutes.
 - Coming back online is taken from the browser, but not being offline: a request that can go nowhere costs no one anything, and browsers can be wrong about it.
+
+## Back and Forward
+
+Going Back to a search shows what was on screen when the visitor left it, at once and where they were in it, as a browser does with a page it has kept (`frontend/src/kept.ts`).
+
+- The search is still sent, though its answer is nearly always the one on screen already: that request is how the query log knows of the return.
+- Nothing is said when that answer is late or lost, since nothing on screen waits for it.
+- The page goes back to the result the visitor was at, not to a distance down the page: the feedback question may have been put or closed above it since.
+
+## Opening a project in place
+
+A result's title opens its project's page without loading one (`open` in `frontend/src/App.tsx`): what the search answered holds all that the page shows of the project, and only the similar projects are waited for. The title is still a link to the page, for a new tab, for copying and for whoever runs no scripts.
+
+- The query log is sent what it was when each page was loaded and the browser kept those left in memory, so that days before and after can be compared: the project is asked for once, Back asks for nothing, and a search made on the project's page isn't said to follow any results. One thing differs: after a reload nothing is kept, so Back asks the server for the list, and the log has a `load` more. A browser that loads a page again on Back takes the page and its answer from its own copy, and the server sees neither.
+- Back to the results draws them again, which took 0.1 s longer than showing a page the browser had kept in memory, with the CPU slowed four times. No single step stands out: a quarter is React making thirty results, and most of the rest the browser styling, laying out and painting them. Keeping the search page in the document, hidden, would save React's part, but everything that counts or measures what is on the page would then have to leave it out.
+- What Back loses that a page kept in memory had: selected text, and the list of all disciplines if it was open, which a click on a title closes anyway.
+- In Firefox, going two entries back at once from another page to one it kept in memory shows the entry that page was left on, not the one gone to. It did so between two pages of results before, and now does between a project and its results. One entry at a time is right. The Navigation API tells which entry it should be, but WebKitGTK's named a wrong one after an entry was added, so it isn't relied on.
+- A tab would stay on the app it was opened with for as long as it is open, since no page is loaded after a deploy. So the server names its app with each answer (`X-App`), and once that isn't the tab's, a title is left to be the link it is, which loads the page and the new app with it. The page never loads itself again, which could go on without end while a deploy has two servers answering.
+- Loaded pages had a fault that these don't: Firefox gives a page it kept in memory the tab's `sessionStorage` as it was when the page was left, so searches made after Back took numbers already used in the visit.
+
+## The next page
+
+The next page of results is asked for as the visitor nears the end of the one before, and shown when they press for it (`frontend/src/search/ahead.ts`).
+
+- Scrolling down to within a screen of the pager is the sign. A page that is only loaded asks for nothing more: crawlers that run the page's scripts are most of the traffic, and some have a window as tall as the page, so the pager's being in view says nothing. A pointer on a link isn't a sign of its own, since no one can point at the pager before scrolling to it.
+- Only the next page is asked for, not the others the pager links.
+- The search is still sent on the press, as on Back, so that the query log tells what visitors asked for. A next page that is pressed for is therefore sent twice, and one that isn't is sent once for nothing.
 
 ## A word read as another
 

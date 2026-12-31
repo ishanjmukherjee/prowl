@@ -3,7 +3,7 @@ import schema from '../api/schema.json'
 import data from './fixtures.json'
 import { type Project, type ProjectRecord } from '../api/types.ts'
 
-// Real projects as /api/project and /api/search return them, chosen for the
+// Real projects as /api/project and /api/site/search return them, chosen for the
 // duplicates a result's card folds together and for the near misses it
 // leaves apart. The backend's responses module writes them from the corpus,
 // and its test_responses fails while they are out of date. Each is checked

@@ -17,8 +17,11 @@ export function visit() {
   return id
 }
 
+// The number of the search sent last.
+export const lastSeq = () => Number(recall('seq') ?? 0)
+
 function nextSeq() {
-  const seq = Number(recall('seq') ?? 0) + 1
+  const seq = lastSeq() + 1
   keep('seq', String(seq))
   return seq
 }
@@ -92,9 +95,9 @@ export const onScreen: { seq: number | null } = { seq: null }
 // The headers that tell the log of a search, which gets its next number each
 // time it is sent, so that one whose answer was lost on the way is in the log
 // as a search never on screen, like one the next keystroke replaced.
-export function searchHeaders(cause: Cause) {
+export function searchHeaders(cause: Cause, shown = onScreen.seq) {
   const headers: Record<string, string> = { 'X-Seq': String(nextSeq()), 'X-Cause': cause }
-  if (onScreen.seq !== null) headers['X-Shown'] = String(onScreen.seq)
+  if (shown !== null) headers['X-Shown'] = String(shown)
   return headers
 }
 

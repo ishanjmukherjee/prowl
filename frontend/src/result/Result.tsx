@@ -1,11 +1,12 @@
 import { useContext, useMemo } from 'react'
+import { changed } from '../api/request.ts'
 import { type Fellowship, type Project } from '../api/types.ts'
 import { DISCIPLINE } from '../disciplines.ts'
 import { academicYear, SOURCE_NAMES, untitled } from '../project.ts'
 import { type Place, report } from '../telemetry.ts'
 import { list, namePattern, nearTitle, sameAbstract, sameSet, sameTitle } from '../text.ts'
 import { Abstract } from './Abstract.tsx'
-import { Filter, PrintedNames } from './context.ts'
+import { Filter, OpenProject, PrintedNames } from './context.ts'
 import { Fellows } from './Fellows.tsx'
 import { Links } from './Links.tsx'
 import { Marked, People } from './Marked.tsx'
@@ -29,6 +30,7 @@ export function Result({
 }) {
   const place = { project: project.id, ...where }
   const filter = useContext(Filter)
+  const openProject = useContext(OpenProject)
   const filedUnder = project.disciplines.filter((d) => DISCIPLINE.has(d))
   // A click on any of the result's links, also one that opens it in a new
   // tab (a middle click is an auxclick).
@@ -237,7 +239,7 @@ export function Result({
     const key = r.kind === 'fellowship' ? 'leopold' : r.kind === 'grant' || r.kind === 'paper' ? r.id : `${r.kind} ${r.source} ${r.year}`
     if (tagged.has(key)) continue
     tagged.add(key)
-    if (r.kind === 'grant') tags.push(<Tag key={key} look="surg" source="surg" year={r.year} name={SOURCE_NAMES[r.source]} />)
+    if (r.kind === 'grant') tags.push(<Tag key={key} look="surg" source="grants" year={r.year} name={SOURCE_NAMES[r.source]} />)
     else if (r.kind === 'presentation')
       tags.push(<Tag key={key} look="expo" source="expo" year={r.year} name={SOURCE_NAMES[r.source]} />)
     else if (r.kind === 'thesis') tags.push(<Tag key={key} look="thesis" source="theses" year={r.year} name="Thesis" />)
@@ -294,7 +296,17 @@ export function Result({
           )}
         </div>
         <h2>
-          <a href={`/p/${project.share}`} data-link="page">
+          <a
+            href={`/p/${project.share}`}
+            data-link="page"
+            onClick={(e) => {
+              // On the project's own page, the link is to that.
+              if (!openProject || changed || where.on === 'project') return
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+              e.preventDefault()
+              openProject(project)
+            }}
+          >
             {project.title ? <Marked text={project.title} /> : <span className="untitled">{untitled(project)}</span>}
           </a>
         </h2>

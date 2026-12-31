@@ -12,13 +12,15 @@ import { SAVE_AFTER_MS, useSaving } from './saving.ts'
 export function Ask({ asking, onChange }: { asking: Asking; onChange: (edit: Partial<Asking>) => void }) {
   const id = useId()
   const card = useRef<HTMLElement>(null)
-  const { cause, response, found, text, state } = asking
+  const { cause, response, found, text, seen, state } = asking
   const { cue, save } = useSaving(response)
   useEffect(() => {
+    if (seen) return
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return
         observer.disconnect()
+        onChange({ seen: true })
         reportAsk('ask', cause)
         noteAsked(false)
       },
@@ -26,7 +28,7 @@ export function Ask({ asking, onChange }: { asking: Asking; onChange: (edit: Par
     )
     observer.observe(card.current!)
     return () => observer.disconnect()
-  }, [cause])
+  }, [cause, seen, onChange])
 
   function answer(value: Found | null) {
     if (!value) return

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { type Answers, sendFeedback } from './answers.ts'
+import { type Answers, here, sendFeedback } from './answers.ts'
 
 // How long after a keystroke what was typed is sent.
 export const SAVE_AFTER_MS = 600
 
 // Sends a response's answers as they are given, and says how that stands:
 // a tapped answer at once, typing SAVE_AFTER_MS after its last keystroke,
-// and whatever is waiting when the page is left. The cue is 'saving' from a
+// and whatever is waiting when the page is left, by when the address may
+// already be the next page's. The cue is 'saving' from a
 // change until the backend has stored the latest of them, then 'saved'; or
 // 'unsaved' if it could not, in which case those answers go with the next.
 export function useSaving(response: string | undefined) {
@@ -29,7 +30,7 @@ export function useSaving(response: string | undefined) {
   const save = useCallback(
     (change: Answers, after = 0) => {
       changes.current += 1
-      waiting.current = { ...waiting.current, ...change }
+      waiting.current = { ...waiting.current, ...here(), ...change }
       setCue('saving')
       window.clearTimeout(timer.current)
       if (!after) return flush()

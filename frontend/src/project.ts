@@ -9,7 +9,7 @@ export const projectUrl = (number: string) => `/api/project/${number}`
 
 // The source filters, as the row of them reads.
 export const SOURCES = [
-  ['surg', 'Grants'],
+  ['grants', 'Grants'],
   ['expo', 'Expo projects'],
   ['theses', 'Theses'],
   ['nurj', 'NURJ papers'],

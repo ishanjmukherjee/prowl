@@ -2,9 +2,16 @@ import type { Filed, Reading, SearchResponse, SearchResult } from '../api/types.
 import { counted, quotePattern } from '../text.ts'
 import { PAGE, type Query, usedQuery } from './query.ts'
 
+// How many results are shown before the rest: they fill a window 1,400 px high
+// however short they are.
+export const FEW = 6
+
 // A search as it was sent: its query, its number in the query log, and the
 // page's URL for it.
 export type Request = { query: Query; seq: number; url: string }
+
+// A search's answer, and the abstracts and lists of fellows open in it.
+export type Answer = { request: Request; response: SearchResponse; opened: Set<string> }
 
 // What the page shows of a search's answer. Everything here describes the
 // results on screen, not a query still being typed.
@@ -55,6 +62,14 @@ export function shown(request: Request, response: SearchResponse): Shown {
     empty: response.empty,
     browsing: !used,
   }
+}
+
+// The results drawn before the rest, by id, where a page of them takes the place
+// of what is on screen: the first few, and those on screen already, which stay
+// as the visitor left them, open or with the focus. Null where that is all.
+export function firstFew(results: SearchResult[], onPage: SearchResult[] = []) {
+  const first = new Set([...results.slice(0, FEW), ...onPage].map((p) => p.id))
+  return results.every((p) => first.has(p.id)) ? null : first
 }
 
 // The heading over the result at i on the page, if it is the first of its

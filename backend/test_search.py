@@ -268,7 +268,7 @@ def test_a_mode_search_does_not_know_is_an_error(index):
 def test_a_querys_scores_are_shared_and_read_only(index):
     # Searches filtered differently read one set of scores (see Index.scores).
     first = index.scores("sleep and memroy")
-    index.search("sleep and memroy", sources=("surg",))
+    index.search("sleep and memroy", sources=("grants",))
     assert index.scores("sleep and memroy") is first
     assert first.meant == "sleep and memory"
     with pytest.raises(ValueError):

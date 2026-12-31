@@ -62,7 +62,7 @@ def main() -> None:
             for q in QUERIES:
                 for offset in (0, 20):
                     health = timed(client, "/api/health")
-                    search = timed(client, f"/api/search?q={q}&offset={offset}")
+                    search = timed(client, f"/api/site/search?q={q}&offset={offset}")
                     server.append(search - health)
     server.sort()
     print(f"{args.base} at {(commit or 'unknown commit')[:7]}: {len(server)} searches, server time median {statistics.median(server):.0f} ms, "

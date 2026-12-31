@@ -1310,6 +1310,11 @@ a.name:focus-visible {
   }
 }
 
+/* Focused as its page opens in place, for a screen reader to read. */
+.result h2:focus {
+  outline: 0;
+}
+
 h2.section {
   font-size: var(--text-body);
   color: var(--muted);
@@ -1323,6 +1328,12 @@ h2.section {
   :root {
     --wordmark: 1.875rem;
   }
+}
+
+/* Where the rest of the results will be: keeps what follows them out of sight
+   until they are drawn. */
+.rest {
+  height: 200vh;
 }
 
 /* Equal side columns keep the numbers centered whatever Prev and Next

@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Ask } from '../feedback/Ask.tsx'
 import { useAsk } from '../feedback/asking.ts'
+import { arrive, push as pushEntry, returned, returnTo, show } from '../kept.ts'
 import { Footer, Header, SITE } from '../layout.tsx'
-import { FIRST_YEAR, LAST_YEAR, type Source, SOURCES } from '../project.ts'
-import { Filter, NameSearch, Quotes } from '../result/context.ts'
+import { FIRST_YEAR, LAST_YEAR, projectNumber, type Source, SOURCES } from '../project.ts'
+import { Filter, NameSearch, Opened, Quotes } from '../result/context.ts'
 import { Result } from '../result/Result.tsx'
 import { type Cause } from '../telemetry.ts'
 import { TroubleNotice } from '../TroubleNotice.tsx'
+import { askAhead } from './ahead.ts'
 import { Disciplines } from './Disciplines.tsx'
 import { Pager } from './Pager.tsx'
 import { MAX_QUERY, type Query, readUrl, searchUrl } from './query.ts'
 import { SearchBox } from './SearchBox.tsx'
+import { FEW } from './shown.ts'
 import { End, Part, Tally } from './Tally.tsx'
 import { type Nav, useSearch } from './useSearch.ts'
 import { YearSelect } from './YearSelect.tsx'
@@ -19,10 +22,30 @@ import { YearSelect } from './YearSelect.tsx'
 // and its words as typed again.
 const fresh = (q: string) => ({ q, page: 1, all: false, verbatim: false })
 
-export function SearchPage({ arrival }: { arrival: Cause }) {
-  const [nav, setNav] = useState<Nav>(() => ({ query: readUrl(), cause: arrival, instant: true }))
+// The move to the search in the page's URL. On a return from another page (see
+// kept.ts), the search isn't sent again if its results were kept.
+function toUrl(cause: Cause, resumed = false): Nav {
+  const query = readUrl()
+  const kept = returned(searchUrl(query, query.page))
+  return { query, cause: resumed && kept ? null : cause, instant: true, kept }
+}
+
+export function SearchPage({ arrival, resumed }: { arrival: Cause; resumed: boolean }) {
+  const [nav, setNav] = useState(() => toUrl(arrival, resumed))
   const { query } = nav
   const { q, sources, from, to, disciplines, page } = query
+  // Whether the list of every discipline is open. New results then leave the
+  // page where it is, so the list does not move while it is chosen from.
+  const listOpen = useRef(false)
+  const onListOpen = useCallback((open: boolean) => {
+    listOpen.current = open
+  }, [])
+
+  const { answered, view, first, loading, trouble } = useSearch(
+    nav,
+    (last) => setNav({ query: { ...query, page: last }, cause: 'page', instant: true }),
+    () => listOpen.current,
+  )
 
   // Every move to another search, as typed, chosen or followed. One that is
   // not typed is searched at once, and one that is followed (a page, a name,
@@ -31,16 +54,21 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
   // new queries.
   function go(edit: Partial<Query>, { cause, push = false, instant = true }: { cause: Cause; push?: boolean; instant?: boolean }) {
     const next = { ...query, ...edit }
-    if (push) window.history.pushState(null, '', searchUrl(next, next.page))
+    if (push) pushEntry(searchUrl(next, next.page))
     setNav({ query: next, cause, instant })
   }
   // A changed filter starts again from the first page.
-  const refine = (edit: Partial<Query>) => go({ ...edit, page: 1 }, { cause: 'filter', instant: false })
-
-  const { view, loading, trouble } = useSearch(nav, (last) => go({ page: last }, { cause: 'page' }))
+  const refine = (edit: Partial<Query>) => go({ ...edit, page: 1 }, { cause: 'filter' })
 
   useEffect(() => {
-    const back = () => setNav({ query: readUrl(), cause: 'back', instant: true })
+    // Back and Forward go by the results (returnTo), not by the page's height.
+    window.history.scrollRestoration = 'manual'
+    const back = () => {
+      // Another page than this, a project's or one a search was left on, is
+      // App's to show.
+      if (arrive() || projectNumber(window.location.pathname)) return
+      setNav(toUrl('back'))
+    }
     window.addEventListener('popstate', back)
     return () => window.removeEventListener('popstate', back)
   }, [])
@@ -50,22 +78,25 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
     document.title = SITE
   }, [])
 
-  // Whether the list of every discipline is open. New results then leave the
-  // page where it is, so the list does not move while it is chosen from.
-  const listOpen = useRef(false)
-  const onListOpen = useCallback((open: boolean) => {
-    listOpen.current = open
-  }, [])
   // The search box stays in view, so a new search or page can start deep in
   // the old list; show the new list from its top.
   const shownUrl = view?.url
   useLayoutEffect(() => {
     if (shownUrl !== undefined && !listOpen.current) window.scrollTo(0, 0)
   }, [shownUrl])
+  // A list the visitor returned to is shown from where they left it.
+  const { kept } = nav
+  useLayoutEffect(() => {
+    if (kept && !listOpen.current) returnTo(kept.place)
+  }, [kept])
 
   // The feedback question, once it is put, and how many results come before it.
   const results = view?.results ?? null
-  const [asking, changeAsking] = useAsk(view !== null && view.total > 0 && q.trim() !== '', view?.seq ?? 0)
+  const [asking, changeAsking] = useAsk(view !== null && view.total > 0 && q.trim() !== '', view?.seq ?? 0, kept?.asking)
+  useLayoutEffect(() => {
+    show(answered && { answer: answered, asking })
+    return () => show(null)
+  }, [answered, asking])
   const askAt = asking && asking.state !== 'closed' && results ? Math.min(asking.slot, results.length) : -1
   // Shows the weaker matches too, or leaves them out again, on the page the
   // visitor is on.
@@ -100,8 +131,8 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
           value={q}
           onChange={(value, filled) => go(fresh(value), filled ? { cause: filled } : { cause: 'type', instant: false })}
           loading={loading}
-          waiting={nav.cause === 'load' && !view && !trouble}
-          autoFocus
+          waiting={nav.cause === 'load' && !(view && !first) && !trouble}
+          autoFocus={!kept}
         />
       </div>
       <div className="filters">
@@ -156,12 +187,17 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
         <Quotes.Provider value={view?.quotes ?? null}>
           <Filter.Provider value={filter}>
             <NameSearch.Provider value={(name: string) => go(fresh(name), { cause: 'name', push: true })}>
-              {view?.results.flatMap((p, i) => [
-                <Part key={`part ${i}`} view={view} i={i} />,
-                i === askAt && <Ask key="ask" asking={asking!} onChange={changeAsking} />,
-                <Result key={p.id} project={p} named={p.named} place={{ on: 'search', seq: view.seq, rank: view.offset + i + 1 }} />,
-              ])}
-              {results && askAt === results.length && <Ask key="ask" asking={asking!} onChange={changeAsking} />}
+              <Opened.Provider value={answered?.opened ?? null}>
+                {view?.results.flatMap((p, i) => [
+                  <Part key={`part ${i}`} view={view} i={i} />,
+                  i === askAt && <Ask key="ask" asking={asking!} onChange={changeAsking} />,
+                  (!first || first.has(p.id)) && (
+                    <Result key={p.id} project={p} named={p.named} place={{ on: 'search', seq: view.seq, rank: view.offset + i + 1 }} />
+                  ),
+                  first && i === FEW - 1 && <div key="rest" className="rest" />,
+                ])}
+                {results && askAt === results.length && <Ask key="ask" asking={asking!} onChange={changeAsking} />}
+              </Opened.Provider>
             </NameSearch.Provider>
           </Filter.Provider>
         </Quotes.Provider>
@@ -172,6 +208,10 @@ export function SearchPage({ arrival }: { arrival: Cause }) {
             pages={view.pages}
             href={(n) => searchUrl(query, n)}
             onGo={(n) => go({ page: n }, { cause: 'page', push: true })}
+            onNear={() => {
+              // Not while another search is on its way, which may have no such page.
+              if (page < view.pages && shownUrl === searchUrl(query, page)) askAhead({ ...query, page: page + 1 })
+            }}
           />
         )}
       </main>

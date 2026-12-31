@@ -8,8 +8,10 @@ without it (development, scripts) nothing is logged. Each row is
   frontend/src/telemetry.ts), kept in the tab's sessionStorage, so it links
   one tab's searches and clicks and ends when the tab closes. None for a
   request the frontend did not make, such as a script's or a crawler's.
-- kind: "search", "project" (a project page was loaded), what the visitor
-  did with a result: "click", "expand" (opened a clamped abstract) or
+- kind: "search", "project" (a project page was loaded), "crawled" (how many
+  pages the crawler of CRAWLER opened, which have no rows of their own, see
+  below), "passed" (visits only counted, for a few hours, see below), what the
+  visitor did with a result: "click", "expand" (opened a clamped abstract) or
   "share", or what became of the feedback question the search page puts to
   a visitor (see Ask in frontend/src/feedback/Ask.tsx): "ask" (it came
   into view) or "dismiss" (the visitor closed it). An answer to it is a row
@@ -21,7 +23,8 @@ without it (development, scripts) nothing is logged. Each row is
   - every kind: device ("mobile", "desktop" or "bot", read from the
     User-Agent, which is not kept) and sha, the commit the server runs
   - search: q as sent, source (the source filters chosen, empty for none;
-    before 2026-11-25 the one chosen, or None), from, to, discipline (the ids of the
+    before 2026-11-25 the one chosen, or None; "grants" was "surg" until
+    late December 2026), from, to, discipline (the ids of the
     disciplines chosen, empty for none), n, offset, total, results (the ids
     of the projects returned, in order), weaker (how many projects the
     query ranks as unlikely to be relevant, see search.Index.relevance, left
@@ -54,11 +57,27 @@ without it (development, scripts) nothing is logged. Each row is
     screen) and cause, why the question was put: "back" (the visitor came
     back from a link they followed out of a result) or "wait" (a search's
     results had been on screen for a while)
+  - crawled: pages (how many, the last of them at at)
+  - passed: visits (how many, the last of them at at) and home (whether they
+    opened the home page as it is, or else with filters, another page or
+    another order)
 
 A search whose User-Agent is a bot's (see device) is not logged: crawlers
 that run the page's scripts load it hundreds of thousands of times a day,
-each load a search and a visit of its own. Whatever else a bot does is
-logged, as device "bot".
+each load a search and a visit of its own. Nor, from 2026-12-27, is a
+project's page a bot loads. Whatever else a bot does is logged, as device
+"bot".
+
+Nor, from 2026-12-27, is what one crawler that calls itself a browser does,
+which CRAWLER tells by its User-Agent and CRAWLER_VIEW by the size of its
+window: the pages it opens, of results and of projects, are only counted, and
+the counts written as "crawled" events every TALLY seconds. No one else had
+both in 630,000 visits. If a visitor ever does, they are logged from the first
+thing they do beyond opening a page.
+
+For five hours from 23:53 UTC on 2026-12-26, a visit that opened a page of
+results with no words searched for, came from no other site and did nothing
+more for half an hour was only counted too, as "passed".
 
 Results update as a visitor types, so most searches are of a query half
 typed. Every other one is logged, since each is a list of results someone
@@ -67,6 +86,12 @@ may have seen; which were the query a visitor settled on is for the analysis to 
 keystroke aborts still reaches the server, so shown says which results were
 really on screen: a search is seen if a later event of its visit names its
 seq as shown, or as its own seq.
+
+The page asks for the next page of results as a visitor nears the end of the
+one before, with the cause "ahead". That isn't logged, as they have not asked
+for it: once they do, the search is sent and logged as any other. The results
+may be on screen before its answer comes, so shown and seq can name a search
+that never reached the server.
 
 The page sends a search or a project's page again when no answer comes, so
 one whose answer was lost on the way is logged each time it reached the
@@ -121,6 +146,12 @@ BATCH = 500
 # so this bounds what a flood can write.
 MAX_REPORTS = 600
 REMEMBERED = 100_000  # visits whose row the writer knows to be whole
+# A crawler that opens every page of the filtered search, from tens of thousands
+# of addresses. Its Chrome was 159 in December 2026; any version is taken, as it
+# will be updated.
+CRAWLER = re.compile(r"Mozilla/5\.0 \(X11; Linux x86_64\) AppleWebKit/537\.36 \(KHTML, like Gecko\) Chrome/\d+\.0\.0\.0 Safari/537\.36")
+CRAWLER_VIEW = "1919x992"
+TALLY = 10 * 60  # seconds between the counts of its pages
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS events (
@@ -236,6 +267,17 @@ def client(sent: dict) -> str | None:
     return value if isinstance(value, str) else None
 
 
+def crawled(row: tuple | None, visiting: tuple | None) -> bool:
+    """Whether an event is one the crawler of CRAWLER makes: a page it
+    opened, or the feedback question coming into view as it stayed there."""
+    if not row or not visiting or row[3]:
+        return False
+    agent, view = (visiting[2 + visitors.FIELDS.index(f)] for f in ("user_agent", "view"))
+    if view != CRAWLER_VIEW or not agent or not CRAWLER.fullmatch(agent):
+        return False
+    return row[2] in ("project", "ask") or (row[2] == "search" and json.loads(row[4]).get("cause") == "load")
+
+
 class QueryLog:
     def __init__(self) -> None:
         self.url = os.environ.get("DATABASE_URL")
@@ -243,6 +285,9 @@ class QueryLog:
         self.queue: queue.Queue = queue.Queue(MAX_QUEUE)
         self.reports = (0, 0)  # the minute being counted, and the browser events accepted in it
         self.whole: OrderedDict[str, None] = OrderedDict()  # visits whose row has the browser's fields
+        self.crawled: tuple | None = None  # pages the crawler opened, not yet written: how many, and when the last was
+        self.tallied = time.monotonic()  # when that was last written
+        self.stopping = False  # whether the writer has been told to stop
         self.thread = None
         if self.url:
             self.thread = threading.Thread(target=self.write, name="querylog", daemon=True)
@@ -250,10 +295,10 @@ class QueryLog:
 
     def put(self, visit: str | None, kind: str, internal: bool, user_agent: str | None, data: dict, who: dict | None = None) -> None:
         """Queue an event, with what visitors.request says of its visitor
-        (who); dropped when logging is off, when it is a bot's search, or
-        when the queue is full."""
+        (who); dropped when logging is off, when it is a bot's search or a
+        project's page a bot loaded, or when the queue is full."""
         by = device(user_agent)
-        if not self.thread or (kind == "search" and by == "bot"):
+        if not self.thread or (kind in ("search", "project") and by == "bot"):
             return
         at = datetime.now(UTC)
         row = (at, visit, kind, internal, json.dumps(data | {"device": by, "sha": self.sha}), who and who["ip"])
@@ -288,14 +333,16 @@ class QueryLog:
     def close(self) -> None:
         """Write what is queued and stop, waiting a few seconds at most."""
         if self.thread:
-            self.queue.put(None)
-            self.thread.join(timeout=5)
+            with contextlib.suppress(queue.Full):  # it stays full while the database cannot be reached
+                self.queue.put(None, timeout=5)
+                self.thread.join(timeout=5)
 
     def write(self) -> None:
         """The writer thread: makes the tables, then stores events and
         their visits' rows in batches. While the database cannot be reached
         it keeps its batch and tries again, the queue holding what arrives
-        meanwhile; a row the database refuses is dropped."""
+        meanwhile, but only once more as the server stops; a row the database
+        refuses is dropped."""
         import psycopg
 
         conn, batch, failures = None, [], 0
@@ -304,32 +351,15 @@ class QueryLog:
                 if conn is None:
                     conn = psycopg.connect(self.url, autocommit=True, connect_timeout=10)
                     conn.execute(SCHEMA)
-                if not batch:
-                    batch = self.take()
-                elif self.landed(conn, batch):
+                if batch and self.landed(conn, batch):
                     batch, failures = [], 0
-                    continue
-                items = [item for item in batch if item is not None]
-                # One row a visit a batch: its first, filled in from the rest.
-                firsts: dict[str, list] = {}
-                for _, v in items:
-                    if v is None:
-                        continue
-                    if v[0] not in firsts:
-                        firsts[v[0]] = list(v)
-                    else:
-                        got = firsts[v[0]]
-                        for c in FILL:
-                            i = 2 + visitors.FIELDS.index(c)
-                            got[i] = got[i] if got[i] is not None else v[i]
-                stored = self.store(conn, [row for row, _ in items if row is not None], [tuple(v) for v in firsts.values()])
-                for v in stored:
-                    if v[2 + visitors.FIELDS.index("timezone")] is not None:
-                        self.whole[v[0]] = None
-                        if len(self.whole) > REMEMBERED:
-                            self.whole.popitem(last=False)
-                if None in batch:
-                    return
+                if not batch and self.stopping:
+                    batch = self.tally()
+                    if not batch:
+                        return
+                elif not batch:
+                    batch = (self.tally() if time.monotonic() - self.tallied >= TALLY else []) or self.keep(self.take())
+                self.record(conn, batch)
                 batch, failures = [], 0
             except (psycopg.Error, OSError) as e:
                 # Never the events themselves: they hold what people searched.
@@ -339,9 +369,52 @@ class QueryLog:
                         conn.close()
                     conn = None
                 failures += 1
-                if None in batch:
+                if self.stopping and failures > 1:
                     return
-                time.sleep(min(60, 5 * failures))
+                time.sleep(0 if self.stopping else min(60, 5 * failures))
+
+    def keep(self, batch: list) -> list:
+        """What to write of a batch just taken: all but what the crawler did,
+        which is counted."""
+        out = []
+        for item in batch:
+            if item is None:
+                self.stopping = True
+            elif not crawled(*item):
+                out.append(item)
+            elif item[0][2] != "ask":
+                self.crawled = (self.crawled or (0,))[0] + 1, item[0][0]
+        return out
+
+    def tally(self) -> list:
+        """The count of the crawler's pages as a "crawled" event, begun again
+        from none; empty if there were none."""
+        counted, self.crawled, self.tallied = self.crawled, None, time.monotonic()
+        if not counted:
+            return []
+        n, at = counted
+        return [((at, None, "crawled", False, json.dumps({"pages": n, "device": "desktop", "sha": self.sha}), None), None)]
+
+    def record(self, conn, items: list[tuple]) -> None:
+        """Store events and their visits' rows, one row a visit: its first,
+        filled in from the rest if it lacks the browser's fields."""
+        timezone = 2 + visitors.FIELDS.index("timezone")
+        firsts: dict[str, list] = {}
+        for _, v in items:
+            if v is None:
+                continue
+            if v[0] not in firsts:
+                firsts[v[0]] = list(v)
+            elif (got := firsts[v[0]])[timezone] is None:
+                for c in FILL:
+                    i = 2 + visitors.FIELDS.index(c)
+                    got[i] = got[i] if got[i] is not None else v[i]
+        stored = self.store(conn, [row for row, _ in items if row is not None], [tuple(v) for v in firsts.values()])
+        for v in stored:
+            if v[timezone] is not None:
+                self.whole[v[0]] = None
+                if len(self.whole) > REMEMBERED:
+                    self.whole.popitem(last=False)
 
     def store(self, conn, events: list[tuple], visits: list[tuple]) -> list[tuple]:
         """Write a batch's events and its visits' rows in one transaction, and

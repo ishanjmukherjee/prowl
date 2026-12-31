@@ -2,7 +2,7 @@
 
 Usage: uv run --with pytest pytest test_querylog.py
 
-They need a Postgres, as test_feedback's do, and are skipped without
+Most need a Postgres, as test_feedback's do, and are skipped without
 TEST_DATABASE_URL.
 """
 
@@ -125,3 +125,143 @@ def test_only_what_is_refused_is_dropped(db, capsys):
     assert list(log.whole) == names(0, 1, 2, 3, 5)
     said = capsys.readouterr().err
     assert "dropped an event" in said and "dropped a visit" in said and "secret" not in said
+
+
+def wait(until) -> None:
+    end = time.monotonic() + 10
+    while not until() and time.monotonic() < end:
+        time.sleep(0.02)
+    assert until()
+
+
+def disconnect(db) -> None:
+    """Cut every other connection to the database."""
+    db.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE pid <> pg_backend_pid() AND datname = current_database()")
+
+
+def rows(db) -> list[tuple]:
+    """Every event, in the order the export gives, without its time."""
+    return db.execute("SELECT visit, kind, internal, host(ip), data FROM events ORDER BY at, id").fetchall()
+
+
+def pages(db) -> list[int]:
+    return [data["pages"] for _, kind, _, _, data in rows(db) if kind == "crawled"]
+
+
+# The crawler's, as it was in December 2026.
+CRAWLER, VIEW = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36", "1919x992"
+
+
+def does(log, n: int, kind: str = "search", cause: str | None = "load", agent: str = CRAWLER, view: str | None = VIEW, internal: bool = False, q: str = "coral") -> None:
+    """Log something the nth visit does, by default what the crawler does."""
+    who = visitors.request({"user-agent": agent, "x-client": "tz=America/Denver" + (f"&view={view}" if view else "")}, f"10.0.0.{n}", None)
+    log.put(f"visit-{n:04d}", kind, internal, agent, {"q": q, "seq": 1, "cause": cause} if kind == "search" else {"cause": cause}, who)
+
+
+def test_only_what_the_crawler_does_is_dropped(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+
+    def dropped(**did) -> bool:
+        log = querylog.QueryLog()
+        log.thread = object()
+        does(log, 1, **did)
+        item = log.queue.get_nowait()
+        out = log.keep([item])
+        assert out in ([], [item])
+        return not out
+
+    assert all(dropped(**did) for did in ({}, {"q": ""}, {"kind": "project"}, {"kind": "ask", "cause": "wait"}, {"agent": CRAWLER.replace("159", "171")}))
+    others = [
+        {"view": "1920x992"}, {"view": None}, {"agent": AGENT}, {"agent": CRAWLER.replace("X11; Linux x86_64", "Windows NT 10.0; Win64; x64")},
+        {"agent": CRAWLER + " Edg/159.0.0.0"}, {"internal": True},
+        {"cause": "type"}, {"cause": "page"}, {"cause": "back"}, {"kind": "click"}, {"kind": "expand"}, {"kind": "share"}, {"kind": "dismiss"},
+    ]  # fmt: skip
+    assert not any(dropped(**did) for did in others)
+
+
+def test_the_crawlers_pages_are_only_counted(db, monkeypatch):
+    log = querylog.QueryLog()
+    for n in range(4):
+        does(log, n, q="" if n % 2 else "coral")
+    does(log, 4, "project")
+    does(log, 0, "ask", "wait")
+    wait(lambda: log.crawled and log.crawled[0] == 5 and log.queue.empty())
+    assert rows(db) == [] and stored(db)[1] == []
+    monkeypatch.setattr(querylog, "TALLY", 0)
+    does(log, 5)
+    wait(lambda: rows(db))
+    # A visitor with the same browser and window is logged once they do more.
+    does(log, 6), does(log, 6, cause="type", q="reef"), does(log, 6, "click")
+    log.seen("visit-0007", visitors.request({"user-agent": CRAWLER, "x-client": f"view={VIEW}"}, "10.0.0.7", None))
+    log.close()
+    got = rows(db)
+    assert sum(data["pages"] for _, kind, _, _, data in got if kind == "crawled") == 7
+    assert [(visit, kind) for visit, kind, *_ in got if visit] == [("visit-0006", "search"), ("visit-0006", "click")]
+    assert stored(db)[1] == names(6, 7)
+
+
+def test_a_page_someone_only_opens_is_logged_at_once(db):
+    log = querylog.QueryLog()
+    does(log, 1, agent=AGENT, view="402x674", q="")
+    wait(lambda: rows(db))
+    assert [(visit, kind, data["q"], data["cause"]) for visit, kind, _, _, data in rows(db)] == [("visit-0001", "search", "", "load")]
+    assert stored(db)[1] == names(1)
+    log.close()
+
+
+@pytest.mark.parametrize("cut", [False, True])
+def test_the_crawlers_count_is_written_as_the_server_stops(db, cut):
+    """Also when the connection was lost since it was last used."""
+    log = querylog.QueryLog()
+    does(log, 1), does(log, 2)
+    wait(lambda: log.crawled and log.crawled[0] == 2)
+    if cut:
+        disconnect(db)
+    log.close()
+    assert [(visit, kind, ip, data["pages"]) for visit, kind, _, ip, data in rows(db)] == [(None, "crawled", None, 2)] and not log.thread.is_alive()
+
+
+def test_the_count_is_written_every_so_often(db, monkeypatch):
+    log = querylog.QueryLog()
+    does(log, 1), does(log, 2)
+    wait(lambda: log.crawled and log.crawled[0] == 2)
+    assert pages(db) == []
+    monkeypatch.setattr(querylog, "TALLY", 0)
+    does(log, 3)
+    wait(lambda: sum(pages(db)) == 3 and not log.crawled)
+    log.close()
+    assert sum(pages(db)) == 3
+
+
+def test_a_count_whose_commit_went_unanswered_is_stored_once(db, monkeypatch):
+    import psycopg
+
+    store, lost = querylog.QueryLog.store, []
+
+    def unanswered(self, conn, events, visits):
+        took = store(self, conn, events, visits)
+        if events and not lost:
+            lost.append(events)
+            raise psycopg.OperationalError
+        return took
+
+    monkeypatch.setattr(querylog.QueryLog, "store", unanswered)
+    log = querylog.QueryLog()
+    for n in range(EVENTS):
+        does(log, n)
+    wait(lambda: log.crawled and log.crawled[0] == EVENTS)
+    log.close()
+    assert lost and pages(db) == [EVENTS]
+
+
+def test_the_server_stops_while_the_queue_is_full(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setattr(querylog, "MAX_QUEUE", 2)
+    log = querylog.QueryLog()
+    log.thread = object()  # a writer that takes nothing, as while the database cannot be reached
+    for n in range(4):
+        put(log, n)
+    original, waits = log.queue.put, []
+    monkeypatch.setattr(log.queue, "put", lambda item, timeout=None: waits.append(timeout) or original(item, False))  # waits for nothing
+    log.close()
+    assert waits == [5]

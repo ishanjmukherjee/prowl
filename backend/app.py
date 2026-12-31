@@ -1,7 +1,16 @@
 """HTTP API for project search.
 
-- GET /api/search?q=...&source=surg|expo|theses|nurj|leopold&from=YEAR&to=YEAR&discipline=ID&area=AREA&n=20&offset=0&all=1&sort=recent&verbatim=1
-  returns {"results": [...], "total": int, "weaker": int, "disciplines": [...], "empty":
+- GET /api/search?q=...&source=grants|expo|theses|nurj|leopold&from=YEAR&to=YEAR&discipline=ID&sort=recent&n=10&offset=0
+  is the search for agents, which /llms.txt describes. It returns {"total":
+  int, "results": [...]}, each result a short summary of a project (see
+  brief) and the total first, so that an agent that reads only the start of
+  the answer has it. discipline also takes an area's id
+  (pipeline.disciplines.AREAS), for any discipline of the area. The rest is
+  as in the site's search, below. It is kept small on purpose, and so is
+  /llms.txt, which leaves out the site's search and more: see "Crawlers and
+  agents" in AGENTS.md before adding to either.
+- GET /api/site/search?q=...&source=grants|expo|theses|nurj|leopold&from=YEAR&to=YEAR&discipline=ID&area=AREA&n=20&offset=0&all=1&sort=recent&verbatim=1
+  is the site's own search, left out of /llms.txt on purpose. It returns {"results": [...], "total": int, "weaker": int, "disciplines": [...], "empty":
   [...], "filed": [...], "read": [...]}, each result
   as search.public describes it, with "named": the names printed on it that
   the query names a person by (search.Index.named), for the site to mark; "total" counts the matches at every offset.
@@ -54,8 +63,8 @@
   analytics.PAGE of visits are replayed, newest first.
 - GET /p/NUMBER serves the frontend's page with the project's title, a
   description, its canonical address and the site's card in its head, for
-  link previews and search engines, and the project written out in its body for readers that
-  run no scripts (see prerender).
+  link previews and search engines, and in its body the project written out for readers that
+  run no scripts, and as the app draws it for those that do (see prerender).
 - GET /browse lists the years Prowl has projects from, and GET /browse/YEAR
   every project with a record from that year, as plain pages without the
   app, so that a crawler reaches every project by links from the home page
@@ -80,6 +89,11 @@
   running no scripts sees, and a project's page points to its JSON too.
 
 A 404 also says where Prowl's data is, for agents that guess at addresses.
+
+The pages, the sitemap and the files answer HEAD as they answer GET, without
+the body, since link checkers ask that way whether an address leads anywhere.
+FastAPI, unlike Starlette, does not do that by itself. The API doesn't answer
+HEAD, as a search or a project asked for so would be logged.
 
 Searches, project page loads and those reports go to the query log (see
 querylog), with the X-Visit, X-Seq, X-Shown, X-Cause and X-Internal headers
@@ -118,6 +132,7 @@ from starlette.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 
 import analytics
+import brief
 import feedback
 import prerender
 import preview
@@ -127,10 +142,10 @@ import visitors
 from pipeline.disciplines import AREAS, IDS
 
 FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend" / "dist"
+DRAWN = prerender.FRONTEND / "drawn.db"
 FEEDBACK_PAGE = Path(__file__).with_name("feedback.html")
 ANALYTICS_PAGE = Path(__file__).with_name("analytics.html")
 SITE = "Prowl"
-DESCRIPTION_CHARS = 200
 CANONICAL_HOST = "prowl.nu"
 REDIRECTED_HOSTS = {"www.prowl.nu", "web-production-b5a13.up.railway.app"}
 CAUSES = ("load", "type", "name", "complete", "example", "filter", "page", "back", "weaker", "sort", "verbatim", "spelling")
@@ -138,6 +153,9 @@ INDEX_MAX_AGE = 24 * 60 * 60  # what changes only with the index may be kept a d
 MAX_REPORT = 2000  # bytes of a browser's report; they run to about 300
 # The addresses the frontend's files are served at.
 FILES = {f"/{f.relative_to(FRONTEND_DIR)}" for f in FRONTEND_DIR.rglob("*") if f.is_file()} | {"/.well-known/llms.txt"}
+# The app's script, by which a page open since before a deploy learns that the
+# app has changed (see changed in frontend/src/api/request.ts).
+APP = next((f for f in FILES if re.fullmatch(r"/assets/index-[\w-]+\.js", f)), None)
 # The secret Cloudflare's Transform Rule sends, which says a request came
 # through Cloudflare (see visitors).
 EDGE_KEY = os.environ.get("EDGE_KEY")
@@ -229,6 +247,8 @@ async def canonical_host(request: Request, call_next):
     # A page asks for the Client Hints its requests then carry (see visitors).
     if response.headers.get("content-type", "").startswith("text/html"):
         response.headers["Accept-CH"] = visitors.ACCEPT_CH
+    if APP and request.url.path.startswith("/api/"):
+        response.headers["X-App"] = APP
     return response
 
 
@@ -249,27 +269,39 @@ def visitor(request: Request, sent: str | None = None) -> dict:
 
 
 def log(request: Request, kind: str, data: dict) -> None:
-    """Add what a request did to the query log, with the visit its headers name."""
+    """Add what a request did to the query log, with the visit its headers
+    name, unless the page sent it ahead of its visitor (see querylog)."""
     headers = request.headers
+    if headers.get("x-cause") == "ahead":
+        return
     visit = querylog.visit(headers.get("x-visit"))
     app.state.log.put(visit, kind, headers.get("x-internal") == "1", headers.get("user-agent"), data, visitor(request))
 
 
-@app.get("/api/search")
-def search_projects(
+Words = Annotated[str, Query(max_length=2000)]
+Sources = Annotated[list[Literal[tuple(search.FILTERS)]] | None, Query()]
+From = Annotated[int | None, Query(alias="from")]
+To = Annotated[int | None, Query(alias="to")]
+Sort = Literal["relevance", "recent"]
+Count = Annotated[int, Query(ge=1, le=50)]
+Offset = Annotated[int, Query(ge=0)]
+
+
+def find(
     request: Request,
-    q: str = Query("", max_length=2000),
-    source: Annotated[list[Literal["surg", "expo", "theses", "nurj", "leopold"]] | None, Query()] = None,
-    year_from: int | None = Query(None, alias="from"),
-    year_to: int | None = Query(None, alias="to"),
-    discipline: Annotated[list[Literal[tuple(IDS)]] | None, Query()] = None,
-    area: Annotated[list[Literal[tuple(AREAS)]] | None, Query()] = None,
-    n: int = Query(20, ge=1, le=50),
-    offset: int = Query(0, ge=0),
-    with_weaker: bool = Query(False, alias="all"),
-    sort: Literal["relevance", "recent"] = "relevance",
+    q: str,
+    source: list[str] | None,
+    year_from: int | None,
+    year_to: int | None,
+    discipline: list[str] | None,
+    area: list[str] | None,
+    n: int,
+    offset: int,
+    sort: str,
+    with_weaker: bool = False,
     verbatim: bool = False,
-) -> dict:
+) -> search.SearchPage:
+    """Run a search and log it."""
     years = None if year_from is None and year_to is None else (year_from or 0, year_to or 9999)
     start = time.perf_counter()
     areas = tuple(dict.fromkeys(area or ()))
@@ -298,6 +330,42 @@ def search_projects(
         "shown": querylog.number(request.headers.get("x-shown")),
         "cause": cause if cause in CAUSES else None,
     })
+    return found
+
+
+@app.get("/api/search")
+def search_projects(
+    request: Request,
+    q: Words = "",
+    source: Sources = None,
+    year_from: From = None,
+    year_to: To = None,
+    discipline: Annotated[list[Literal[(*IDS, *AREAS)]] | None, Query()] = None,
+    sort: Sort = "relevance",
+    n: Count = 10,
+    offset: Offset = 0,
+) -> dict:
+    chosen = discipline or []
+    found = find(request, q, source, year_from, year_to, [d for d in chosen if d not in AREAS], [d for d in chosen if d in AREAS], n, offset, sort)
+    return {"total": found.total, "results": [brief.brief(p) for p in found.results]}
+
+
+@app.get("/api/site/search")
+def site_search(
+    request: Request,
+    q: Words = "",
+    source: Sources = None,
+    year_from: From = None,
+    year_to: To = None,
+    discipline: Annotated[list[Literal[tuple(IDS)]] | None, Query()] = None,
+    area: Annotated[list[Literal[tuple(AREAS)]] | None, Query()] = None,
+    n: Count = 20,
+    offset: Offset = 0,
+    with_weaker: Annotated[bool, Query(alias="all")] = False,
+    sort: Sort = "relevance",
+    verbatim: bool = False,
+) -> dict:
+    found = find(request, q, source, year_from, year_to, discipline, area, n, offset, sort, with_weaker, verbatim)
     named = app.state.index.named(q, verbatim) if q.strip() else {}
     return {
         "results": [search.public(p) | {"named": named.get(p["id"], [])} for p in found.results],
@@ -368,8 +436,7 @@ def description(r: dict) -> str:
     listings = sorted((e for x in r["records"] for e in x.get("listings", [])), key=lambda e: e["id"])
     abstracts = [e["abstract"] for e in listings] + [x["abstract"] for x in r["records"] if x.get("abstract") and x["kind"] != "fellowship"]
     if abstracts:
-        text = " ".join(abstracts[0].split())
-        return text if len(text) <= DESCRIPTION_CHARS else text[:DESCRIPTION_CHARS].rsplit(" ", 1)[0] + "…"
+        return brief.excerpt(abstracts[0])
 
     def names(people: list[str]) -> str:
         return " and ".join(people) if len(people) <= 2 else f"{', '.join(people[:-1])}, and {people[-1]}"
@@ -450,11 +517,13 @@ def analytics_summary(
     return JSONResponse(counted, headers=PRIVATE)
 
 
+@app.head("/sitemap.xml", include_in_schema=False)
 @app.get("/sitemap.xml", include_in_schema=False)
 def sitemap(request: Request) -> Response:
     return app.state.sitemap.answer(request)
 
 
+@app.head("/card.png", include_in_schema=False)
 @app.get("/card.png", include_in_schema=False)
 def card() -> Response:
     if app.state.card is None:
@@ -484,6 +553,11 @@ if FRONTEND_DIR.exists():
     page = (FRONTEND_DIR / "index.html").read_text()
 
     llms = (FRONTEND_DIR / "llms.txt").read_text()
+    drawn = prerender.Drawn(DRAWN) if DRAWN.exists() else None
+    # A drawn page is read as soon as its styles come, so it asks for the font
+    # with them, not after, and is seldom seen in another first.
+    font = next(FRONTEND_DIR.glob("assets/instrument-sans-latin-wght-normal-*.woff2")).name
+    font_tag = f'<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/{font}" />'
     # A page's answer depends on Accept, so caches keep the two apart.
     VARY = {"Vary": "Accept"}
 
@@ -496,6 +570,7 @@ if FRONTEND_DIR.exists():
     def markdown(text: str, status_code: int = 200) -> Response:
         return Response(text, status_code=status_code, media_type="text/markdown; charset=utf-8", headers=VARY)
 
+    @app.head("/p/{number}", include_in_schema=False)
     @app.get("/p/{number}", response_class=HTMLResponse)
     def project_page(number: str, request: Request) -> Response:
         p = app.state.index.corpus.project(int(number)) if number.isdigit() else None
@@ -521,11 +596,12 @@ if FRONTEND_DIR.exists():
             f'<meta property="og:type" content="article" />' + app.state.preview_tags
         )
         body = prerender.project(r, similar)
-        return HTMLResponse(
-            page.replace(f"<title>{SITE}</title>", f"<title>{title}</title>{head}").replace('<div id="root">', f'<div id="root">{body}', 1),
-            headers=VARY,
-        )
+        html = page.replace(f"<title>{SITE}</title>", f"<title>{title}</title>{head}").replace('<div id="root">', f'<div id="root">{body}', 1)
+        if drawn:
+            html = html.replace("</title>", f"</title>{font_tag}", 1).replace("</body>", f"{drawn.script(r, similar)}</body>")
+        return HTMLResponse(html, headers=VARY)
 
+    @app.head("/", include_in_schema=False)
     @app.get("/", response_class=HTMLResponse)
     def search_page(request: Request) -> Response:
         if wants_markdown(request):
@@ -539,6 +615,8 @@ if FRONTEND_DIR.exists():
     shell = re.sub(r'<script(?! type="application/ld\+json").*?</script>\s*', "", page, flags=re.S)
     shell = re.sub(r'<div id="root">.*?</div>', '<div id="root">{body}</div>', shell, count=1, flags=re.S)
 
+    @app.head("/browse", include_in_schema=False)
+    @app.head("/browse/{year}", include_in_schema=False)
     @app.get("/browse", response_class=HTMLResponse)
     @app.get("/browse/{year}", response_class=HTMLResponse)
     def browse_page(year: str | None = None) -> Response:
@@ -560,6 +638,7 @@ if FRONTEND_DIR.exists():
         return HTMLResponse(html, headers={"Cache-Control": f"public, max-age={INDEX_MAX_AGE}"})
 
     # Agents also look for it here.
+    @app.head("/.well-known/llms.txt", include_in_schema=False)
     @app.get("/.well-known/llms.txt", include_in_schema=False)
     def well_known_llms() -> FileResponse:
         return FileResponse(FRONTEND_DIR / "llms.txt")

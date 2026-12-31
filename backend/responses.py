@@ -1,5 +1,6 @@
-"""What /api/search and /api/project return, as one definition the frontend
-shares.
+"""What /api/site/search and /api/project return, as one definition the
+frontend shares, and what /api/search returns to agents (AgentResponse), which
+the frontend does not use and frontend/public/llms.txt describes.
 
 The server does not validate its responses against these models: they would
 change what it sends (a field it leaves out would come back as null) and
@@ -237,6 +238,32 @@ class ProjectResponse(Model):
     """The projects most like it."""
 
 
+class Brief(Model):
+    """A project as an agent's search shows it (see brief)."""
+
+    url: str
+    """Its page, prowl.nu/p/<share>."""
+    title: str
+    """As the site shows it: "Untitled Project: ..." where no source prints
+    one."""
+    years: list[int]
+    """Of its records, earliest first."""
+    sources: list[Literal["grants", "expo", "theses", "nurj", "leopold"]]
+    """The source filters that keep it."""
+    students: list[str]
+    advisors: list[str]
+    disciplines: list[str]
+    """The ids of those it is filed under, the main one first."""
+    excerpt: str | None
+    """The start of its latest abstract."""
+
+
+class AgentResponse(Model):
+    total: int
+    """How many projects match, at every offset."""
+    results: list[Brief]
+
+
 class Untitled(GenerateJsonSchema):
     """Titles models only: a titled field would be a type of its own in
     TypeScript ("type Typed = string")."""
@@ -246,7 +273,7 @@ class Untitled(GenerateJsonSchema):
 
 
 def schema() -> dict:
-    """The JSON Schema of both responses, every model a definition, and
+    """The JSON Schema of both of the site's responses, every model a definition, and
     either response as ApiResponse."""
     pairs = [(SearchResponse, "serialization"), (ProjectResponse, "serialization")]
     refs, defs = models_json_schema(pairs, schema_generator=Untitled)

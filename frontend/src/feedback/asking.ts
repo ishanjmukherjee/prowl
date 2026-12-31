@@ -38,13 +38,15 @@ export function noteAsked(answered: boolean) {
 }
 
 // The feedback question as the search page puts it: why and where among the
-// results, the response it starts, and how far the visitor has got with it.
+// results, the response it starts, whether it has come into view, and how far
+// the visitor has got with it.
 export type Asking = {
   cause: AskCause
   slot: number // the results before it
   response: string
   found: Found | null
   text: string
+  seen: boolean
   state: 'asking' | 'writing' | 'sending' | 'failed' | 'sent' | 'closed'
 }
 
@@ -61,13 +63,14 @@ function askSlot() {
 // search: when they come back from a link they followed out of a result, or
 // when a query's results (ready, numbered seq) have been on screen for
 // ASK_WAIT_MS. Never on arrival or while they type, and not at all to a
-// browser that mayAsk rules out.
-export function useAsk(ready: boolean, seq: number) {
+// browser that mayAsk rules out. One already put is taken up as it was left.
+export function useAsk(ready: boolean, seq: number, left: Asking | null = null) {
   const [may] = useState(mayAsk)
-  const [asking, setAsking] = useState<Asking | null>(null)
+  // One left while it was sent can be sent again: nothing here hears how that went.
+  const [asking, setAsking] = useState(left?.state === 'sending' ? { ...left, state: 'writing' as const } : left)
   const waiting = may && !asking
   const put = useCallback((cause: AskCause) => {
-    const fresh: Asking = { cause, slot: askSlot(), response: randomId(), found: null, text: '', state: 'asking' }
+    const fresh: Asking = { cause, slot: askSlot(), response: randomId(), found: null, text: '', seen: false, state: 'asking' }
     setAsking((a) => a ?? fresh)
   }, [])
   useEffect(() => {
