@@ -12,12 +12,15 @@ The pipeline reads only what is saved under `data/raw/<source>/`, never the site
 
 Each source's parser writes `data/records/<source>.jsonl`, all in the shape `backend/pipeline/records.py` describes, and every later stage reads only those files.
 
-Git LFS holds `data/raw/`, `data/pdfs/` and the search index; clones skip the first two (`.lfsconfig`). Fetch a source with `git lfs pull -I "data/raw/<source>/**" -X ""`, and the hosted PDFs, which `upload_files.py` needs, with `git lfs pull -I "data/pdfs/**" -X ""`. A clone that won't run search can skip the index: `GIT_LFS_SKIP_SMUDGE=1 git clone ...`, then `git lfs pull -I data/index/vectors.npy`.
+Git LFS holds `data/raw/` and `data/pdfs/`, and clones skip both (`.lfsconfig`). Fetch a source with `git lfs pull -I "data/raw/<source>/**" -X ""`, and the hosted PDFs, which `upload_files.py` needs, with `git lfs pull -I "data/pdfs/**" -X ""`.
+
+LFS storage is short: GitHub includes 10 GiB across all the account's repositories, counts every version of a file ever pushed, and refuses pushes past that. Rewriting history frees nothing; only GitHub's support, or deleting the repository, does. So what is rewritten often doesn't belong in it. The search index was in it until 31 December 2026, a full copy for each version, and is now on R2 (`backend/index_file.py`); commits from before then need the LFS version, and GitHub may have purged it. Nothing deletes old versions from R2, whose free 10 GB holds about 30 of them beside the hosted PDFs.
 
 What isn't public stays in private repositories, also in Git LFS:
 
-- [`mmss-papers`](https://github.com/ishanjmukherjee/mmss-papers): the MMSS thesis library, behind a Northwestern login, read from a checkout at `mmss-papers-wt/mmss-papers` beside `grantsearch-wt`.
-- [`expo2020-videos`](https://github.com/ishanjmukherjee/expo2020-videos) and [`expo2022-videos`](https://github.com/ishanjmukherjee/expo2022-videos): Expo presentations' YouTube videos, which the students posted unlisted. `fetch_forager_videos.py` downloads into a checkout at `expo2022-videos-wt/expo2022-videos`.
+- [`mmss-papers`](https://github.com/ishanjmukherjee/mmss-papers): the MMSS thesis library, behind a Northwestern login, read from a checkout at `mmss-papers-wt/mmss-papers` beside `grantsearch-wt`. The papers alone, under the library's file names, are also in a private [Google Drive folder](https://drive.google.com/drive/folders/1hht11rS5st79RnCk4rVPMU1Ko9oPea_7), "Prowl: MMSS theses (mmss-papers)", and in the R2 bucket `prowl-private`, named by library item id, which has no public address and must not be given one.
+- [`expo2020-videos`](https://github.com/ishanjmukherjee/expo2020-videos): the 2020 Expo presentations' YouTube videos, which the students posted unlisted.
+- The 2022 Expo's videos, unlisted too, are stored in a private [Google Drive folder](https://drive.google.com/drive/folders/1OsRlgX1JWWv1LjOh459m3xWwpM3tUMNo) and not in Git, for want of LFS storage: `expo2022-videos` on GitHub is empty. The folder is a copy of the checkout `fetch_forager_videos.py` downloads into, `~/expo2022-videos-wt/expo2022-videos` on `fire-lightrail`, where `rclone` is signed in to the Drive as `gdrive`. To fetch them, or with the two paths swapped to send new ones: `rclone copy gdrive: <checkout> --drive-root-folder-id 1OsRlgX1JWWv1LjOh459m3xWwpM3tUMNo`, and `--exclude '/.git/**'` when sending. That sign-in can change anything in the Drive, so name the folder in every command. It uses rclone's shared Google client, which is to be heavily rate limited from 1 April 2027; after that it needs a client ID of its own.
 
 ## The API's shape
 

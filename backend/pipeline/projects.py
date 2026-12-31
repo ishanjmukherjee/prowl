@@ -64,6 +64,9 @@ Each project is a dict:
   fellowship project without one, its card's gloss.
   gloss is the text for the summary vector: the card's gloss when its body
   is abstracts, otherwise None.
+- skills: what the student who did it has shown they can do, as short phrases
+  read from its abstract (see pipeline.skills); empty for a project without
+  an abstract, or whose abstract shows none.
 
 Index rows are keyed by the card's owner (see rows).
 """
@@ -90,6 +93,7 @@ INDEX_DIR = DATA_DIR / "index"
 INDEX_MODEL = "voyage-4-large"
 DIM = 2048
 GENERATED = "generated"
+SKILLS = f"{GENERATED}/skills.jsonl"  # see pipeline.skills
 LINKS = DATA_DIR / "links.jsonl"
 # Hand edits to generated files, kept apart from them so regenerating those
 # cannot erase them. Each line is {file, id, patch, reason}: the file it
@@ -210,6 +214,7 @@ def load_projects() -> list[dict]:
     surg_cards, ay_urg_cards, poster_cards, thesis_cards, nurj_cards, leopold_cards = (
         load_jsonl(f"{GENERATED}/{name}.jsonl") for name in ("surg_cards", "ay_urg_cards", "poster_cards", "thesis_cards", "nurj_cards", "leopold_cards")
     )
+    skills = load_jsonl(SKILLS) if (DATA_DIR / SKILLS).exists() else {}
     links = same_links()
     # A grant may be linked to two listings of one poster: one link each.
     linked: dict[str, set[str]] = {}
@@ -259,7 +264,7 @@ def load_projects() -> list[dict]:
         listed = fold(entries(rs))
         title = fellowship_title(fellowships) if head["kind"] == "fellowship" else last_title(rs, listed)
         made_title = None if title else next((c["card"]["made_title"] for c in cards if c["card"].get("made_title")), None)
-        projects.append({"id": head["id"], "title": title, "made_title": made_title, "records": rs, "entries": listed, "cards": cards})
+        projects.append({"id": head["id"], "title": title, "made_title": made_title, "records": rs, "entries": listed, "cards": cards, "skills": skills.get(head["id"], {}).get("skills", [])})
     return sorted(projects, key=lambda p: order(records[p["id"]]))
 
 
@@ -282,11 +287,18 @@ def rows(p: dict) -> list[tuple[str, str, str]]:
     with the gloss as body when there is one, and a row per generated query.
 
     A full abstract is mostly specifics, which pull its vector away from
-    broad, topic-level queries; the summary row lets those queries find it."""
+    broad, topic-level queries; the summary row lets those queries find it.
+
+    A project with skills has one more row, "skills", its title and those,
+    under its first card's owner. A row for each skill beside it was tried in
+    December 2026: average precision rose 0.015 on hiring searches and 0.003
+    on method searches, for six times as many rows more."""
     out = []
     for c in p["cards"]:
         out.append((c["owner"], "doc", card_text(c["card"], c["body"])))
         if c["gloss"]:
             out.append((c["owner"], "summary", card_text(c["card"], c["gloss"])))
         out += [(c["owner"], "query", q) for q in c["card"]["queries"]]
+    if p["skills"] and p["cards"]:
+        out.append((p["cards"][0]["owner"], "skills", f"{p['title'] or p['made_title'] or ''}\nSkills: {'; '.join(p['skills'])}".strip()))
     return out

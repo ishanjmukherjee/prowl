@@ -209,10 +209,6 @@ export interface Thesis {
   students: string[]
   advisors: string[]
   abstract: string | null
-  /**
-   * An MMSS thesis's paper, which Prowl hosts at files.prowl.nu.
-   */
-  pdf: string | null
   department: string
   /**
    * As "2019-20".

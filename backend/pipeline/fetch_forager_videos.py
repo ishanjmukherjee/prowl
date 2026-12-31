@@ -4,10 +4,11 @@ Each nuexpo22 poster (pipeline.scrape_forager, data/raw/forager_nuexpo22/)
 links one recorded voiceover on YouTube in originalVoiceoverLink: 123
 posters, 123 videos. The students posted them unlisted, so like Expo 2020's
 (the private expo2020-videos repository) they are kept out of this public
-repository, in a checkout of the private expo2022-videos repository
-(https://github.com/ishanjmukherjee/expo2022-videos), read from
+repository, in a private Google Drive folder that AGENTS.md links and says
+how to copy to and from. This downloads into a local copy of that folder,
 EXPO2022_VIDEOS, by default expo2022-videos-wt/expo2022-videos beside this
-repository's grantsearch-wt. Each is saved under videos/<presentation id>/
+repository's grantsearch-wt; sending what is new to Drive is a step of its
+own. Each is saved under videos/<presentation id>/
 there as the video at up to 720p with its audio, its captions (uploaded or
 automatic, English) as .vtt, and yt-dlp's info JSON, the same way as
 pipeline.fetch_nurj_extra saves NURJ's videos, with videos/unavailable.json

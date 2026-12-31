@@ -34,7 +34,12 @@ What is measured follows from what the searcher is collecting:
   scored the same way (VIEWS): its results newest first, and its results from
   the last ENROLLED years alone.
 - The topics of eval_judge.APART's intents ("hiring") have a line of their
-  own and are in no other mean, so that adding them moves none of the others.
+  own and are in no other mean but the balanced one, so that adding them
+  moves none of the others.
+- Those means count every topic once, so an intent weighs by how many topics
+  happen to have been written for it. The balanced means count every intent
+  once, however many topics it has (see shares): over the same topics, which
+  shows what the uneven numbers do, and with APART's intents too.
 - Topics no project answers are left out of every mean above, since none of
   those measures is defined for them, and listed. For them the site can only
   do well by saying so, which it does not do; "separation" is how well the
@@ -52,8 +57,8 @@ run prints the report for one ranking: the site's ("hybrid"), or "bm25" or
 data/eval/runs/NAME.json, which git ignores. compare A B sets two saved runs
 side by side: each measure's means, how many topics went up and down, and p
 from a paired randomization test over topics (the chance of a difference
-this large if the two rankings were the same); then the topics that moved
-most. To judge a change to the ranking, save a run before it and one after.
+this large if the two rankings were the same); the same with every intent
+counted once; then the topics that moved most. To judge a change to the ranking, save a run before it and one after.
 
 Usage: uv run python -m eval_rank run [--ranker hybrid|bm25|dense] [--save NAME] [--topics]
        uv run python -m eval_rank compare A B [--measure R@20]
@@ -256,6 +261,17 @@ def pooled(rows: list[dict], measure: str) -> float | None:
     return sum(n * v for n, v in scored) / sum(n for n, _ in scored) if scored else None
 
 
+def shares(intents: list[str]) -> list[float]:
+    """What each topic counts for in a balanced mean, given every topic's
+    intent: each intent the same, shared evenly among its topics."""
+    return [1 / len(set(intents)) / intents.count(i) for i in intents]
+
+
+def balanced(rows: list[dict], measure: str) -> float:
+    """A measure's mean over topics with every intent counted once."""
+    return sum(w * topic_score(r, measure) for w, r in zip(shares([r["intent"] for r in rows]), rows))
+
+
 def report(run: dict, per_topic: bool) -> None:
     every = run["topics"]
     apart = {k: r for k, r in every.items() if r["intent"] in eval_judge.APART}
@@ -275,6 +291,15 @@ def report(run: dict, per_topic: bool) -> None:
     intents = list(dict.fromkeys(r["intent"] for r in answered.values()))
     for name, group in [(i, [r for r in answered.values() if r["intent"] == i]) for i in intents] + [("all", list(answered.values()))]:
         print(f"{name:12} {len(group):6} " + " ".join(f"{average(group, m):>8}" for m in MEASURES) + f" {average(group, 'R@20', worst=True):>11}")
+
+    whole = list(answered.values())
+    more = [r for r in apart.values() if r["relevant"]]
+    print(f"\n{'weighting':32} " + " ".join(f"{m:>8}" for m in MEASURES))
+    print(f"{'every topic once (all, above)':32} " + " ".join(f"{average(whole, m):>8}" for m in MEASURES))
+    print(f"{'every intent once':32} " + " ".join(f"{balanced(whole, m):8.3f}" for m in MEASURES))
+    if more:
+        print(f"{'  and ' + ', '.join(dict.fromkeys(r['intent'] for r in more)):32} " + " ".join(f"{balanced(whole + more, m):8.3f}" for m in MEASURES))
+    print(f"share of the first by intent, where the second gives each {1 / len(intents):.0%}: " + ", ".join(f"{i} {sum(r['intent'] == i for r in whole) / len(whole):.0%}" for i in intents))
 
     adv = [r for r in answered.values() if r["intent"] == "advisor"]
     if adv:
@@ -321,7 +346,7 @@ def report(run: dict, per_topic: bool) -> None:
 def compare(a: dict, b: dict, name_a: str, name_b: str, measure: str) -> None:
     shared = [k for k in a["topics"] if k in b["topics"] and a["topics"][k]["relevant"]]
     apart = [k for k in shared if a["topics"][k]["intent"] in eval_judge.APART]
-    print(f"{name_a} ({a['ranker']}) against {name_b} ({b['ranker']}) on {len(shared) - len(apart)} topics with answers" + (f", and {len(apart)} apart, in the students measures alone" if apart else ""))
+    print(f"{name_a} ({a['ranker']}) against {name_b} ({b['ranker']}) on {len(shared) - len(apart)} topics with answers" + (f", and {len(apart)} apart, in the students measures and the balanced ones alone" if apart else ""))
     print(f"{'measure':20} {name_a[:10]:>10} {name_b[:10]:>10} {'change':>8} {'up':>4} {'down':>5} {'p':>7}")
     for m in MEASURES + ("advisors@10", "advisors@20", "recent advisors@10", "fields@10", "students@10", "students@20"):
         # As in the report: advisor measures over advisor topics, fields over curiosity topics.
@@ -333,6 +358,13 @@ def compare(a: dict, b: dict, name_a: str, name_b: str, measure: str) -> None:
             continue
         deltas = [y - x for x, y in pairs]
         print(f"{m:20} {mean(x for x, _ in pairs):10.3f} {mean(y for _, y in pairs):10.3f} {mean(deltas):+8.3f} {sum(d > 1e-9 for d in deltas):4} {sum(d < -1e-9 for d in deltas):5} {randomization(deltas):7.3f}")
+    print(f"\nevery intent once, {', '.join(eval_judge.APART)} too:")
+    weights = shares([a["topics"][k]["intent"] for k in shared])
+    for m in MEASURES:
+        pairs = [(topic_score(a["topics"][k], m), topic_score(b["topics"][k], m)) for k in shared]
+        # Weighing the differences before their signs are flipped tests the weighted mean itself.
+        deltas = [w * (y - x) for w, (x, y) in zip(weights, pairs)]
+        print(f"{m:20} {sum(w * x for w, (x, _) in zip(weights, pairs)):10.3f} {sum(w * y for w, (_, y) in zip(weights, pairs)):10.3f} {sum(deltas):+8.3f} {'':10} {randomization(deltas):7.3f}")
     moved = sorted(((topic_score(b["topics"][k], measure) - topic_score(a["topics"][k], measure), k) for k in shared), key=lambda x: -abs(x[0]))
     print(f"\ntopics that moved most on {measure}:")
     for d, k in moved[:10]:

@@ -95,7 +95,7 @@ class Together:
 
     def __init__(self, dense: search.Dense) -> None:
         self.dense = dense
-        self.bests: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+        self.bests: dict[str, tuple[np.ndarray, ...]] = {}
 
     def prepare(self, texts: Iterable[str]) -> None:
         texts = [t for t in dict.fromkeys(texts) if t not in self.bests]

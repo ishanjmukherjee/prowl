@@ -2,19 +2,21 @@
 
 Each card that stands for a project (see pipeline.projects) gets one
 document vector, one summary vector if its owner has a gloss, and one vector
-per generated query, keyed by the card's owner (pipeline.projects.rows):
+per generated query, and each project with skills one for those, keyed by the
+card's owner (pipeline.projects.rows):
 
-- Document and summary: embedded as documents.
+- Document, summary and skills: embedded as documents.
 - Query: embedded as a query, like user queries, since they stand in for them.
 
 User queries are embedded at search time with QUERY_MODEL, which shares
 INDEX_MODEL's embedding space. Title-only grants whose card is a refusal get
 no vectors; they are found by BM25 alone. Writes L2-normalized vectors as
-float16 (small enough to commit) to data/index/vectors.npy and, row for row,
-{id, kind, text} to data/index/vectors.jsonl. Rows whose (id, kind, text) is
+float16 to data/index/vectors.npy and, row for row, {id, kind, text} to
+data/index/vectors.jsonl, then uploads the vectors to R2, as git tracks only
+their hash (see index_file). Rows whose (id, kind, text) is
 already in the index keep their vector, so only new or changed rows are sent
-to the API. Needs VOYAGE_API_KEY, but for --check, which only counts the rows
-that would be sent.
+to the API. Needs VOYAGE_API_KEY and what pipeline.upload_files needs, but for
+--check, which only counts the rows that would be sent.
 
 Usage: uv run --env-file ../.env python -m pipeline.embed [--check]
 """
@@ -27,6 +29,8 @@ import time
 import httpx
 import numpy as np
 
+import index_file
+from pipeline import upload_index
 from pipeline.projects import DIM, INDEX_DIR, INDEX_MODEL, load_projects, rows
 
 URL = "https://api.voyageai.com/v1/embeddings"
@@ -63,34 +67,37 @@ def embed(client: httpx.Client, texts: list[str], input_type: str) -> np.ndarray
 
 def main() -> None:
     all_rows = [row for p in load_projects() for row in rows(p)]
-    docs, summaries, queries = ([(owner, t) for owner, k, t in all_rows if k == kind] for kind in ("doc", "summary", "query"))  # (owner, text)
+    # Each kind's rows, as (owner, text), in the order the index holds them:
+    # search needs the documents and summaries first.
+    kinds = {kind: [(owner, t) for owner, k, t in all_rows if k == kind] for kind in ("doc", "summary", "skills", "query")}
 
     known = {}  # (id, kind, text) -> vector already in the index
-    if (INDEX_DIR / "vectors.npy").exists():
+    if index_file.POINTER.exists():
         index_rows = map(json.loads, (INDEX_DIR / "vectors.jsonl").open())
-        known = {(r["id"], r["kind"], r["text"]): v for r, v in zip(index_rows, np.load(INDEX_DIR / "vectors.npy"))}
+        known = {(r["id"], r["kind"], r["text"]): v for r, v in zip(index_rows, np.load(index_file.ensure()), strict=True)}
 
     if "--check" in sys.argv:
-        for kind, kind_rows in (("doc", docs), ("summary", summaries), ("query", queries)):
+        for kind, kind_rows in kinds.items():
             new = {t for pid, t in kind_rows if (pid, kind, t) not in known}
             print(f"{kind}: {len(kind_rows) - len(new)} reused, {len(new)} to embed")
         return
     vecs = {}
     with httpx.Client(headers={"Authorization": f"Bearer {os.environ['VOYAGE_API_KEY']}"}, timeout=120) as client:
-        for kind, kind_rows, input_type in (("doc", docs, "document"), ("summary", summaries, "document"), ("query", queries, "query")):
+        for kind, kind_rows in kinds.items():
             new = sorted({t for pid, t in kind_rows if (pid, kind, t) not in known})
             print(f"{kind}: {len(kind_rows) - len(new)} reused, {len(new)} to embed", flush=True)
-            vecs[kind] = dict(zip(new, embed(client, new, input_type)))
+            vecs[kind] = dict(zip(new, embed(client, new, "query" if kind == "query" else "document")))
 
     INDEX_DIR.mkdir(exist_ok=True)
-    kinds = (("doc", docs), ("summary", summaries), ("query", queries))
-    out = [known.get((pid, kind, t), vecs[kind].get(t)) for kind, kind_rows in kinds for pid, t in kind_rows]
-    np.save(INDEX_DIR / "vectors.npy", np.vstack(out).astype(np.float16))
+    out = [known.get((pid, kind, t), vecs[kind].get(t)) for kind, kind_rows in kinds.items() for pid, t in kind_rows]
+    np.save(index_file.VECTORS, np.vstack(out).astype(np.float16))
     with (INDEX_DIR / "vectors.jsonl").open("w") as f:
-        for kind, kind_rows in kinds:
+        for kind, kind_rows in kinds.items():
             for pid, text in kind_rows:
                 f.write(json.dumps({"id": pid, "kind": kind, "text": text}) + "\n")
-    print(f"{len(docs)} doc + {len(summaries)} summary + {len(queries)} query vectors -> {INDEX_DIR}")
+    print(" + ".join(f"{len(kind_rows)} {kind}" for kind, kind_rows in kinds.items()) + f" vectors -> {INDEX_DIR}")
+    index_file.write_pointer()
+    upload_index.main()
 
 
 if __name__ == "__main__":

@@ -146,8 +146,8 @@ export function Result({
 
   // The links to a section's sources: each listing's page in its program, a
   // thesis's paper, report or list, a paper's PDF and post. Brief, they don't
-  // name the section's source and year (see below for when). A thesis the
-  // MMSS library catalogues twice links the library once.
+  // name the section's source and year (see below for when). Theses the MMSS
+  // library has only catalog entries for link its front page once.
   function sources(s: Section, brief: boolean): SourceLink[] {
     const label = (name: string, what: string, own = true) =>
       brief && own ? what[0].toUpperCase() + what.slice(1) : `${name} ${what}`
@@ -162,13 +162,9 @@ export function Result({
           sourceLink(e.id, e.source, e.url, label(name, what, own), true),
         ]
       }),
-      // A record's PDF that Prowl hosts comes first, then where it is from.
+      // A paper's PDF, which Prowl hosts, comes before where it is from.
       ...(s.records ?? []).flatMap((r) =>
-        r.kind === 'thesis' && r.pdf
-          ? [sourceLink(r.id, 'thesis-pdf', r.pdf, brief ? 'Thesis' : `Thesis ${r.year}`, true)]
-          : r.kind === 'paper' && r.pdf
-            ? [sourceLink(r.id, 'nurj-pdf', r.pdf, label(`NURJ ${r.year}`, 'paper'), true)]
-            : [],
+        r.kind === 'paper' && r.pdf ? [sourceLink(r.id, 'nurj-pdf', r.pdf, label(`NURJ ${r.year}`, 'paper'), true)] : [],
       ),
       // A fellowship's links are the lists of fellows and the faculty's
       // offer, which the card gives apart.
@@ -176,7 +172,7 @@ export function Result({
         r.kind === 'grant'
           ? [winnersLink(r)]
           : r.kind === 'thesis'
-            ? [thesisLink(r)]
+            ? [thesisLink(r, brief)]
             : r.kind === 'paper'
               ? [sourceLink(r.id, r.source, r.url, label(`NURJ ${r.year}`, paperLink(r)))]
               : [],

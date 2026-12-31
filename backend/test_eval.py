@@ -6,6 +6,7 @@ Usage: uv run --with pytest pytest test_eval.py
 import json
 
 import numpy as np
+import pytest
 import torch
 
 import eval_index
@@ -136,6 +137,12 @@ def test_pooling_weighs_a_topic_by_its_students():
     assert eval_rank.pooled([row(0, None)], "students@20") is None
 
 
+def test_a_balanced_mean_counts_an_intent_once_however_many_topics_it_has():
+    assert eval_rank.shares(["advisor", "advisor", "story"]) == [0.25, 0.25, 0.5]
+    row = lambda intent, score: {"intent": intent, "forms": {f: {"R@20": score} for f in eval_rank.FORMS}}
+    assert eval_rank.balanced([row("advisor", 1.0)] * 9 + [row("story", 0.0)], "R@20") == pytest.approx(0.5)
+
+
 def test_randomization_sees_a_steady_gain_and_not_noise():
     assert eval_rank.randomization([0.1] * 20) < 0.01
     assert eval_rank.randomization([0.1, -0.1] * 10) == 1.0
@@ -182,6 +189,8 @@ def test_scores_made_together_are_the_dense_sides_own(monkeypatch):
     dense = search.Dense.__new__(search.Dense)
     dense.size, dense.row_project = 5, rows
     dense.row_is_doc = np.array([True, True, False, True, False, True, False, False])
+    dense.row_is_skills = np.array([False, False, True, False, False, False, False, False])
+    dense.row_is_query = ~(dense.row_is_doc | dense.row_is_skills)
     dense.vecs = torch.from_numpy(rng.standard_normal((len(rows), 16)).astype(np.float16))
     dense.lengths = np.linalg.norm(dense.vecs.numpy().astype(np.float32), axis=1)
     dense.embed = lambda text: np.random.default_rng(len(text)).standard_normal(16).astype(np.float32)

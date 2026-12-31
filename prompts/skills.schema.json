@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "properties": {
+    "projects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "n": {"type": "integer"},
+          "skills": {"type": "array", "items": {"type": "string"}}
+        },
+        "required": ["n", "skills"]
+      }
+    }
+  },
+  "required": ["projects"]
+}

@@ -19,11 +19,15 @@ data/*_run.log
 # Rendered pages for reading
 data/cache/
 
-# MMSS papers, copied from the mmss-papers checkout by pipeline.mmss_pdfs
+# The index's vectors, fetched from R2 (backend/index_file.py)
+data/index/vectors.npy
+data/index/*.part
+
+# MMSS papers, which are not public (see docs/sources.md)
 data/pdfs/mmss/
 
 # Expo posters, copied from data/raw by pipeline.expo_pdfs
-data/pdfs/expo/
+data/pdfs/expo-*.pdf
 
 # Per-query ranks written by eval_names run
 data/eval/names_ranks.jsonl

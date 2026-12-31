@@ -23,12 +23,10 @@ RUN uv sync --frozen --no-group pipeline --no-cache
 COPY backend/pipeline/query_model.py pipeline/
 RUN python -c "from huggingface_hub import snapshot_download; from pipeline.query_model import QUERY_MODEL, QUERY_MODEL_REVISION; snapshot_download(QUERY_MODEL, revision=QUERY_MODEL_REVISION)"
 ENV HF_HUB_OFFLINE=1
-# Railway checks out LFS files as pointers; fetch what this one stands for.
-COPY backend/fetch_lfs.py ./
-COPY data/index/vectors.npy /app/lfs/
-RUN python fetch_lfs.py /app/lfs/vectors.npy
+COPY backend/index_file.py ./
+COPY data/index/vectors.sha256 /app/data/index/
+RUN python index_file.py
 COPY data/ /app/data/
-RUN ln -sf /app/lfs/vectors.npy /app/data/index/vectors.npy
 COPY backend/ ./
 # torch otherwise starts a thread per host core, far more than the service's CPU limit.
 ENV OMP_NUM_THREADS=4
