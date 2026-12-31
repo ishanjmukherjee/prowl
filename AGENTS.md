@@ -20,7 +20,7 @@ What isn't public stays in private repositories, also in Git LFS:
 
 - [`mmss-papers`](https://github.com/ishanjmukherjee/mmss-papers): the MMSS thesis library, behind a Northwestern login, read from a checkout at `mmss-papers-wt/mmss-papers` beside `grantsearch-wt`.
 - [`expo2020-videos`](https://github.com/ishanjmukherjee/expo2020-videos): the 2020 Expo presentations' YouTube videos, which the students posted unlisted.
-- The 2022 Expo's videos, unlisted too, are not in Git: `expo2022-videos` on GitHub is empty. They are only in the checkout `fetch_forager_videos.py` downloads into, `~/expo2022-videos-wt/expo2022-videos` on `fire-lightrail`, so don't delete it. Their captions and metadata are also in a private [Google Drive folder](https://drive.google.com/drive/folders/1OsRlgX1JWWv1LjOh459m3xWwpM3tUMNo).
+- The 2022 Expo's videos, unlisted too, are stored in a private [Google Drive folder](https://drive.google.com/drive/folders/1OsRlgX1JWWv1LjOh459m3xWwpM3tUMNo) and not in Git, for want of LFS storage: `expo2022-videos` on GitHub is empty. The folder is a copy of the checkout `fetch_forager_videos.py` downloads into, `~/expo2022-videos-wt/expo2022-videos` on `fire-lightrail`, where `rclone` is signed in to the Drive as `gdrive`. To fetch them, or with the two paths swapped to send new ones: `rclone copy gdrive: <checkout> --drive-root-folder-id 1OsRlgX1JWWv1LjOh459m3xWwpM3tUMNo`, and `--exclude '/.git/**'` when sending. That sign-in can change anything in the Drive, so name the folder in every command. It uses rclone's shared Google client, which is to be heavily rate limited from 1 April 2027; after that it needs a client ID of its own.
 
 ## The API's shape
 
