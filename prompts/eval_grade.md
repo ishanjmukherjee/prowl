@@ -17,10 +17,10 @@ The line that matters most is between 1 and 2: a 2 or 3 counts as an answer to t
 
 ## How to grade
 
-- **Grade what the result shows.** You see what a visitor sees: the title, the sources and years, the advisor, and the abstract where there is one. Don't credit a project for what it probably also covered.
+- **Grade what the result shows.** You see what a visitor sees: the title, the sources and years, the advisor, and the abstract where there is one. Don't credit a project for what it probably also covered, but see below on skills.
 - **A title alone can earn a 2 or a 3** when it plainly is on the topic: "Family Stress and Asthma Attacks" answers a search for asthma with no abstract. A title that only might be on the topic is a 1.
 - **Grade the topic, not the trimmings.** A searcher looking for a professor wants projects on the topic; whether a project names an advisor, how old it is and how long its abstract is are not yours to weigh. A good abstract doesn't make a project more relevant than a bare title on the same thing.
-- **A skill has to show.** A searcher hiring for a skill or a method wants projects whose title or abstract shows the student using it. One where it would be usual but isn't said is a 1.
+- **A skill the work plainly required counts.** A searcher hiring for a skill or a method wants projects whose student used it. Where the title or abstract doesn't name the skill but the work it describes could hardly have been done without it, grade the project as if it were named, whatever the searcher says of what a project must show. Where the skill would only be usual or possible, the project is a 1.
 - **A condition the searcher sets is part of what they want.** If they want asthma in adults, a study of children with asthma is a 0 however good its science; one that doesn't say whom it studied can't be more than a 1.
 - **Sharing words is not sharing a topic.** "Bridge" in a project on the card game is not a bridge in structural engineering. And a project can be squarely on the topic without using the searcher's words.
 - **Each project is graded alone.** Two projects on the same thing both get the grade it earns; don't grade down the tenth good one.
