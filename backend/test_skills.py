@@ -55,3 +55,10 @@ def test_every_line_is_a_short_list_of_phrases():
         assert set(x) == {"id", "key", "skills", "model"}
         assert len(x["skills"]) <= 12, x["id"]
         assert all(s == s.strip() and 0 < len(s) <= 200 for s in x["skills"]), x["id"]
+
+
+def test_no_result_shows_skills():
+    import corpus
+
+    p = next(p for p in corpus.load().projects if p["skills"])
+    assert "skills" in p and "skills" not in json.dumps(search.public(p))

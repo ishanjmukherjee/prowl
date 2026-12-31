@@ -1964,6 +1964,7 @@
 {"topic": "t004", "need": "b73b5230d9", "project": "expo-2016-118", "key": "33b71fe52b", "judge": "claude", "grade": 0}
 {"topic": "t004", "need": "b73b5230d9", "project": "expo-2016-118", "key": "33b71fe52b", "judge": "gemini", "grade": 0}
 {"topic": "t004", "need": "b73b5230d9", "project": "expo-2017-034", "key": "04916d8063", "judge": "claude", "grade": 0}
+{"topic": "t004", "need": "b73b5230d9", "project": "expo-2017-034", "key": "04916d8063", "judge": "gemini", "grade": 0}
 {"topic": "t004", "need": "b73b5230d9", "project": "expo-2017-043", "key": "7e4c770f1a", "judge": "claude", "grade": 0}
 {"topic": "t004", "need": "b73b5230d9", "project": "expo-2017-074", "key": "4a157c2ca2", "judge": "claude", "grade": 0}
 {"topic": "t004", "need": "b73b5230d9", "project": "expo-2017-075", "key": "602d8cc27f", "judge": "claude", "grade": 1}
@@ -2574,6 +2575,7 @@
 {"topic": "t004", "need": "b73b5230d9", "project": "symposium-2003-018", "key": "de1d7bd2bf", "judge": "claude", "grade": 1}
 {"topic": "t004", "need": "b73b5230d9", "project": "symposium-2003-018", "key": "de1d7bd2bf", "judge": "gemini", "grade": 1}
 {"topic": "t004", "need": "b73b5230d9", "project": "symposium-2003-085", "key": "c29d3f0169", "judge": "claude", "grade": 0}
+{"topic": "t004", "need": "b73b5230d9", "project": "symposium-2003-085", "key": "c29d3f0169", "judge": "gemini", "grade": 0}
 {"topic": "t004", "need": "b73b5230d9", "project": "symposium-2003-115", "key": "11ed987920", "judge": "claude", "grade": 0}
 {"topic": "t004", "need": "b73b5230d9", "project": "symposium-2003-137", "key": "aac44da9b2", "judge": "claude", "grade": 0}
 {"topic": "t004", "need": "b73b5230d9", "project": "symposium-2003-140", "key": "b895504df2", "judge": "claude", "grade": 1}
@@ -14394,6 +14396,7 @@
 {"topic": "t028", "need": "2adb019850", "project": "expo-2016-004", "key": "873c229e9c", "judge": "claude", "grade": 1}
 {"topic": "t028", "need": "2adb019850", "project": "expo-2016-004", "key": "873c229e9c", "judge": "gemini", "grade": 1}
 {"topic": "t028", "need": "2adb019850", "project": "expo-2016-098", "key": "8cde187e87", "judge": "claude", "grade": 0}
+{"topic": "t028", "need": "2adb019850", "project": "expo-2016-098", "key": "8cde187e87", "judge": "gemini", "grade": 0}
 {"topic": "t028", "need": "2adb019850", "project": "expo-2017-075", "key": "602d8cc27f", "judge": "claude", "grade": 0}
 {"topic": "t028", "need": "2adb019850", "project": "expo-2017-094", "key": "0ac5e9e9c9", "judge": "claude", "grade": 0}
 {"topic": "t028", "need": "2adb019850", "project": "expo-2018-020", "key": "20fc13f589", "judge": "claude", "grade": 0}
@@ -15252,6 +15255,7 @@
 {"topic": "t030", "need": "1cd048fbdf", "project": "expo-2013-085", "key": "fb5794d731", "judge": "claude", "grade": 0}
 {"topic": "t030", "need": "1cd048fbdf", "project": "expo-2013-099", "key": "f899c329c3", "judge": "claude", "grade": 0}
 {"topic": "t030", "need": "1cd048fbdf", "project": "expo-2013-104", "key": "12182f837a", "judge": "claude", "grade": 0}
+{"topic": "t030", "need": "1cd048fbdf", "project": "expo-2013-104", "key": "12182f837a", "judge": "gemini", "grade": 0}
 {"topic": "t030", "need": "1cd048fbdf", "project": "expo-2013-131", "key": "34e2e689df", "judge": "claude", "grade": 0}
 {"topic": "t030", "need": "1cd048fbdf", "project": "expo-2014-015", "key": "ccaa40becc", "judge": "claude", "grade": 0}
 {"topic": "t030", "need": "1cd048fbdf", "project": "expo-2014-060", "key": "28d47d4f15", "judge": "claude", "grade": 0}
@@ -18286,6 +18290,7 @@
 {"topic": "t038", "need": "518594cdd3", "project": "econ-2017-006", "key": "ab2870eb9a", "judge": "claude", "grade": 0}
 {"topic": "t038", "need": "518594cdd3", "project": "econ-2017-014", "key": "71d387fb7d", "judge": "claude", "grade": 0}
 {"topic": "t038", "need": "518594cdd3", "project": "econ-2019-008", "key": "0d3e6d93e7", "judge": "claude", "grade": 0}
+{"topic": "t038", "need": "518594cdd3", "project": "econ-2019-008", "key": "0d3e6d93e7", "judge": "gemini", "grade": 0}
 {"topic": "t038", "need": "518594cdd3", "project": "econ-2021-014", "key": "5561e61302", "judge": "claude", "grade": 0}
 {"topic": "t038", "need": "518594cdd3", "project": "econ-2022-028", "key": "5bb58d8b07", "judge": "claude", "grade": 0}
 {"topic": "t038", "need": "518594cdd3", "project": "econ-2023-002", "key": "29418b592d", "judge": "claude", "grade": 0}
@@ -18671,6 +18676,7 @@
 {"topic": "t038", "need": "518594cdd3", "project": "symposium-2008-126", "key": "b92c529daa", "judge": "claude", "grade": 0}
 {"topic": "t038", "need": "518594cdd3", "project": "symposium-2008-138", "key": "03c044c8cb", "judge": "claude", "grade": 0}
 {"topic": "t038", "need": "518594cdd3", "project": "symposium-2009-021", "key": "1c93b3476e", "judge": "claude", "grade": 0}
+{"topic": "t038", "need": "518594cdd3", "project": "symposium-2009-021", "key": "1c93b3476e", "judge": "gemini", "grade": 0}
 {"topic": "t038", "need": "518594cdd3", "project": "symposium-2009-074", "key": "8b457e085f", "judge": "claude", "grade": 0}
 {"topic": "t038", "need": "518594cdd3", "project": "symposium-2009-084", "key": "f42e49e618", "judge": "claude", "grade": 0}
 {"topic": "t038", "need": "518594cdd3", "project": "symposium-2009-089", "key": "634c40bf11", "judge": "claude", "grade": 0}
@@ -19894,6 +19900,7 @@
 {"topic": "t040", "need": "0293e52abf", "project": "symposium-2011-041", "key": "9605bb1cf4", "judge": "claude", "grade": 3}
 {"topic": "t040", "need": "0293e52abf", "project": "symposium-2011-041", "key": "9605bb1cf4", "judge": "gemini", "grade": 3}
 {"topic": "t040", "need": "0293e52abf", "project": "symposium-2011-046", "key": "5d7f74844c", "judge": "claude", "grade": 1}
+{"topic": "t040", "need": "0293e52abf", "project": "symposium-2011-046", "key": "5d7f74844c", "judge": "gemini", "grade": 0}
 {"topic": "t040", "need": "0293e52abf", "project": "symposium-2011-069", "key": "83de9be04a", "judge": "claude", "grade": 0}
 {"topic": "t040", "need": "0293e52abf", "project": "symposium-2011-084", "key": "248fdbb7bb", "judge": "claude", "grade": 0}
 {"topic": "t041", "need": "b463c62d1b", "project": "ayurg-2006-010", "key": "e40a9584d7", "judge": "claude", "grade": 1}
@@ -19951,6 +19958,7 @@
 {"topic": "t041", "need": "b463c62d1b", "project": "expo-2013-009", "key": "01709abdd4", "judge": "claude", "grade": 0}
 {"topic": "t041", "need": "b463c62d1b", "project": "expo-2013-010", "key": "011b5ac64b", "judge": "claude", "grade": 0}
 {"topic": "t041", "need": "b463c62d1b", "project": "expo-2013-011", "key": "04b80f162d", "judge": "claude", "grade": 0}
+{"topic": "t041", "need": "b463c62d1b", "project": "expo-2013-011", "key": "04b80f162d", "judge": "gemini", "grade": 0}
 {"topic": "t041", "need": "b463c62d1b", "project": "expo-2013-014", "key": "14f3397dd6", "judge": "claude", "grade": 0}
 {"topic": "t041", "need": "b463c62d1b", "project": "expo-2013-027", "key": "328ca904ba", "judge": "claude", "grade": 0}
 {"topic": "t041", "need": "b463c62d1b", "project": "expo-2013-077", "key": "f42c9936d7", "judge": "claude", "grade": 0}
@@ -21860,6 +21868,7 @@
 {"topic": "t044", "need": "42e8d6d89e", "project": "symposium-2008-134", "key": "8e76dbb70d", "judge": "claude", "grade": 1}
 {"topic": "t044", "need": "42e8d6d89e", "project": "symposium-2008-134", "key": "8e76dbb70d", "judge": "gemini", "grade": 0}
 {"topic": "t044", "need": "42e8d6d89e", "project": "symposium-2009-033", "key": "4618c0a54c", "judge": "claude", "grade": 0}
+{"topic": "t044", "need": "42e8d6d89e", "project": "symposium-2009-033", "key": "4618c0a54c", "judge": "gemini", "grade": 0}
 {"topic": "t044", "need": "42e8d6d89e", "project": "symposium-2009-094", "key": "8957700068", "judge": "claude", "grade": 1}
 {"topic": "t044", "need": "42e8d6d89e", "project": "symposium-2009-094", "key": "8957700068", "judge": "gemini", "grade": 0}
 {"topic": "t044", "need": "42e8d6d89e", "project": "symposium-2009-134", "key": "96dae0daa4", "judge": "claude", "grade": 1}
@@ -26762,6 +26771,7 @@
 {"topic": "t051", "need": "a85bf7b880", "project": "expo-2012-118", "key": "7e49e5660a", "judge": "claude", "grade": 0}
 {"topic": "t051", "need": "a85bf7b880", "project": "expo-2013-009", "key": "01709abdd4", "judge": "claude", "grade": 0}
 {"topic": "t051", "need": "a85bf7b880", "project": "expo-2013-049", "key": "25be9c9d97", "judge": "claude", "grade": 0}
+{"topic": "t051", "need": "a85bf7b880", "project": "expo-2013-049", "key": "25be9c9d97", "judge": "gemini", "grade": 0}
 {"topic": "t051", "need": "a85bf7b880", "project": "expo-2013-051", "key": "666b8fc571", "judge": "claude", "grade": 1}
 {"topic": "t051", "need": "a85bf7b880", "project": "expo-2013-051", "key": "666b8fc571", "judge": "gemini", "grade": 1}
 {"topic": "t051", "need": "a85bf7b880", "project": "expo-2013-054", "key": "5bfda8d2d7", "judge": "claude", "grade": 1}
@@ -26846,6 +26856,7 @@
 {"topic": "t051", "need": "a85bf7b880", "project": "expo-2016-080", "key": "cc0ead7c18", "judge": "claude", "grade": 1}
 {"topic": "t051", "need": "a85bf7b880", "project": "expo-2016-086", "key": "c566d74080", "judge": "claude", "grade": 0}
 {"topic": "t051", "need": "a85bf7b880", "project": "expo-2016-088", "key": "4ba1ca09e7", "judge": "claude", "grade": 0}
+{"topic": "t051", "need": "a85bf7b880", "project": "expo-2016-088", "key": "4ba1ca09e7", "judge": "gemini", "grade": 0}
 {"topic": "t051", "need": "a85bf7b880", "project": "expo-2016-090", "key": "21952aa022", "judge": "claude", "grade": 0}
 {"topic": "t051", "need": "a85bf7b880", "project": "expo-2016-094", "key": "eea08b1b52", "judge": "claude", "grade": 1}
 {"topic": "t051", "need": "a85bf7b880", "project": "expo-2016-099", "key": "3ef4852790", "judge": "claude", "grade": 1}
@@ -27359,6 +27370,7 @@
 {"topic": "t051", "need": "a85bf7b880", "project": "mmss-2023-007", "key": "2f901a10f2", "judge": "gemini", "grade": 0}
 {"topic": "t051", "need": "a85bf7b880", "project": "nurj:issuu-2004-2005-17", "key": "b72b3940a9", "judge": "claude", "grade": 0}
 {"topic": "t051", "need": "a85bf7b880", "project": "nurj:issuu-2005-2006-13", "key": "31ca296b62", "judge": "claude", "grade": 0}
+{"topic": "t051", "need": "a85bf7b880", "project": "nurj:issuu-2005-2006-13", "key": "31ca296b62", "judge": "gemini", "grade": 0}
 {"topic": "t051", "need": "a85bf7b880", "project": "nurj:issuu-nurj_2017-2018-11", "key": "d7e06ced9e", "judge": "claude", "grade": 1}
 {"topic": "t051", "need": "a85bf7b880", "project": "nurj:issuu-nurj_2017-2018-11", "key": "d7e06ced9e", "judge": "gemini", "grade": 0}
 {"topic": "t051", "need": "a85bf7b880", "project": "nurj:nurj-1933", "key": "307e5bb513", "judge": "claude", "grade": 0}
@@ -28203,6 +28215,7 @@
 {"topic": "t052", "need": "55f3b9af28", "project": "expo-2019-054", "key": "ae0c4f18d1", "judge": "gemini", "grade": 0}
 {"topic": "t052", "need": "55f3b9af28", "project": "expo-2019-056", "key": "483790a164", "judge": "claude", "grade": 0}
 {"topic": "t052", "need": "55f3b9af28", "project": "expo-2019-085", "key": "e1b479d0d7", "judge": "claude", "grade": 0}
+{"topic": "t052", "need": "55f3b9af28", "project": "expo-2019-085", "key": "e1b479d0d7", "judge": "gemini", "grade": 0}
 {"topic": "t052", "need": "55f3b9af28", "project": "expo-2019-113", "key": "caab5ed0d5", "judge": "claude", "grade": 0}
 {"topic": "t052", "need": "55f3b9af28", "project": "expo-2019-124", "key": "6b7d1030fc", "judge": "claude", "grade": 0}
 {"topic": "t052", "need": "55f3b9af28", "project": "expo-2019-140", "key": "25da7c15c4", "judge": "claude", "grade": 0}
@@ -35661,6 +35674,7 @@
 {"topic": "t060", "need": "5c0bed28af", "project": "expo-2024-038", "key": "c045451882", "judge": "claude", "grade": 0}
 {"topic": "t060", "need": "5c0bed28af", "project": "expo-2024-060", "key": "a3157e7fba", "judge": "claude", "grade": 0}
 {"topic": "t060", "need": "5c0bed28af", "project": "expo-2024-066", "key": "9691af2992", "judge": "claude", "grade": 0}
+{"topic": "t060", "need": "5c0bed28af", "project": "expo-2024-066", "key": "9691af2992", "judge": "gemini", "grade": 0}
 {"topic": "t060", "need": "5c0bed28af", "project": "expo-2024-067", "key": "9c8e29aeb2", "judge": "claude", "grade": 0}
 {"topic": "t060", "need": "5c0bed28af", "project": "expo-2024-077", "key": "4afc587fcc", "judge": "claude", "grade": 0}
 {"topic": "t060", "need": "5c0bed28af", "project": "expo-2024-097", "key": "9f473130dd", "judge": "claude", "grade": 0}
@@ -44909,6 +44923,7 @@
 {"topic": "t066", "need": "8491f0e0e0", "project": "expo-2022-019", "key": "024bde05a5", "judge": "claude", "grade": 0}
 {"topic": "t066", "need": "8491f0e0e0", "project": "expo-2022-048", "key": "c2187ccaee", "judge": "claude", "grade": 0}
 {"topic": "t066", "need": "8491f0e0e0", "project": "expo-2022-057", "key": "ab1f2eca9d", "judge": "claude", "grade": 1}
+{"topic": "t066", "need": "8491f0e0e0", "project": "expo-2022-057", "key": "ab1f2eca9d", "judge": "gemini", "grade": 0}
 {"topic": "t066", "need": "8491f0e0e0", "project": "expo-2022-085", "key": "23803d5ca5", "judge": "claude", "grade": 1}
 {"topic": "t066", "need": "8491f0e0e0", "project": "expo-2022-085", "key": "23803d5ca5", "judge": "gemini", "grade": 0}
 {"topic": "t066", "need": "8491f0e0e0", "project": "expo-2022-086", "key": "3961f3a5bc", "judge": "claude", "grade": 1}
@@ -45518,6 +45533,7 @@
 {"topic": "t067", "need": "182bb5f870", "project": "expo-2012-060", "key": "43674e8683", "judge": "claude", "grade": 1}
 {"topic": "t067", "need": "182bb5f870", "project": "expo-2012-060", "key": "43674e8683", "judge": "gemini", "grade": 1}
 {"topic": "t067", "need": "182bb5f870", "project": "expo-2012-079", "key": "e8c056a686", "judge": "claude", "grade": 0}
+{"topic": "t067", "need": "182bb5f870", "project": "expo-2012-079", "key": "e8c056a686", "judge": "gemini", "grade": 0}
 {"topic": "t067", "need": "182bb5f870", "project": "expo-2012-090", "key": "13d5d9a85b", "judge": "claude", "grade": 1}
 {"topic": "t067", "need": "182bb5f870", "project": "expo-2012-128", "key": "1ca7623ca1", "judge": "claude", "grade": 1}
 {"topic": "t067", "need": "182bb5f870", "project": "expo-2012-135", "key": "6336a10d23", "judge": "claude", "grade": 0}
@@ -45725,6 +45741,7 @@
 {"topic": "t067", "need": "182bb5f870", "project": "surg-2008-039", "key": "1746aab712", "judge": "claude", "grade": 0}
 {"topic": "t067", "need": "182bb5f870", "project": "surg-2008-039", "key": "1746aab712", "judge": "gemini", "grade": 0}
 {"topic": "t067", "need": "182bb5f870", "project": "surg-2008-075", "key": "b34c618eec", "judge": "claude", "grade": 0}
+{"topic": "t067", "need": "182bb5f870", "project": "surg-2008-075", "key": "b34c618eec", "judge": "gemini", "grade": 0}
 {"topic": "t067", "need": "182bb5f870", "project": "surg-2009-009", "key": "e67e703e38", "judge": "claude", "grade": 0}
 {"topic": "t067", "need": "182bb5f870", "project": "surg-2009-012", "key": "e837100133", "judge": "claude", "grade": 1}
 {"topic": "t067", "need": "182bb5f870", "project": "surg-2009-020", "key": "5d2a0eee67", "judge": "claude", "grade": 0}
@@ -46942,6 +46959,7 @@
 {"topic": "t069", "need": "0887f022b3", "project": "expo-2025-109", "key": "b333f9307a", "judge": "gemini", "grade": 1}
 {"topic": "t069", "need": "0887f022b3", "project": "expo-2025-110", "key": "f615b752e6", "judge": "claude", "grade": 0}
 {"topic": "t069", "need": "0887f022b3", "project": "expo-2025-112", "key": "dbab8839d0", "judge": "claude", "grade": 0}
+{"topic": "t069", "need": "0887f022b3", "project": "expo-2025-112", "key": "dbab8839d0", "judge": "gemini", "grade": 0}
 {"topic": "t069", "need": "0887f022b3", "project": "expo-2025-115", "key": "f9f8b6cc35", "judge": "claude", "grade": 0}
 {"topic": "t069", "need": "0887f022b3", "project": "expo-2025-120", "key": "d9b31b3c14", "judge": "claude", "grade": 0}
 {"topic": "t069", "need": "0887f022b3", "project": "expo-2025-128", "key": "38eca95195", "judge": "claude", "grade": 1}
@@ -52112,6 +52130,7 @@
 {"topic": "t081", "need": "4e5beae1bd", "project": "expo-2017-115", "key": "d28d226fa1", "judge": "claude", "grade": 0}
 {"topic": "t081", "need": "4e5beae1bd", "project": "expo-2017-127", "key": "36b54da510", "judge": "claude", "grade": 0}
 {"topic": "t081", "need": "4e5beae1bd", "project": "expo-2017-128", "key": "fa0961eac2", "judge": "claude", "grade": 1}
+{"topic": "t081", "need": "4e5beae1bd", "project": "expo-2017-128", "key": "fa0961eac2", "judge": "gemini", "grade": 0}
 {"topic": "t081", "need": "4e5beae1bd", "project": "expo-2017-138", "key": "7a522e8e87", "judge": "claude", "grade": 0}
 {"topic": "t081", "need": "4e5beae1bd", "project": "expo-2017-139", "key": "5c890cb10a", "judge": "claude", "grade": 1}
 {"topic": "t081", "need": "4e5beae1bd", "project": "expo-2017-144", "key": "499eda97f8", "judge": "claude", "grade": 0}
@@ -52147,7 +52166,9 @@
 {"topic": "t081", "need": "4e5beae1bd", "project": "expo-2020-077", "key": "973a85c793", "judge": "claude", "grade": 0}
 {"topic": "t081", "need": "4e5beae1bd", "project": "expo-2020-077", "key": "973a85c793", "judge": "gemini", "grade": 0}
 {"topic": "t081", "need": "4e5beae1bd", "project": "expo-2020-080", "key": "2eaf753c6f", "judge": "claude", "grade": 0}
+{"topic": "t081", "need": "4e5beae1bd", "project": "expo-2020-080", "key": "2eaf753c6f", "judge": "gemini", "grade": 0}
 {"topic": "t081", "need": "4e5beae1bd", "project": "expo-2020-081", "key": "3d4cb723a3", "judge": "claude", "grade": 0}
+{"topic": "t081", "need": "4e5beae1bd", "project": "expo-2020-081", "key": "3d4cb723a3", "judge": "gemini", "grade": 0}
 {"topic": "t081", "need": "4e5beae1bd", "project": "expo-2021-003", "key": "cffd457c8c", "judge": "claude", "grade": 0}
 {"topic": "t081", "need": "4e5beae1bd", "project": "expo-2021-005", "key": "7ba335fd72", "judge": "claude", "grade": 0}
 {"topic": "t081", "need": "4e5beae1bd", "project": "expo-2021-014", "key": "8d3b412aa8", "judge": "claude", "grade": 0}
@@ -54496,6 +54517,7 @@
 {"topic": "t087", "need": "c7cc4e4998", "project": "expo-2018-117", "key": "ad134d5e21", "judge": "claude", "grade": 0}
 {"topic": "t087", "need": "c7cc4e4998", "project": "expo-2018-117", "key": "ad134d5e21", "judge": "gemini", "grade": 0}
 {"topic": "t087", "need": "c7cc4e4998", "project": "expo-2018-129", "key": "e0df589dd7", "judge": "claude", "grade": 1}
+{"topic": "t087", "need": "c7cc4e4998", "project": "expo-2018-129", "key": "e0df589dd7", "judge": "gemini", "grade": 1}
 {"topic": "t087", "need": "c7cc4e4998", "project": "expo-2018-131", "key": "96acc053d4", "judge": "claude", "grade": 1}
 {"topic": "t087", "need": "c7cc4e4998", "project": "expo-2018-133", "key": "6594eddab6", "judge": "claude", "grade": 0}
 {"topic": "t087", "need": "c7cc4e4998", "project": "expo-2019-024", "key": "1d22c47cef", "judge": "claude", "grade": 1}
@@ -56141,6 +56163,7 @@
 {"topic": "t090", "need": "bbc6abfc05", "project": "expo-2021-143", "key": "232d242771", "judge": "claude", "grade": 0}
 {"topic": "t090", "need": "bbc6abfc05", "project": "expo-2022-095", "key": "d8f8718d65", "judge": "claude", "grade": 0}
 {"topic": "t090", "need": "bbc6abfc05", "project": "expo-2022-139", "key": "754bf4c15a", "judge": "claude", "grade": 0}
+{"topic": "t090", "need": "bbc6abfc05", "project": "expo-2022-139", "key": "754bf4c15a", "judge": "gemini", "grade": 0}
 {"topic": "t090", "need": "bbc6abfc05", "project": "expo-2022-147", "key": "cb79258991", "judge": "claude", "grade": 0}
 {"topic": "t090", "need": "bbc6abfc05", "project": "expo-2023-007", "key": "c166d57846", "judge": "claude", "grade": 1}
 {"topic": "t090", "need": "bbc6abfc05", "project": "expo-2023-030", "key": "54e936a3cf", "judge": "claude", "grade": 0}
@@ -59490,6 +59513,7 @@
 {"topic": "t094", "need": "d8b1c6dd08", "project": "symposium-2009-036", "key": "b747e4f17a", "judge": "claude", "grade": 2}
 {"topic": "t094", "need": "d8b1c6dd08", "project": "symposium-2009-036", "key": "b747e4f17a", "judge": "gemini", "grade": 1}
 {"topic": "t094", "need": "d8b1c6dd08", "project": "symposium-2009-037", "key": "8ec155ce7a", "judge": "claude", "grade": 0}
+{"topic": "t094", "need": "d8b1c6dd08", "project": "symposium-2009-037", "key": "8ec155ce7a", "judge": "gemini", "grade": 0}
 {"topic": "t094", "need": "d8b1c6dd08", "project": "symposium-2009-041", "key": "36b00d32bc", "judge": "claude", "grade": 1}
 {"topic": "t094", "need": "d8b1c6dd08", "project": "symposium-2009-064", "key": "796617a945", "judge": "claude", "grade": 0}
 {"topic": "t094", "need": "d8b1c6dd08", "project": "symposium-2009-064", "key": "796617a945", "judge": "gemini", "grade": 0}
@@ -61231,6 +61255,7 @@
 {"topic": "t097", "need": "f18d0ca6b1", "project": "surg-2022-031", "key": "60783d4b7b", "judge": "gemini", "grade": 0}
 {"topic": "t097", "need": "f18d0ca6b1", "project": "surg-2022-035", "key": "850e3138e9", "judge": "claude", "grade": 0}
 {"topic": "t097", "need": "f18d0ca6b1", "project": "surg-2022-043", "key": "a332cd7b01", "judge": "claude", "grade": 1}
+{"topic": "t097", "need": "f18d0ca6b1", "project": "surg-2022-043", "key": "a332cd7b01", "judge": "gemini", "grade": 0}
 {"topic": "t097", "need": "f18d0ca6b1", "project": "surg-2022-049", "key": "5b7ca6fedd", "judge": "claude", "grade": 1}
 {"topic": "t097", "need": "f18d0ca6b1", "project": "surg-2022-078", "key": "b841ac3a8a", "judge": "claude", "grade": 0}
 {"topic": "t097", "need": "f18d0ca6b1", "project": "surg-2022-092", "key": "1a66dd0735", "judge": "claude", "grade": 0}
@@ -62983,6 +63008,7 @@
 {"topic": "t100", "need": "e8fa591a02", "project": "expo-2012-037", "key": "6c5705cf78", "judge": "claude", "grade": 0}
 {"topic": "t100", "need": "e8fa591a02", "project": "expo-2012-037", "key": "6c5705cf78", "judge": "gemini", "grade": 0}
 {"topic": "t100", "need": "e8fa591a02", "project": "expo-2012-039", "key": "1903f5b881", "judge": "claude", "grade": 0}
+{"topic": "t100", "need": "e8fa591a02", "project": "expo-2012-039", "key": "1903f5b881", "judge": "gemini", "grade": 0}
 {"topic": "t100", "need": "e8fa591a02", "project": "expo-2012-043", "key": "6100121163", "judge": "claude", "grade": 0}
 {"topic": "t100", "need": "e8fa591a02", "project": "expo-2012-044", "key": "7bb5aae43c", "judge": "claude", "grade": 0}
 {"topic": "t100", "need": "e8fa591a02", "project": "expo-2012-049", "key": "a3ecfab070", "judge": "claude", "grade": 0}
@@ -63703,6 +63729,7 @@
 {"topic": "t100", "need": "e8fa591a02", "project": "surg-2007-070", "key": "5b50a979bb", "judge": "claude", "grade": 1}
 {"topic": "t100", "need": "e8fa591a02", "project": "surg-2007-070", "key": "5b50a979bb", "judge": "gemini", "grade": 1}
 {"topic": "t100", "need": "e8fa591a02", "project": "surg-2007-071", "key": "b7aacb301d", "judge": "claude", "grade": 0}
+{"topic": "t100", "need": "e8fa591a02", "project": "surg-2007-071", "key": "b7aacb301d", "judge": "gemini", "grade": 0}
 {"topic": "t100", "need": "e8fa591a02", "project": "surg-2007-080", "key": "a40b9ed36c", "judge": "claude", "grade": 1}
 {"topic": "t100", "need": "e8fa591a02", "project": "surg-2008-002", "key": "9b1138156e", "judge": "claude", "grade": 0}
 {"topic": "t100", "need": "e8fa591a02", "project": "surg-2008-004", "key": "1903dba691", "judge": "claude", "grade": 1}
@@ -64452,6 +64479,7 @@
 {"topic": "t100", "need": "e8fa591a02", "project": "symposium-2008-063", "key": "d91e70aa5d", "judge": "claude", "grade": 1}
 {"topic": "t100", "need": "e8fa591a02", "project": "symposium-2008-069", "key": "a6b25cd127", "judge": "claude", "grade": 1}
 {"topic": "t100", "need": "e8fa591a02", "project": "symposium-2008-071", "key": "02f545bbbd", "judge": "claude", "grade": 0}
+{"topic": "t100", "need": "e8fa591a02", "project": "symposium-2008-071", "key": "02f545bbbd", "judge": "gemini", "grade": 0}
 {"topic": "t100", "need": "e8fa591a02", "project": "symposium-2008-072", "key": "18a15b4928", "judge": "claude", "grade": 0}
 {"topic": "t100", "need": "e8fa591a02", "project": "symposium-2008-081", "key": "649ab5e297", "judge": "claude", "grade": 1}
 {"topic": "t100", "need": "e8fa591a02", "project": "symposium-2008-085", "key": "df06213b77", "judge": "claude", "grade": 0}
