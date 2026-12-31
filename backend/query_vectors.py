@@ -10,11 +10,9 @@ down, so:
   database (DATABASE_URL), and the last KEPT in memory. A search whose text is
   there asks Voyage nothing, whatever its filters or page, and ranks as it did
   before: a shared link shows what its sender saw, though Voyage be down.
-- Only DAILY new texts are sent a day, counted apart for the searches a page
-  opens on and for the rest, those typed and those of /api/search (OPENED).
-  Crawlers open pages, and hardly ever type, so one that makes up queries runs
-  out the first count and leaves people and agents the second. The day is
-  UTC's, and a restart counts what is already kept from it.
+- Only DAILY new texts are sent a day, whoever searches for them, so that a
+  crawler that makes up queries can't run up a bill. The day is UTC's, and a
+  restart counts what is already kept from it.
 - A text that is not kept and can't be sent, as when Voyage has not answered
   within TIMEOUT or the day's count is spent, is embedded with QUERY_MODEL,
   whose space is the same. That is never kept, so the next search for it tries
@@ -36,7 +34,6 @@ import threading
 import time
 from collections import OrderedDict
 from collections.abc import Callable
-from contextvars import ContextVar
 from datetime import UTC, datetime
 
 import httpx
@@ -49,18 +46,13 @@ TIMEOUT = 1.0  # seconds; the slowest of 240 calls from production took 0.34
 IDLE = 300  # seconds an unused connection to Voyage is kept, to spare the next search a new one
 REST = 30
 KEPT = 4096  # 4 KB each
-DAILY = {True: 2000, False: 2000}  # by OPENED; all of it, every day, is about 20 cents and 0.5 GB of table a month
+DAILY = 10_000  # all of it, every day, is about 50 cents and 1.3 GB of table a month
 LOCKS = 64
-
-# Whether the search being answered is one a page opened on. app sets it for
-# each search; anything else that searches, such as a project's page, counts so too.
-OPENED: ContextVar[bool] = ContextVar("opened", default=True)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS query_vectors (
     key bytea PRIMARY KEY,
     vector bytea NOT NULL,
-    opened boolean NOT NULL,
     at timestamptz NOT NULL DEFAULT now()
 );
 """
@@ -94,7 +86,7 @@ class QueryVectors:
         self.lock = threading.Lock()  # for memory
         self.asking = [threading.Lock() for _ in range(LOCKS)]  # so that two searches for one text send it once
         self.counting = threading.Lock()  # for the two below
-        self.day, self.sent = None, {True: 0, False: 0}  # the day being counted, and the texts sent in it
+        self.day, self.sent = None, 0  # the day being counted, and the texts sent in it
         self.rested = 0.0  # when Voyage may be asked again
         self.connecting = threading.Lock()  # for the two below
         self.conn = None
@@ -121,8 +113,7 @@ class QueryVectors:
                 return True
             v = self.stored(key)
             if v is None:
-                opened = OPENED.get()
-                if time.monotonic() < self.rested or not self.allow(opened):
+                if time.monotonic() < self.rested or not self.allow():
                     return False
                 try:
                     v = self.ask(text)
@@ -132,7 +123,7 @@ class QueryVectors:
                     said = f"{e.response.status_code}" if isinstance(e, httpx.HTTPStatusError) else type(e).__name__
                     print(f"query_vectors: Voyage gave {said}; {REST} seconds without it", file=sys.stderr, flush=True)
                     return False
-                self.run("INSERT INTO query_vectors (key, vector, opened) VALUES (%s, %s, %s) ON CONFLICT (key) DO NOTHING", (key, v.tobytes(), opened))
+                self.run("INSERT INTO query_vectors (key, vector) VALUES (%s, %s) ON CONFLICT (key) DO NOTHING", (key, v.tobytes()))
             with self.lock:
                 self.memory[key] = v
                 if len(self.memory) > KEPT:
@@ -151,19 +142,19 @@ class QueryVectors:
         rows = self.run("SELECT vector FROM query_vectors WHERE key = %s", (key,))
         return np.frombuffer(rows[0][0], dtype=np.float16) if rows else None
 
-    def allow(self, opened: bool) -> bool:
+    def allow(self) -> bool:
         """Whether one more new text may be sent today, counting it if so."""
         today = datetime.now(UTC).date()
         with self.counting:
             if self.day != today:
                 start = datetime(today.year, today.month, today.day, tzinfo=UTC)
-                rows = self.run("SELECT opened, count(*) FROM query_vectors WHERE at >= %s GROUP BY opened", (start,))
-                self.day, self.sent = today, {True: 0, False: 0} | dict(rows or ())
-            if self.sent[opened] >= DAILY[opened]:
+                rows = self.run("SELECT count(*) FROM query_vectors WHERE at >= %s", (start,))
+                self.day, self.sent = today, rows[0][0] if rows else 0
+            if self.sent >= DAILY:
                 return False
-            self.sent[opened] += 1
-            if self.sent[opened] == DAILY[opened]:
-                print(f"query_vectors: the day's {DAILY[opened]} new texts are sent, of those {'pages opened on' if opened else 'typed or asked for by /api/search'}", file=sys.stderr, flush=True)
+            self.sent += 1
+            if self.sent == DAILY:
+                print(f"query_vectors: the day's {DAILY} new texts are sent", file=sys.stderr, flush=True)
             return True
 
     def run(self, sql: str, params: tuple) -> list[tuple] | None:

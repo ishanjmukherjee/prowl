@@ -14,10 +14,9 @@ import httpx
 import numpy as np
 import pytest
 
-import app
 import query_vectors
 import search
-from query_vectors import DIM, OPENED, QueryVectors
+from query_vectors import DIM, QueryVectors
 
 
 class Asked:
@@ -51,14 +50,6 @@ def url():
         conn.execute("DROP TABLE IF EXISTS query_vectors")
         yield url
         conn.execute("DROP TABLE IF EXISTS query_vectors")
-
-
-def opened(value: bool, do):
-    token = OPENED.set(value)
-    try:
-        return do()
-    finally:
-        OPENED.reset(token)
 
 
 def test_a_text_is_sent_once(ask):
@@ -103,21 +94,21 @@ def test_after_a_failure_voyage_is_left_alone_for_a_while(ask, monkeypatch, caps
     assert vectors.ready("coral")
 
 
-def test_pages_opened_cannot_spend_what_people_type_with(ask, monkeypatch):
-    monkeypatch.setattr(query_vectors, "DAILY", {True: 2, False: 1})
+def test_past_the_days_limit_only_new_texts_are_refused(ask, monkeypatch):
+    monkeypatch.setattr(query_vectors, "DAILY", 2)
     vectors = QueryVectors(ask, None)
-    assert [opened(True, lambda t=t: vectors.ready(t)) for t in "abc"] == [True, True, False]
-    assert opened(False, lambda: vectors.ready("c")) and not opened(False, lambda: vectors.ready("d"))
-    assert opened(True, lambda: vectors.ready("c"))  # kept by then, so free
+    assert [vectors.ready(t) for t in "abca"] == [True, True, False, True]
+    vectors.day = None  # as when the date changes
+    assert vectors.ready("c")
 
 
 def test_a_restart_does_not_begin_the_days_count_again(ask, url, monkeypatch):
-    monkeypatch.setattr(query_vectors, "DAILY", {True: 2, False: 1})
-    opened(True, lambda: QueryVectors(ask, url).ready("a"))
+    monkeypatch.setattr(query_vectors, "DAILY", 2)
+    QueryVectors(ask, url).ready("a")
     again = QueryVectors(ask, url)
-    assert [opened(True, lambda t=t: again.ready(t)) for t in "bc"] == [True, False]
+    assert [again.ready(t) for t in "bc"] == [True, False]
     again.run("UPDATE query_vectors SET at = at - interval '1 day'", ())
-    assert opened(True, lambda: QueryVectors(ask, url).ready("c"))
+    assert QueryVectors(ask, url).ready("c")
 
 
 def test_a_database_that_is_down_stops_no_search(ask, capsys):
@@ -181,19 +172,3 @@ def test_the_dense_side_reads_the_large_embedding_where_there_is_one(ask):
     np.testing.assert_array_equal(dense.scores("coral"), small)
     assert dense.ready("coral") and dense.embedder("coral") == search.INDEX_MODEL
     assert not np.allclose(dense.scores("coral"), small)
-
-
-@pytest.mark.parametrize(
-    ("path", "cause", "counts_as_opened"),
-    [("/api/site/search", "load", True), ("/api/site/search", None, True), ("/api/site/search", "nonsense", True), ("/api/site/search", "type", False), ("/api/site/search", "spelling", False), ("/api/search", None, False)],
-)
-def test_which_searches_count_as_opened(index, monkeypatch, path, cause, counts_as_opened):
-    from fastapi.testclient import TestClient
-
-    seen = []
-    monkeypatch.setattr(index.dense, "ready", lambda text: seen.append(OPENED.get()) or True, raising=False)
-    monkeypatch.setattr(app.app.state, "index", index, raising=False)
-    monkeypatch.setattr(app, "log", lambda *a: None)
-    answer = TestClient(app.app).get(path, params={"q": "coral"}, headers={"X-Cause": cause} if cause else {})
-    assert answer.status_code == 200 and set(seen) == {counts_as_opened}
-    assert OPENED.get() is True

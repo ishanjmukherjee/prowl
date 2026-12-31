@@ -310,9 +310,6 @@ def find(
     verbatim: bool = False,
 ) -> search.SearchPage:
     """Run a search and log it."""
-    cause = request.headers.get("x-cause")
-    asked = request.url.path == "/api/search" or (cause in CAUSES and cause != "load")
-    query_vectors.OPENED.set(not asked)
     years = None if year_from is None and year_to is None else (year_from or 0, year_to or 9999)
     start = time.perf_counter()
     areas = tuple(dict.fromkeys(area or ()))
@@ -321,6 +318,7 @@ def find(
     chosen = tuple(d for choice in choices for d in choice)
     sources = tuple(dict.fromkeys(source or ()))
     found = app.state.index.search(q, sources, years, n, offset, choices, mode=search.Mode.WITH_WEAKER if with_weaker else search.Mode.RELEVANT, newest_first=sort == "recent", verbatim=verbatim)
+    cause = request.headers.get("x-cause")
     log(request, "search", {
         "q": q.replace("\x00", ""),  # Postgres refuses JSON holding a NUL
         "source": list(sources),
