@@ -61,11 +61,9 @@ without it (development, scripts) nothing is logged. Each row is
     opened the home page as it is, or else with filters, another page or
     another order)
 
-A search whose User-Agent is a bot's (see device) is not logged: crawlers
-that run the page's scripts load it hundreds of thousands of times a day,
-each load a search and a visit of its own. Whatever else a bot does is
-logged, as device "bot". A crawler that calls itself a browser is logged like
-a visitor.
+What a bot does is logged like the rest, as device "bot"; a crawler that
+calls itself a browser is logged as one. From 2026-11-30 to the end of the
+year a bot's searches were left out.
 
 From 2026-12-27 to the end of the year two things more were left out: a
 project's page a bot loaded, and the pages one crawler that calls itself a
@@ -274,10 +272,9 @@ class QueryLog:
 
     def put(self, visit: str | None, kind: str, internal: bool, user_agent: str | None, data: dict, who: dict | None = None) -> None:
         """Queue an event, with what visitors.request says of its visitor
-        (who); dropped when logging is off, when it is a bot's search, or
-        when the queue is full."""
+        (who); dropped when logging is off or the queue is full."""
         by = device(user_agent)
-        if not self.thread or (kind == "search" and by == "bot"):
+        if not self.thread:
             return
         at = datetime.now(UTC)
         row = (at, visit, kind, internal, json.dumps(data | {"device": by, "sha": self.sha}), who and who["ip"])
