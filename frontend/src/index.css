@@ -1377,6 +1377,26 @@ h2.section {
   font-weight: 600;
 }
 
+/* The pages past the strong matches, and the rule before the first of them,
+   in the middle of the gap so that as many numbers fit with it. */
+.pager .numbers .weaker {
+  position: relative;
+  color: var(--muted);
+}
+
+.pager .weaker:hover,
+.pager .weaker.current {
+  background: var(--track);
+}
+
+.pager .ends::before {
+  content: '';
+  position: absolute;
+  inset: 9px auto 9px -2.5px;
+  width: 1px;
+  background: var(--muted);
+}
+
 /* Each label's text lines up with the cards' edge; its padding and hover
    background extend past it. */
 .pager .step:first-child {

@@ -62,6 +62,10 @@ export function searchUrl(query: Query, n: number) {
   return qs ? `?${qs}` : window.location.pathname
 }
 
+// Names the results a page starts with, which are the same whether or not the
+// weaker matches follow them.
+export const listUrl = (query: Query) => searchUrl({ ...query, all: false }, query.page)
+
 // The start of q the search uses; the URL keeps the whole of it.
 export const usedQuery = (q: string) => q.trim().slice(0, MAX_QUERY)
 

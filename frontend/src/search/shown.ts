@@ -25,6 +25,8 @@ export type Shown = Request & {
   weaker: number
   after: boolean
   pages: number
+  // The last page with a match on it, where weaker matches follow.
+  strong: number | null
   filed: Filed | null
   // The query the search used, and the words of it that no project uses and
   // the search matched as another word, or would have, had it not been asked
@@ -55,6 +57,7 @@ export function shown(request: Request, response: SearchResponse): Shown {
     weaker,
     after,
     pages: Math.ceil((total + (after ? weaker : 0)) / PAGE),
+    strong: after && total > 0 ? Math.ceil(total / PAGE) : null,
     filed: response.filed,
     read: { q: used, words: response.read.filter((r) => !r.as.startsWith(r.typed)) },
     quotes: quotePattern(used),
