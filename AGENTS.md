@@ -32,7 +32,7 @@ There are two searches. `/api/search` is for agents: few parameters and short, f
 
 Railway deploys the `Dockerfile` as the `web` service on a push to `main`, unless the push changes only root Markdown files, `docs/`, `prompts/`, `data/raw/`, `data/eval/`, evals or tests. That list is the service's watch paths, set in Railway: if the server comes to read any of these, take it off the list. The health check path, `/api/health`, is set in the Railway service settings, not in the repository; it keeps traffic on the old container until the new one has loaded the index, where without it each deploy served 502s for 10 to 25 seconds.
 
-The web service's `VOYAGE_API_KEY` has queries embedded with the index's model; without it the site still works, on the smaller model it otherwise falls back on (`docs/search.md`, "The query model"). The queries go to Voyage, so the key's account must be opted out of Voyage's storing and training on what it is sent.
+The web service's `VOYAGE_API_KEY` has queries embedded with the index's model; without it the site still works, on the smaller model it otherwise falls back on (`docs/search.md`, "The query model"). The queries go to Voyage, so a key from another account needs that account opted out of Voyage's storing and training on what it is sent, as this one is.
 
 After a push to `main`, run `python3 backend/deployed.py` to wait until the site serves it. It ends within seconds of that, or within half a minute of the deploy failing.
 
@@ -44,7 +44,7 @@ The site is drawn by JavaScript, so the server writes plain HTML for whoever run
 
 The site wants to be indexed, quoted by agents and trained on: `robots.txt` says so in a content signal, and leaves `/api/` open so an agent can search for whoever sent it. `frontend/public/llms.txt` tells it how.
 
-The sitemap was submitted to Google Search Console on 1 January 2027, where prowl.nu is a domain property. The `google-site-verification` TXT record in its DNS is what keeps it verified, so leave it there.
+The sitemap was submitted to Google Search Console and Bing Webmaster Tools on 1 January 2027. Two records in prowl.nu's DNS keep the site verified there, so leave them: the `google-site-verification` TXT record, and the CNAME to `verify.bing.com`.
 
 `llms.txt` leaves things out on purpose: don't add to it to make it complete. Some agents read only the first several thousand characters of a page, and less capable ones do worse the more there is to read. Until late December 2026 it described everything the API did, in 7,754 characters, and the list of disciplines and the advice at its end were past what such an agent saw. It leaves out `/api/site/search` and what only that does (weaker matches, `verbatim`, how a query was read, how many results are filed under every discipline chosen), `/api/project`, since a project's page says the same, and `/browse`. A new feature of the site's search belongs in neither `llms.txt` nor `/api/search` unless an agent can't do its work without it. What `llms.txt` does say, the parameters and fields of `/api/search` and the discipline ids, is written by hand, so correct it when they change.
 
