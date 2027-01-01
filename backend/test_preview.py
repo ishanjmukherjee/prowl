@@ -21,6 +21,12 @@ def test_the_count_is_rounded_down_to_a_hundred():
     assert preview.line(7821) == "Search 7,800 Northwestern undergraduate research projects since 1980"
 
 
+def test_the_home_description_gives_the_cards_count():
+    head = prerender.home([{"records": [{"year": 1980}, {"year": 2026}]}] * 7821)
+    assert head.count("Search 7,800 Northwestern undergraduate research projects from 1980 to 2026") == 2
+    assert "7,821" not in head
+
+
 def test_the_address_changes_with_the_count_it_shows():
     assert f"{prerender.ORIGIN}/card.png?projects=7800" in prerender.preview_tags(7821)
     assert prerender.preview_tags(7821) == prerender.preview_tags(7899)
