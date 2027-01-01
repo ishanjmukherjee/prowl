@@ -283,10 +283,11 @@ def project_markdown(r: dict, similar: list[dict]) -> str:
 
 def home(projects: list[dict]) -> str:
     """The home page's description and Open Graph tags, with how many
-    projects the index holds and the years their records span."""
+    projects the index holds, rounded down to a hundred as on the preview
+    card beside it, and the years their records span."""
     years = [r["year"] for p in projects for r in p["records"] if r.get("year")]
     desc = escape(
-        f"Search {len(projects):,} Northwestern undergraduate research projects from {min(years)} to {max(years)}: "
+        f"Search {preview.shown(len(projects)):,} Northwestern undergraduate research projects from {min(years)} to {max(years)}: "
         "SURG and academic-year grants, Expo posters, honors theses, NURJ papers and Leopold fellowships, by topic, method, field or person."
     )
     return (

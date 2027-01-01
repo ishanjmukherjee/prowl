@@ -1,4 +1,5 @@
 import { feedbackForm } from '../feedback/answers.ts'
+import { PROJECTS } from '../size.ts'
 import { counted } from '../text.ts'
 import { type Sort, SORTS } from './query.ts'
 import { corrected, countLine, part, reading, type Shown } from './shown.ts'
@@ -22,7 +23,7 @@ export function Tally({
   onSort: (sort: Sort) => void
 }) {
   const { total, weaker, after, filed, offset, browsing, query } = view
-  const count = countLine(view)
+  const count = countLine(view, PROJECTS)
   const said = reading(view)
   // Each word the search matched in place of the visitor's slanted and
   // heavier, so that the eye finds what differs.

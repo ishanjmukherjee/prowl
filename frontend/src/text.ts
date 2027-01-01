@@ -3,6 +3,13 @@ export function counted(n: number, one: string, many = `${one}s`) {
   return `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`
 }
 
+// The index's size as the site gives it, "7,800": rounded down to a hundred so
+// that it holds as projects are added. backend/preview.py's shown rounds the
+// same way for link previews.
+export function indexSize(projects: number) {
+  return (Math.floor(projects / 100) * 100).toLocaleString('en-US')
+}
+
 // Names as a sentence lists them: "A and B", "A, B, and C".
 export function list(names: string[]) {
   if (names.length <= 2) return names.join(' and ')
