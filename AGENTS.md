@@ -40,6 +40,8 @@ After a push to `main`, run `python3 backend/deployed.py` to wait until the site
 
 Cloudflare proxies prowl.nu. Railway bills by the byte served, and Cloudflare serves `/assets/` from its cache for nothing. It caches `robots.txt` too, so a change to it reaches crawlers only once its cached copy expires, unless it is purged.
 
+Cloudflare's Bot Fight Mode was turned off on 1 January 2027; leave it off. It challenges requests from data centers, which agents and the Voyage check come from, and no rule can exempt them from it. In its last day it stopped 116 requests, nearly all one scraper's for projects' pages, and none of the crawlers that make most of the traffic.
+
 ## Crawlers and agents
 
 The site is drawn by JavaScript, so the server writes plain HTML for whoever runs no scripts (`backend/prerender.py`): each project's page, and `/browse`, which lists every project by year. Both may say only what the site itself shows, from `search.public`. The year pages are for crawlers that follow links rather than read the sitemap, and are deliberately not linked anywhere a visitor sees. The sitemap and the year pages are written when the server starts.
