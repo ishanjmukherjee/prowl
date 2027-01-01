@@ -44,6 +44,8 @@ The site is drawn by JavaScript, so the server writes plain HTML for whoever run
 
 The site wants to be indexed, quoted by agents and trained on: `robots.txt` says so in a content signal, and leaves `/api/` open so an agent can search for whoever sent it. `frontend/public/llms.txt` tells it how.
 
+The sitemap was submitted to Google Search Console on 1 January 2027, where prowl.nu is a domain property. The `google-site-verification` TXT record in its DNS is what keeps it verified, so leave it there.
+
 `llms.txt` leaves things out on purpose: don't add to it to make it complete. Some agents read only the first several thousand characters of a page, and less capable ones do worse the more there is to read. Until late December 2026 it described everything the API did, in 7,754 characters, and the list of disciplines and the advice at its end were past what such an agent saw. It leaves out `/api/site/search` and what only that does (weaker matches, `verbatim`, how a query was read, how many results are filed under every discipline chosen), `/api/project`, since a project's page says the same, and `/browse`. A new feature of the site's search belongs in neither `llms.txt` nor `/api/search` unless an agent can't do its work without it. What `llms.txt` does say, the parameters and fields of `/api/search` and the discipline ids, is written by hand, so correct it when they change.
 
 Crawlers that run the page's scripts load every filter and page of the search. In late 2026 they made most of Railway's network bill and nearly all of the query log, chiefly one that calls itself Chrome 145 on Windows and ignores `robots.txt`. When the bill or the log grows, group `railway logs --service web --http --json` by `clientUa` and `txBytes`.
