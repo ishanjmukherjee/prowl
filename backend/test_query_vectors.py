@@ -122,9 +122,9 @@ def test_the_state_says_when_the_days_limit_is_reached(ask, monkeypatch):
 
 
 def test_the_health_check_tells_it(ask, monkeypatch):
-    monkeypatch.setattr(app.app.state, "large", None, raising=False)
+    monkeypatch.setitem(app.app.state._state, "large", None)
     assert app.health()["voyage"] == "off"
-    monkeypatch.setattr(app.app.state, "large", QueryVectors(ask, None), raising=False)
+    monkeypatch.setitem(app.app.state._state, "large", QueryVectors(ask, None))
     assert app.health()["voyage"] == "ok"
 
 

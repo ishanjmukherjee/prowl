@@ -2,12 +2,13 @@
 # site has stopped embedding queries with Voyage: the account's balance ran
 # out, its key was refused, or the day's limit was reached. Searches go on
 # meanwhile with a smaller model, so nothing on the site shows it. Also fails
-# when the site doesn't answer.
+# when the site doesn't answer. It only reads the site's health check, and
+# commits nothing.
 name: Voyage answers the site
 
 on:
   schedule:
-    - cron: "23 */6 * * *"
+    - cron: "23 16 * * *"
   workflow_dispatch:
 
 permissions: {}
