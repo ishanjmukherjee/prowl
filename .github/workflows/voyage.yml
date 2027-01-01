@@ -1,0 +1,35 @@
+# Fails, for which GitHub emails whoever last changed the schedule, when the
+# site has stopped embedding queries with Voyage: the account's balance ran
+# out, its key was refused, or the day's limit was reached. Searches go on
+# meanwhile with a smaller model, so nothing on the site shows it. Also fails
+# when the site doesn't answer.
+name: Voyage answers the site
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Ask the site, and again ten minutes later if it isn't well
+        run: |
+          state() {
+            curl -sS --max-time 20 https://prowl.nu/api/health | jq -r '.voyage // "not reported"' || true
+          }
+          said=$(state); said=${said:-no answer from the site}
+          if [ "$said" != ok ]; then
+            echo "$said; asking again in ten minutes"
+            sleep 600
+            said=$(state); said=${said:-no answer from the site}
+          fi
+          echo "$said"
+          if [ "$said" != ok ]; then
+            echo "::error title=Voyage::$said. See the balance at https://dashboard.voyageai.com"
+            exit 1
+          fi

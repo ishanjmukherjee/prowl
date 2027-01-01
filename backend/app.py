@@ -43,7 +43,9 @@
   never), and whether that word typed whole starts a completion (see
   people.People.completions). It changes only with the index, so browsers
   may keep it for a day.
-- GET /api/health returns {"ok": true} once the index is loaded.
+- GET /api/health returns {"ok": true} once the index is loaded, with the
+  commit it runs and, as voyage, whether queries are being embedded with the
+  index's model: "ok", "off" without a key, or what is wrong.
 - POST /api/event takes a browser's report of what a visitor did with a
   result, or of what became of the feedback question (see querylog.report),
   and always answers 204.
@@ -218,7 +220,7 @@ async def lifespan(app: FastAPI):
     # Loads the query model that runs here, which a search falls back on, and
     # spares the first visitor what a first search costs.
     index.search("undergraduate research")
-    index.dense.large = query_vectors.from_env()
+    index.dense.large = app.state.large = query_vectors.from_env()
     index.kept_scores.cache_clear()
     projects = index.corpus.projects
     app.state.known = {r["id"] for p in projects for r in p["records"]} | {e["id"] for p in projects for e in p["entries"]}
@@ -543,7 +545,8 @@ def card() -> Response:
 def health() -> dict:
     # The commit Railway built this container from, to tell when a deploy is
     # serving (bench_live.py compares one deploy with the one before).
-    return {"ok": True, "commit": os.environ.get("RAILWAY_GIT_COMMIT_SHA")}
+    large = getattr(app.state, "large", None)
+    return {"ok": True, "commit": os.environ.get("RAILWAY_GIT_COMMIT_SHA"), "voyage": large.state() if large else "off"}
 
 
 class Assets(StaticFiles):

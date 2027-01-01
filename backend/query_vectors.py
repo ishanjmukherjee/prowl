@@ -17,7 +17,8 @@ down, so:
   within TIMEOUT or the day's count is spent, is embedded with QUERY_MODEL,
   whose space is the same. That is never kept, so the next search for it tries
   again. After a failure nothing is sent for REST seconds, so that an outage
-  slows one search and not every one.
+  slows one search and not every one. The health check says so (state), as
+  nothing a visitor sees does, and .github/workflows/voyage.yml watches it.
 
 The table holds no query: a row's key is a hash of the model, DIM and the
 text. Voyage is sent the text, which may name a person.
@@ -88,6 +89,7 @@ class QueryVectors:
         self.counting = threading.Lock()  # for the two below
         self.day, self.sent = None, 0  # the day being counted, and the texts sent in it
         self.rested = 0.0  # when Voyage may be asked again
+        self.trouble: tuple[datetime, str] | None = None  # since when Voyage has only failed, and how it last did
         self.connecting = threading.Lock()  # for the two below
         self.conn = None
         self.reachable = 0.0  # when the database may be tried again
@@ -121,14 +123,27 @@ class QueryVectors:
                     self.rested = time.monotonic() + REST
                     # Never the text: it is what someone searched.
                     said = f"{e.response.status_code}" if isinstance(e, httpx.HTTPStatusError) else type(e).__name__
+                    self.trouble = (self.trouble[0] if self.trouble else datetime.now(UTC), said)
                     print(f"query_vectors: Voyage gave {said}; {REST} seconds without it", file=sys.stderr, flush=True)
                     return False
+                self.trouble = None
                 self.run("INSERT INTO query_vectors (key, vector) VALUES (%s, %s) ON CONFLICT (key) DO NOTHING", (key, v.tobytes()))
             with self.lock:
                 self.memory[key] = v
                 if len(self.memory) > KEPT:
                     self.memory.popitem(last=False)
         return True
+
+    def state(self) -> str:
+        """"ok", or why new texts are being embedded with QUERY_MODEL: Voyage
+        has failed every time since one it last answered, or the day's limit
+        is reached."""
+        if self.trouble:
+            since, said = self.trouble
+            return f"failing since {since:%Y-%m-%d %H:%M} UTC, last with {said}"
+        if self.day == datetime.now(UTC).date() and self.sent >= DAILY:
+            return f"the day's {DAILY} new queries are used up"
+        return "ok"
 
     def recall(self, key: bytes) -> bool:
         """Whether an embedding is in memory, making it the last to leave."""

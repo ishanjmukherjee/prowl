@@ -34,6 +34,8 @@ Railway deploys the `Dockerfile` as the `web` service on a push to `main`, unles
 
 The web service's `VOYAGE_API_KEY` has queries embedded with the index's model; without it the site still works, on the smaller model it otherwise falls back on (`docs/search.md`, "The query model"). The queries go to Voyage, so a key from another account needs that account opted out of Voyage's storing and training on what it is sent, as this one is.
 
+Voyage is paid from a balance that doesn't recharge itself, and it has no address to ask the balance of. `.github/workflows/voyage.yml` therefore asks the site every six hours whether Voyage still answers, and GitHub emails the owner when it doesn't. GitHub stops scheduled workflows in a public repository after 60 days without a commit; turn it on again under Actions.
+
 After a push to `main`, run `python3 backend/deployed.py` to wait until the site serves it. It ends within seconds of that, or within half a minute of the deploy failing.
 
 Cloudflare proxies prowl.nu. Railway bills by the byte served, and Cloudflare serves `/assets/` from its cache for nothing. It caches `robots.txt` too, so a change to it reaches crawlers only once its cached copy expires, unless it is purged.

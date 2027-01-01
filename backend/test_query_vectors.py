@@ -9,11 +9,13 @@ and are skipped without TEST_DATABASE_URL.
 import os
 import threading
 import time
+from datetime import timedelta
 
 import httpx
 import numpy as np
 import pytest
 
+import app
 import query_vectors
 import search
 from query_vectors import DIM, QueryVectors
@@ -92,6 +94,38 @@ def test_after_a_failure_voyage_is_left_alone_for_a_while(ask, monkeypatch, caps
     assert "ReadTimeout" in said and "coral" not in said
     ask.down, vectors.rested = False, 0.0
     assert vectors.ready("coral")
+
+
+def test_the_state_says_since_when_voyage_fails_until_it_answers(ask, monkeypatch):
+    vectors = QueryVectors(ask, None)
+    assert vectors.state() == "ok"
+    ask.down = True
+    vectors.ready("coral")
+    first = vectors.state()
+    assert first.startswith("failing since 20") and first.endswith("ReadTimeout") and "coral" not in first
+    since = vectors.trouble[0]
+    vectors.rested = 0.0
+    vectors.ready("coral")
+    assert vectors.trouble[0] == since
+    ask.down, vectors.rested = False, 0.0
+    vectors.ready("coral")
+    assert vectors.state() == "ok"
+
+
+def test_the_state_says_when_the_days_limit_is_reached(ask, monkeypatch):
+    monkeypatch.setattr(query_vectors, "DAILY", 1)
+    vectors = QueryVectors(ask, None)
+    vectors.ready("coral")
+    assert "used up" in vectors.state()
+    vectors.day -= timedelta(days=1)
+    assert vectors.state() == "ok"
+
+
+def test_the_health_check_tells_it(ask, monkeypatch):
+    monkeypatch.setattr(app.app.state, "large", None, raising=False)
+    assert app.health()["voyage"] == "off"
+    monkeypatch.setattr(app.app.state, "large", QueryVectors(ask, None), raising=False)
+    assert app.health()["voyage"] == "ok"
 
 
 def test_past_the_days_limit_only_new_texts_are_refused(ask, monkeypatch):
