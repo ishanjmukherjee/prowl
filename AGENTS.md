@@ -40,7 +40,11 @@ After a push to `main`, run `python3 backend/deployed.py` to wait until the site
 
 Cloudflare proxies prowl.nu. Railway bills by the byte served, and Cloudflare serves `/assets/` from its cache for nothing. It caches `robots.txt` too, so a change to it reaches crawlers only once its cached copy expires, unless it is purged.
 
-Cloudflare's Bot Fight Mode was turned off on 1 January 2027; leave it off. It challenges requests from data centers, which agents and the Voyage check come from, and no rule can exempt them from it. In its last day it stopped 116 requests, nearly all one scraper's for projects' pages, and none of the crawlers that make most of the traffic.
+Three of Cloudflare's defenses against bots were turned off on 1 January 2027, for refusing agents the site wants. Leave them off:
+
+- Bot Fight Mode challenges requests from data centers, which agents and the Voyage check come from, and no rule can exempt them from it. In its last day it stopped some 120 requests, nearly all one scraper's for projects' pages, and not the crawlers that make most of the traffic.
+- Browser Integrity Check refused Python's `urllib` and Perl's `libwww-perl`, `/llms.txt` included.
+- JavaScript detections put a script in every page for Bot Fight Mode to read.
 
 ## Crawlers and agents
 
