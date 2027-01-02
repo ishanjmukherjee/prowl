@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AREAS, choices, DISCIPLINE, MEMBERS, offers } from '../disciplines.ts'
+import { useEdges } from './useEdges.ts'
 
 const LIST_MARGIN = 12 // kept clear between the open list and the window's bottom
 
@@ -38,9 +39,8 @@ export function Disciplines({
   onOpen: (open: boolean) => void
 }) {
   const [open, setOpen] = useState(false)
-  // The chips left out of the row, how many of them are chosen, and whether
-  // a scrolled row hides chips before or after those in view.
-  const [fit, setFit] = useState({ out: '', uncounted: 0, before: false, after: false })
+  // The chips left out of the row, and how many of them are chosen.
+  const [fit, setFit] = useState({ out: '', uncounted: 0 })
   const root = useRef<HTMLDivElement>(null)
   const rail = useRef<HTMLDivElement>(null)
   const opener = useRef<HTMLButtonElement>(null)
@@ -83,33 +83,24 @@ export function Disciplines({
           else x += wide + gap
         })
       }
-      const next = {
-        out: out.join('|'),
-        uncounted,
-        before: el.scrollLeft > 1,
-        after: el.scrollWidth - el.clientWidth - el.scrollLeft > 1,
-      }
-      setFit((f) =>
-        f.out === next.out && f.uncounted === next.uncounted && f.before === next.before && f.after === next.after
-          ? f
-          : next,
-      )
+      const next = { out: out.join('|'), uncounted }
+      setFit((f) => (f.out === next.out && f.uncounted === next.uncounted ? f : next))
     }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(el)
-    el.addEventListener('scroll', measure, { passive: true })
     // The chips are wider or narrower once the page's font has loaded.
     let mounted = true
     document.fonts.ready.then(() => mounted && measure())
     return () => {
       mounted = false
       observer.disconnect()
-      el.removeEventListener('scroll', measure)
     }
     // held and rest change only as key does.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
+  // After the effect above, which puts the row back at its start.
+  const edges = useEdges(rail, key)
 
   useEffect(() => {
     onOpen(open)
@@ -157,7 +148,7 @@ export function Disciplines({
   )
   return (
     <div className={bare ? 'disciplines bare' : 'disciplines'} ref={root}>
-      <div className={`rail${fit.before ? ' before' : ''}${fit.after ? ' after' : ''}`} ref={rail} role="group" aria-label="Disciplines">
+      <div className={`rail${edges}`} ref={rail} role="group" aria-label="Disciplines">
         {held.map((c) => (
           <button
             key={c.key}

@@ -14,6 +14,7 @@ import { Pager } from './Pager.tsx'
 import { listUrl, MAX_QUERY, PAGE, type Query, readUrl, searchUrl } from './query.ts'
 import { SearchBox } from './SearchBox.tsx'
 import { FEW } from './shown.ts'
+import { Sources } from './Sources.tsx'
 import { End, Part, Tally } from './Tally.tsx'
 import { type Nav, useSearch } from './useSearch.ts'
 import { YearSelect } from './YearSelect.tsx'
@@ -142,21 +143,7 @@ export function SearchPage({ arrival, resumed }: { arrival: Cause; resumed: bool
         />
       </div>
       <div className="filters">
-        <div className="sources" role="group" aria-label="Sources">
-          {SOURCES.map(([value, label]) => {
-            const on = sources.includes(value)
-            return (
-              <button
-                key={value}
-                className={on ? 'chip on' : 'chip'}
-                aria-pressed={on}
-                onClick={() => refine({ sources: switched(value) })}
-              >
-                {label}
-              </button>
-            )
-          })}
-        </div>
+        <Sources chosen={sources} onToggle={(s) => refine({ sources: switched(s) })} />
         <div className="years" role="group" aria-label="Years">
           <YearSelect value={from} onChange={(value) => refine({ from: value })} label="From year" unset={FIRST_YEAR} />
           <span>to</span>

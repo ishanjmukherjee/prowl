@@ -643,33 +643,40 @@ h1 a {
   }
 }
 
-/* Under a finger the row scrolls sideways instead, fading at an edge that
-   hides more of it. */
+/* Under a finger the disciplines and the sources each scroll sideways
+   instead, fading at an edge that hides more of them. */
 @media (pointer: coarse) {
-  .rail {
+  :is(.rail, .sources) {
     --fade: 28px;
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
   }
 
-  .rail::-webkit-scrollbar {
+  :is(.rail, .sources)::-webkit-scrollbar {
     display: none;
+  }
+
+  /* Room for a chip's focus ring inside the clip, as the rail has. */
+  .sources {
+    --ring: 4px;
+    padding: var(--ring);
+    margin: calc(-1 * var(--ring));
   }
 
   .chip.count {
     display: none;
   }
 
-  .rail.before {
+  :is(.rail, .sources).before {
     mask-image: linear-gradient(to right, transparent, #000 var(--fade));
   }
 
-  .rail.after {
+  :is(.rail, .sources).after {
     mask-image: linear-gradient(to left, transparent, #000 var(--fade));
   }
 
-  .rail.before.after {
+  :is(.rail, .sources).before.after {
     mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
   }
 }
