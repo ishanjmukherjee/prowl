@@ -4,7 +4,7 @@ The decisions behind how results and the controls around them look and behave. `
 
 ## Nothing moves under the reader
 
-Results update as a visitor types, so whatever is on screen must stay put: the discipline row keeps one line and its height whatever is chosen or offered, the list of all disciplines doesn't scroll the page while it is open, and the feedback question goes in below what is in view.
+Results update as a visitor types, so whatever is on screen must stay put: on a phone the filters over the results keep to one line whatever is chosen, new results don't scroll the page while one of their menus is open, and the feedback question goes in below what is in view.
 
 ## The filters beside the results
 
@@ -15,6 +15,16 @@ Over the results, the intro, the search box and three rows of filters filled the
 - The fields are in the order of their counts, so they do change places as a query is typed. They are under everything else in the column, so nothing but themselves moves.
 - The years aren't set to those of the results: they say what the visitor chose, and a bound that came by itself would read as a filter they never set.
 - One line says what the site is. In a line of its own across both columns it belonged to neither and looked stray, so it is over the filters, under the wordmark. It is "Search Northwestern undergraduate research" since the years are in the filters, and "Northwestern undergraduate research since 1980" read as a title with nothing under it.
+
+## The filters over the results
+
+On a phone the filters took three lines, and the first result began halfway down the screen. They are now one line, two menus and the types as chips (`frontend/src/search/Filters.tsx`), and the line on what the site is has gone into the count of projects.
+
+- A single button beside the search box took no line at all, and was dropped. It can't say what there is to filter by, and the search itself can't stand in for two of the filters: "sleep theses" and "sleep 2023" find mostly other types and years. It does find a field that is typed.
+- "Type" over a closed menu says nothing, and no other word did better ("Source", "Program"). As chips the types need no name. They have shorter ones there than beside the results, and another order, so that the first in view aren't all grants.
+- The types chosen come first, though chips then move as they are tapped: with years and a field chosen there is room for one type, and it should be one that is on.
+- Of several fields the menu names the first and counts the rest in smaller type. At the name's own size "+1" read as part of it; "2 fields" is shorter but names none.
+- The count says what the site is while nothing is searched for: "7,821 Northwestern undergraduate research projects". As a line over the search box it took its room from every search, and hiding it once words were typed moved the box as they were. On the narrowest phones the count takes two lines, which was preferred to leaving out "research".
 
 ## What a program is
 
@@ -68,7 +78,7 @@ A result's title opens its project's page without loading one (`open` in `fronte
 
 - The query log is sent what it was when each page was loaded and the browser kept those left in memory, so that days before and after can be compared: the project is asked for once, Back asks for nothing, and a search made on the project's page isn't said to follow any results. One thing differs: after a reload nothing is kept, so Back asks the server for the list, and the log has a `load` more. A browser that loads a page again on Back takes the page and its answer from its own copy, and the server sees neither.
 - Back to the results draws them again, which took 0.1 s longer than showing a page the browser had kept in memory, with the CPU slowed four times. No single step stands out: a quarter is React making thirty results, and most of the rest the browser styling, laying out and painting them. Keeping the search page in the document, hidden, would save React's part, but everything that counts or measures what is on the page would then have to leave it out.
-- What Back loses that a page kept in memory had: selected text, and the list of all disciplines if it was open, which a click on a title closes anyway.
+- What Back loses that a page kept in memory had: selected text, and a filter's menu if it was open, which a click on a title closes anyway.
 - In Firefox, going two entries back at once from another page to one it kept in memory shows the entry that page was left on, not the one gone to. It did so between two pages of results before, and now does between a project and its results. One entry at a time is right. The Navigation API tells which entry it should be, but WebKitGTK's named a wrong one after an entry was added, so it isn't relied on.
 - A tab would stay on the app it was opened with for as long as it is open, since no page is loaded after a deploy. So the server names its app with each answer (`X-App`), and once that isn't the tab's, a title is left to be the link it is, which loads the page and the new app with it. The page never loads itself again, which could go on without end while a deploy has two servers answering.
 - Loaded pages had a fault that these don't: Firefox gives a page it kept in memory the tab's `sessionStorage` as it was when the page was left, so searches made after Back took numbers already used in the visit.
@@ -94,7 +104,6 @@ When the search matches a word other than the one typed (`docs/search.md`), the 
 ## Disciplines
 
 - The disciplines on a result are plain grey words, not tags. A tag is what a source says of the project; the disciplines are Prowl's own filing, the one thing on a result that no source prints.
-- A count chip for an area less one discipline ("Social sciences, 9 of 10") was considered and left out: it needs a threshold at which chips fold into it, and chips would then change as they are clicked.
 - `frontend/src/disciplines.json` is a copy of the backend's list, which `pipeline.disciplines` refuses to run without, and an area's name in a link (`discipline=social-sciences`) is spelled by one rule in both `pipeline.disciplines` and the frontend. Change them together.
 
 ## Weaker matches
@@ -105,7 +114,7 @@ They follow the results as a part of their own, under a "Weaker matches" heading
 
 ## Order of results
 
-A query's results can be put newest first, by a switch beside their count; best match stays the default. Sorting by date is worth having only because results now end where the relevant projects do: over the whole ranking it would open on this year's least relevant projects. The weaker matches, when shown, are sorted after the results rather than among them, for the same reason they follow them at all. The order lasts over new queries, as the filters do, while showing the weaker matches does not: it answers one query. The switch is not shown when browsing, which is newest first already, and the discipline chips stay those of the best matches, so they don't move when the order changes.
+A query's results can be put newest first, by a switch beside their count; best match stays the default. Sorting by date is worth having only because results now end where the relevant projects do: over the whole ranking it would open on this year's least relevant projects. The weaker matches, when shown, are sorted after the results rather than among them, for the same reason they follow them at all. The order lasts over new queries, as the filters do, while showing the weaker matches does not: it answers one query. The switch is not shown when browsing, which is newest first already.
 
 ## Projects with several stages
 

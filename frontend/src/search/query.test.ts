@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { AREA, areaSlug, MEMBERS } from '../disciplines.ts'
-import { apiParams, MAX_QUERY, type Query } from './query.ts'
+import { apiParams, MAX_QUERY, type Query, yearsSaid } from './query.ts'
 
 const query: Query = { q: '', sources: [], from: '', to: '', disciplines: [], page: 1, all: false, sort: 'relevance', verbatim: false }
 
@@ -23,4 +23,14 @@ test('a wholly chosen area is sent as one discipline', () => {
   const params = apiParams({ ...query, disciplines: MEMBERS.get(area)! })
   expect(params.getAll('discipline')).toEqual([slug])
   expect(areaSlug(area)).toBe(slug)
+})
+
+test('the years chosen are said as a range, or by the one end that narrows', () => {
+  expect(yearsSaid('', '')).toBeNull()
+  expect(yearsSaid('1980', '2026')).toBeNull()
+  expect(yearsSaid('2015', '2020')).toBe('2015 to 2020')
+  expect(yearsSaid('2015', '')).toBe('Since 2015')
+  expect(yearsSaid('', '2020')).toBe('Until 2020')
+  expect(yearsSaid('2018', '2018')).toBe('2018')
+  expect(yearsSaid('2026', '')).toBe('2026')
 })

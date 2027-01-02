@@ -18,7 +18,7 @@ import { onScreen } from './telemetry.ts'
 // window's top that starts, since what is above it may have changed when they
 // are back, as when the feedback question was put or closed. Where no result
 // has gone past the top, how far down the page. Also how far the row of
-// disciplines is scrolled, and which of the results' links has the focus, if
+// types is scrolled, and which of the results' links has the focus, if
 // one has.
 type Place = { result: number; top: number; y: number; row: number; link: number }
 
@@ -95,7 +95,7 @@ export function returnedPage(number: string): (Page & Left) | undefined {
 
 const results = () => [...document.querySelectorAll('main .result')].map((el) => el.getBoundingClientRect())
 const links = () => [...document.querySelectorAll<HTMLElement>('main .result a')]
-const row = () => document.querySelector('.disciplines .rail')
+const row = () => document.querySelector('.types')
 
 function place(): Place {
   const y = window.scrollY

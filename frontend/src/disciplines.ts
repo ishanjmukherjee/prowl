@@ -30,24 +30,3 @@ export function choices(chosen: string[]): Choice[] {
   }
   return out
 }
-const OFFERED = 12 // the most disciplines the row offers beside those chosen
-
-// The disciplines the row offers beside those chosen: the likeliest for the
-// search, as the backend orders them. With no query no result says which are
-// likely, and that order is of size, so the row takes the largest discipline
-// of each area before the second largest of any, to show the range of the
-// index.
-export function offers(offered: string[], chosen: string[], browsing: boolean) {
-  let rest = offered.filter((d) => DISCIPLINE.has(d))
-  if (browsing) {
-    const met = new Map<string, number>()
-    const turns = rest.map((d, i) => {
-      const area = DISCIPLINE.get(d)!.area
-      const turn = met.get(area) ?? 0
-      met.set(area, turn + 1)
-      return { d, turn, i }
-    })
-    rest = turns.sort((a, b) => a.turn - b.turn || a.i - b.i).map((x) => x.d)
-  }
-  return rest.filter((d) => !chosen.includes(d)).slice(0, OFFERED)
-}

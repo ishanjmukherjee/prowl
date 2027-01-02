@@ -173,7 +173,7 @@ h1 a {
 }
 
 .tagline {
-  margin: 0 0 16px;
+  margin: 0 0 20px;
   color: var(--muted);
   font-size: var(--text-meta);
 }
@@ -274,11 +274,10 @@ h1 a {
 .controls {
   position: sticky;
   top: 0;
-  z-index: 2; /* over the open list of disciplines, which scrolls under it */
+  z-index: 2; /* over an open menu, which scrolls under it */
   background: var(--bg);
   /* The room over the box is for when it is pinned. The margin takes it back
-     until then, or the box would sit further under the tagline than the
-     tagline under the wordmark. */
+     until then, when the header's own room is enough. */
   margin-top: -8px;
   padding: 8px 0 12px;
 }
@@ -490,26 +489,28 @@ h1 a {
   }
 }
 
-/* The source chips and the years each keep to lines of their own: the
-   years at the right of the sources' line where both fit, or else on the
-   line below, at its start. Mixed on one line, a source chip read as part
-   of the years. */
+/* The filters over the results, in one line: the menus, then the types. With a
+   mouse, which has no easy way to scroll a row sideways, the types wrap to
+   more lines instead. They scroll away with the page rather than staying
+   pinned. */
+.filters,
+.sidebar {
+  --chip: 31px; /* a chip's height: its line of text and padding */
+  --gap: 6px;
+}
+
 .filters {
+  --chip: 34px;
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  justify-content: space-between;
-  margin-bottom: 8px;
+  gap: var(--gap);
+  margin-bottom: 14px;
 }
 
-/* The source filters: chips as the disciplines' are, since any number of
-   them can be chosen at once. A chosen one keeps its place and its width,
-   as in the list of every discipline, so choosing moves nothing. */
-.sources {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px var(--gap);
+.types {
+  display: contents;
 }
 
 .years {
@@ -573,54 +574,14 @@ h1 a {
   color: var(--text);
 }
 
-/* The discipline chips: one line of them, then the button for the rest.
-   They scroll away with the page rather than staying pinned. */
-.filters,
-.disciplines,
-.sidebar {
-  --chip: 31px; /* a chip's height: its line of text and padding */
-  --gap: 6px;
-}
-
-.disciplines {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: var(--gap);
-  margin-bottom: 16px;
-}
-
-/* Shows one line of chips. Those left out go last and so wrap to lines
-   below, out of view. The padding, taken back by the margin, leaves room
-   for a chip's focus ring inside the clip. */
-.rail {
-  --ring: 4px;
-  flex: 1;
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--gap);
-  padding: var(--ring);
-  margin: calc(-1 * var(--ring));
-  max-height: calc(var(--chip) + 2 * var(--ring));
-  overflow: hidden;
-}
-
-/* An empty row: the button alone, at its start. */
-.disciplines.bare .rail {
-  display: none;
-}
-
-.rail .chip[inert] {
-  order: 1;
-}
-
-.chip,
-.disciplines > .all {
+/* A menu opens as the year selects do, and a type is chosen at once, so the
+   first is drawn as they are, in the text's color with a chevron. */
+.menu,
+.chip {
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   height: var(--chip);
   border-radius: 8px;
   padding: 0 10px;
@@ -630,53 +591,17 @@ h1 a {
   white-space: nowrap;
 }
 
-.chip.on {
+.menu {
+  padding: 0 9px;
+  color: var(--text);
+}
+
+:is(.menu, .chip).on {
   background: var(--accent-soft);
   color: var(--accent);
 }
 
-/* A discipline none of the results are in: an outline, set back from the
-   filled chips, which can still be chosen. */
-.chip.none {
-  background: none;
-  box-shadow: inset 0 0 0 1px var(--border);
-}
-
-.chip svg {
-  width: 12px;
-  height: 12px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.5;
-  stroke-linecap: round;
-}
-
-/* How many chosen chips the row has no room for. As wide for 12 as for 2,
-   so that the count does not change what fits before it. */
-.chip.count {
-  justify-content: center;
-  min-width: 44px;
-  font-variant-numeric: tabular-nums;
-}
-
-/* With none to count it is still measured, so it is out of the line
-   rather than undrawn: short as it is, it would fit after the last chip. */
-.chip.count[inert] {
-  position: absolute;
-  visibility: hidden;
-}
-
-/* A whole area's chip, in the weight of its name in the list. */
-.chip.whole-area {
-  font-weight: 600;
-}
-
-/* Opens a list as the year selects do, so it is drawn as they are. */
-.disciplines > .all {
-  color: var(--text);
-}
-
-.disciplines > .all svg {
+.menu svg {
   width: 10px;
   fill: none;
   stroke: var(--muted);
@@ -686,8 +611,31 @@ h1 a {
   overflow: visible;
 }
 
-.disciplines > .all.open svg {
+.menu.on svg {
+  stroke: currentColor;
+}
+
+.menu[aria-expanded='true'] svg {
   transform: scaleY(-1);
+}
+
+/* What is chosen in a menu. A long name is cut, so that it leaves room for the
+   types, but never the count after it. */
+.said {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.said .name {
+  max-width: 116px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.said small {
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
 }
 
 @media (hover: hover) {
@@ -696,53 +644,52 @@ h1 a {
   }
 }
 
-/* Under a finger the disciplines and the sources each scroll sideways
-   instead, fading at an edge that hides more of them. */
+/* Under a finger the types scroll sideways, fading at an edge that hides more
+   of them. The padding, taken back by the margin, leaves room for a chip's
+   focus ring inside the clip. */
 @media (pointer: coarse) {
-  :is(.rail, .sources) {
-    --fade: 28px;
+  .filters {
     flex-wrap: nowrap;
+  }
+
+  .types {
+    --fade: 28px;
+    --ring: 4px;
+    flex: 1;
+    display: flex;
+    gap: var(--gap);
+    min-width: 0;
     overflow-x: auto;
     scrollbar-width: none;
-  }
-
-  :is(.rail, .sources)::-webkit-scrollbar {
-    display: none;
-  }
-
-  /* Room for a chip's focus ring inside the clip, as the rail has. */
-  .sources {
-    --ring: 4px;
     padding: var(--ring);
     margin: calc(-1 * var(--ring));
   }
 
-  .chip.count {
+  .types::-webkit-scrollbar {
     display: none;
   }
 
-  :is(.rail, .sources).before {
+  .types.before {
     mask-image: linear-gradient(to right, transparent, #000 var(--fade));
   }
 
-  :is(.rail, .sources).after {
+  .types.after {
     mask-image: linear-gradient(to left, transparent, #000 var(--fade));
   }
 
-  :is(.rail, .sources).before.after {
+  .types.before.after {
     mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
   }
 }
 
-/* Every discipline by area, over the top of the results. Its chips are
-   filled as the row's are, but against its own surface, which in dark is
-   the colour of the page's --track. */
-.list {
+/* What a menu holds, over the top of the results. In dark its surface is the
+   color of the page's --track, so what it holds is filled against its own. */
+.dropdown {
   --track: color-mix(in srgb, var(--text) 8%, var(--surface));
+  --out: 8px;
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
-  right: 0;
   z-index: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -750,60 +697,31 @@ h1 a {
   border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.14);
-  padding: 14px 16px 16px;
+  padding: 12px 16px;
 }
 
-/* Drops every choice. It is out of the flow, in a corner the first area
-   always leaves free, so the list doesn't move as it comes and goes. */
+.dropdown.full {
+  right: 0;
+}
+
+/* Taller than beside the results, for fingers. */
+.dropdown .option {
+  padding-block: 9px;
+}
+
+/* Drops every field. It is out of the flow, in a corner the first area's name
+   leaves free, so the list doesn't move as it comes and goes. */
 .reset {
   position: absolute;
-  top: 14px;
+  top: 12px;
   right: 16px;
-  height: var(--chip);
+  z-index: 1;
+  height: 37px;
   color: var(--accent);
   font-size: var(--text-meta);
 }
 
-/* An area's name beside its chips, level with the first line of them.
-   Areas are set apart by space alone, three times that between an area's
-   lines of chips. */
-.area {
-  display: grid;
-  grid-template-columns: 200px 1fr;
-  gap: 4px 12px;
-  padding: 9px 0;
-}
-
-.area:first-of-type {
-  padding-top: 0;
-  padding-right: 48px;
-}
-
-.area h2 {
-  margin: 0;
-  font-size: var(--text-meta);
-  font-weight: 600;
-}
-
-/* An area's name, a checkbox for all of its disciplines: ticked when all
-   are chosen, struck through when some are. Its box lines up with the
-   list's edge, and the hover fill spreads out past it. */
-.whole {
-  --pad: 8px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: var(--chip);
-  margin-left: calc(-1 * var(--pad));
-  border-radius: 8px;
-  padding: 0 var(--pad);
-  background: none;
-  color: var(--text);
-  white-space: nowrap;
-}
-
-/* The box of a checkbox, in the list of every discipline and beside the
-   results. */
+/* The box of a checkbox. */
 .box {
   flex: none;
   width: 16px;
@@ -828,28 +746,6 @@ h1 a {
   stroke: var(--surface);
 }
 
-@media (hover: hover) {
-  .whole:hover {
-    background: var(--track);
-  }
-
-  .whole.none:hover rect {
-    stroke: var(--muted);
-  }
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--gap);
-}
-
-@media (max-width: 560px) {
-  .area {
-    grid-template-columns: 1fr;
-  }
-}
-
 /* The filters beside the results, in view as those scroll. Where they are
    taller than the window they scroll by themselves. The padding, taken back
    by the margin, leaves room for an option's fill and focus ring. */
@@ -870,8 +766,7 @@ h1 a {
   scrollbar-width: thin;
 }
 
-.options section,
-.options .tagline {
+.options section {
   margin-bottom: 20px;
 }
 

@@ -37,6 +37,7 @@ const titles = () => [...document.querySelectorAll('main .result h2')].map((h) =
 const asked = () => sent.map(({ url, headers: h }) => [new URL(url, 'https://prowl.nu').search, h['X-Cause'], h['X-Seq'], h['X-Shown']])
 const last = () => sent[sent.length - 1]
 const next = () => document.querySelector<HTMLElement>('.pager a[rel=next]')!.click()
+const type = (name: string) => document.querySelector<HTMLElement>(`.types [aria-label='${name}']`)!
 const notice = () => document.querySelector('main [role=status]')!.textContent
 
 // Waits for the next search to be sent, and answers it unless told not to.
@@ -48,6 +49,9 @@ async function searched(n: number, answered = true) {
   await vi.waitFor(() => expect(onScreen.seq).toBe(n))
   await turn()
 }
+// The menus over the results in a narrow window, and what the open one holds.
+const menu = (name: 'years' | 'field') => document.querySelector<HTMLElement>(`[aria-controls=menu-${name}]`)!
+const dropdown = () => document.querySelector<HTMLElement>('.dropdown')
 // Lets what was just answered or done be drawn.
 const turn = () => new Promise((r) => setTimeout(r))
 async function go(delta: number) {
@@ -187,8 +191,7 @@ test('nothing is said of an answer that doesn’t come, until the visitor asks f
 test('Back before an answer came asks again, and doesn’t show the search before as if it were its answer', async () => {
   await open('/?q=sleep')
   await searched(1)
-  const chip = [...document.querySelectorAll<HTMLElement>('.sources .chip')][0]
-  chip.click()
+  type('Summer grants').click()
   await searched(2, false)
   next()
   await searched(3)
@@ -238,13 +241,12 @@ test('Forward to a search made on a project’s page shows it at once', async ()
 test('a filter is searched at once, and of several changed in a row only the first and the last', async () => {
   await open('/?q=sleep')
   await searched(1)
-  const chips = [...document.querySelectorAll<HTMLElement>('.sources .chip')]
-  chips[0].click()
+  type('Summer grants').click()
   await turn()
   await turn()
   expect(sent).toHaveLength(2)
-  for (const chip of chips.slice(1, 4)) {
-    chip.click()
+  for (const name of ['School-year grants', 'Expo projects', 'Honors theses']) {
+    type(name).click()
     await turn()
   }
   await searched(3)
@@ -411,13 +413,13 @@ test('a project’s page is shown for its own address alone', async () => {
   await vi.waitFor(() => expect(links()[0]?.getAttribute('href')).toBe(pathname))
 })
 
-test('the row of disciplines is as far along on Back as it was', async () => {
+test('the row of types is as far along on Back as it was', async () => {
   await open('/?q=drowsy')
   await searched(1)
-  document.querySelector('.rail')!.scrollLeft = 120
+  document.querySelector('.types')!.scrollLeft = 120
   await openProject(0)
   await go(-1)
-  expect(document.querySelector('.rail')!.scrollLeft).toBe(120)
+  expect(document.querySelector('.types')!.scrollLeft).toBe(120)
 })
 
 test('in Safari a title loads its project’s page', async () => {
@@ -685,7 +687,7 @@ test('a next page asked for ahead is given up when the search changes, and never
   await searched(1)
   scroll(NEAR)
   const [, ahead] = sent
-  document.querySelector<HTMLElement>('.sources .chip')!.click()
+  type('Summer grants').click()
   await turn()
   expect(ahead.signal.aborted).toBe(true)
   // Nor is one asked for while that search is on its way.
@@ -717,7 +719,7 @@ const page = (numbers: number[]): SearchResponse => ({
 const results = () => [...document.querySelectorAll('main .result')]
 const numbers = () => results().map((r) => Number(r.querySelector('h2 a')!.getAttribute('href')!.slice(3)))
 const run = (from: number, to: number) => Array.from({ length: to - from }, (_, i) => from + i)
-const source = () => document.querySelector<HTMLElement>('.sources .chip')!.click()
+const source = () => type('Summer grants').click()
 // Holds the page's frames until they are drawn.
 function frames() {
   const waiting = new Map<number, () => void>()
@@ -768,7 +770,7 @@ test('an answer’s first results are shown before the rest, which come once the
   await vi.waitFor(() => expect(numbers()).toEqual(run(100, 130)))
 })
 
-test('the results come all at once on Back, in a tab in the background, and while every discipline is listed', async () => {
+test('the results come all at once on Back, in a tab in the background, and while a menu is open', async () => {
   const draw = frames()
   await open('/?q=comets')
   await searched(1, false)
@@ -798,8 +800,8 @@ test('the results come all at once on Back, in a tab in the background, and whil
   await vi.waitFor(() => expect(numbers()).toEqual(run(100, 130)))
   hidden.mockRestore()
 
-  document.querySelector<HTMLElement>('[aria-controls=all-disciplines]')!.click()
-  await vi.waitFor(() => expect(document.querySelector('#all-disciplines')).not.toBeNull())
+  menu('field').click()
+  await vi.waitFor(() => expect(dropdown()).not.toBeNull())
   source()
   await searched(5, false)
   last().answer(page(run(200, 230)))
@@ -809,7 +811,7 @@ test('the results come all at once on Back, in a tab in the background, and whil
   draw()
 })
 
-const options = () => [...document.querySelectorAll<HTMLElement>('.sidebar .option')]
+const options = () => [...document.querySelectorAll<HTMLElement>(':is(.sidebar, .dropdown) .option')]
 const option = (name: string) => options().find((o) => o.querySelector('.name')!.textContent === name)!
 const act = (name: string) => [...document.querySelectorAll<HTMLElement>('.sidebar .act')].find((b) => b.textContent === name)
 const program = () => document.querySelector('.program')
@@ -862,12 +864,89 @@ test('every field is listed by area, whose name chooses them all', async () => {
   expect(asked()[3][0]).toBe('?q=tides&discipline=humanities&n=30&offset=0')
 })
 
+test('over the results each menu says what is chosen in it', async () => {
+  await open('/?q=tides&from=2015')
+  await searched(1)
+  expect([menu('years').textContent, menu('field').textContent]).toEqual(['Since 2015', 'Field'])
+  menu('field').click()
+  await turn()
+  option('History').click()
+  await searched(2)
+  expect(menu('field').textContent).toBe('History')
+  option('Music').click()
+  await searched(3)
+  expect(menu('field').textContent).toBe('History+1')
+  expect(menu('field').getAttribute('aria-label')).toBe('Field: History and 1 more')
+  expect(asked()[2][0]).toBe('?q=tides&from=2015&discipline=history&discipline=music&n=30&offset=0')
+  dropdown()!.querySelector<HTMLElement>('.reset')!.click()
+  await searched(4)
+  expect(menu('field').textContent).toBe('Field')
+})
+
+test('a menu closes on a press outside it and on Escape, and only one is open', async () => {
+  await open('/?q=tides')
+  await searched(1)
+  const press = (el: Element) => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+  menu('years').click()
+  await vi.waitFor(() => expect(dropdown()!.querySelectorAll('select')).toHaveLength(2))
+  press(dropdown()!.querySelector('select')!)
+  await turn()
+  expect(dropdown()).not.toBeNull()
+  menu('field').click()
+  await vi.waitFor(() => expect(options().length).toBeGreaterThan(37))
+  expect(document.querySelectorAll('.dropdown')).toHaveLength(1)
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+  await vi.waitFor(() => expect(dropdown()).toBeNull())
+  expect(document.activeElement).toBe(menu('field'))
+  menu('field').click()
+  await vi.waitFor(() => expect(dropdown()).not.toBeNull())
+  press(document.querySelector('main')!)
+  await vi.waitFor(() => expect(dropdown()).toBeNull())
+})
+
+test('the types chosen come first, and the row goes back to them when one is', async () => {
+  const names = () => [...document.querySelectorAll('.types .chip')].map((c) => c.textContent)
+  const row = () => document.querySelector('.types')!
+  await open('/?q=tides')
+  await searched(1)
+  expect(names()).toEqual(['Theses', 'Expo', 'Summer grants', 'School-year grants', 'Papers', 'Leopold'])
+  row().scrollLeft = 200
+  type('Journal papers').click()
+  await searched(2)
+  expect(names().slice(0, 2)).toEqual(['Papers', 'Theses'])
+  expect(row().scrollLeft).toBe(0)
+  row().scrollLeft = 50
+  type('Journal papers').click()
+  await searched(3)
+  expect(names()[0]).toBe('Theses')
+  expect(row().scrollLeft).toBe(50)
+})
+
+test('the count says what the site is where nothing else does, until words are searched for', async () => {
+  const count = () => document.querySelector('.tally .notice')!.textContent
+  await open('/')
+  await searched(1)
+  expect(count()).toBe('90 Northwestern undergraduate research projects')
+  expect(document.querySelector('.tagline')).toBeNull()
+  root.unmount()
+  root = createRoot(document.getElementById('root')!)
+  await open('/?q=tides')
+  await searched(2)
+  expect(count()).toBe('90 results')
+  root.unmount()
+  root = createRoot(document.getElementById('root')!)
+  width(1280)
+  await open('/')
+  await searched(3)
+  expect(count()).toBe('90 projects')
+  expect(document.querySelectorAll('.tagline')).toHaveLength(1)
+})
+
 test('results all of one program say what it is', async () => {
   await open('/?source=surg&source=ay_urg')
   await searched(1)
   expect(program()).toBeNull()
-  const [surg] = document.querySelectorAll<HTMLElement>('.sources .chip')
-  surg.click()
+  type('Summer grants').click()
   await searched(2)
   expect(program()!.textContent).toMatch(/^Academic Year Undergraduate Research Grants .* school year\.$/)
 })

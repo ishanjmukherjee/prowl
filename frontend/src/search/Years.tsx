@@ -16,7 +16,7 @@ export function Years({ from, to, onChange }: { from: string; to: string; onChan
 // whole span, which filters nothing. There is no "Any year" in the list, as
 // that year means the same; choosing it unsets the end again, so the address
 // keeps no bound that filters nothing. An end that narrows the results is
-// drawn as a chosen chip is, and the others as the discipline list's button,
+// drawn as a chosen chip is, and the others as an unchosen one,
 // so a glance at the row shows what is filtered.
 function YearSelect({ value, onChange, label, unset }: { value: string; onChange: (value: string) => void; label: string; unset: number }) {
   const narrows = value !== '' && value !== String(unset)

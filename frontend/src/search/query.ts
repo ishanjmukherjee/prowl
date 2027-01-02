@@ -1,5 +1,5 @@
 import { AREA, areaSlug, choices, DISCIPLINE, MEMBERS } from '../disciplines.ts'
-import { type Source, SOURCES, YEARS } from '../project.ts'
+import { FIRST_YEAR, LAST_YEAR, type Source, SOURCES, YEARS } from '../project.ts'
 
 export const MAX_QUERY = 2000 // the longest q the backend accepts; a longer query is cut to it
 export const PAGE = 30
@@ -89,4 +89,14 @@ function urlParams({ q, sources, from, to, disciplines, all, sort, verbatim }: Q
   for (const c of choices(disciplines)) params.append('discipline', c.area ? areaSlug(c.area) : c.key)
   if (n > 1) params.set('page', String(n))
   return params
+}
+
+// The years chosen, as the menu that holds them says, or null for all of them.
+export function yearsSaid(from: string, to: string) {
+  const first = from || String(FIRST_YEAR)
+  const last = to || String(LAST_YEAR)
+  const open = [first === String(FIRST_YEAR), last === String(LAST_YEAR)]
+  if (open[0] && open[1]) return null
+  if (first === last) return first
+  return open[1] ? `Since ${first}` : open[0] ? `Until ${last}` : `${first} to ${last}`
 }

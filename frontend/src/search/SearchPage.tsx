@@ -11,17 +11,15 @@ import { type Cause } from '../telemetry.ts'
 import { TroubleNotice } from '../TroubleNotice.tsx'
 import { useMedia } from '../useMedia.ts'
 import { askAhead } from './ahead.ts'
-import { Disciplines } from './Disciplines.tsx'
+import { Filters } from './Filters.tsx'
 import { Pager } from './Pager.tsx'
 import { Program } from './Program.tsx'
 import { listUrl, MAX_QUERY, PAGE, type Query, readUrl, searchUrl } from './query.ts'
 import { SearchBox } from './SearchBox.tsx'
 import { FEW } from './shown.ts'
 import { Sidebar } from './Sidebar.tsx'
-import { Sources } from './Sources.tsx'
 import { End, Part, Tally } from './Tally.tsx'
 import { type Nav, useSearch } from './useSearch.ts'
-import { Years } from './Years.tsx'
 
 // A new query starts from the first page, and leaves out the weaker matches
 // and its words as typed again.
@@ -43,8 +41,8 @@ export function SearchPage({ arrival, resumed }: { arrival: Cause; resumed: bool
   const beside = useMedia('(min-width: 880px)')
   const apart = useMedia('(min-width: 1140px)')
   const { q, sources, from, to, disciplines, page } = query
-  // Whether the list of every discipline is open. New results then leave the
-  // page where it is, so the list does not move while it is chosen from.
+  // Whether one of the filters' menus is open. New results then leave the page
+  // where it is, so the menu does not move while it is chosen from.
   const listOpen = useRef(false)
   const onListOpen = useCallback((open: boolean) => {
     listOpen.current = open
@@ -140,7 +138,7 @@ export function SearchPage({ arrival, resumed }: { arrival: Cause; resumed: bool
   return (
     <div className={beside ? 'page wide' : 'page'}>
       <div className="bar">
-        <Header tagline={!beside} feedback={!beside || apart} />
+        <Header feedback={!beside || apart} />
         <div className="controls">
           <SearchBox
             value={q}
@@ -157,20 +155,7 @@ export function SearchPage({ arrival, resumed }: { arrival: Cause; resumed: bool
             {!apart && <Feedback />}
           </Sidebar>
         ) : (
-          <div>
-            <div className="filters">
-              <Sources chosen={sources} onToggle={onSource} />
-              <Years from={from} to={to} onChange={refine} />
-            </div>
-            <Disciplines
-              offered={view?.disciplines ?? []}
-              browsing={view?.browsing ?? true}
-              counts={view?.counts.disciplines ?? {}}
-              chosen={disciplines}
-              onChange={(value) => refine({ disciplines: value })}
-              onOpen={onListOpen}
-            />
-          </div>
+          <Filters query={query} counts={view?.counts} onSource={onSource} onChange={refine} onOpen={onListOpen} />
         )}
         <main>
           {length > MAX_QUERY && (
@@ -183,6 +168,7 @@ export function SearchPage({ arrival, resumed }: { arrival: Cause; resumed: bool
           {view && !trouble && (
             <Tally
               view={view}
+              intro={!beside}
               onMatched={(q) => go(fresh(q), { cause: 'spelling', push: true })}
               onTyped={() => go({ verbatim: true, page: 1 }, { cause: 'verbatim', push: true })}
               onWeaker={showWeaker}

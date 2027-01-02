@@ -1,8 +1,8 @@
 import { type ReactNode, useState } from 'react'
 import type { Counts } from '../api/types.ts'
-import { AREAS, DISCIPLINE, MEMBERS } from '../disciplines.ts'
-import { Tagline } from '../layout.tsx'
+import { DISCIPLINE } from '../disciplines.ts'
 import { type Source, SOURCES } from '../project.ts'
+import { ByArea, Field, Option } from './options.tsx'
 import { type Query } from './query.ts'
 import { Years } from './Years.tsx'
 
@@ -28,23 +28,13 @@ export function Sidebar({
   children?: ReactNode
 }) {
   const [all, setAll] = useState(false)
-  const drop = (ids: string[]) => onChange({ disciplines: chosen.filter((d) => !ids.includes(d)) })
-  const add = (ids: string[]) => onChange({ disciplines: [...chosen, ...ids.filter((d) => !chosen.includes(d))] })
-  const discipline = (id: string) => {
-    const on = chosen.includes(id)
-    return (
-      <Option key={id} count={counts?.disciplines[id]} state={on ? 'all' : 'none'} onClick={() => (on ? drop([id]) : add([id]))}>
-        {DISCIPLINE.get(id)!.label}
-      </Option>
-    )
-  }
   const count = (id: string) => counts?.disciplines[id] ?? 0
   const most = [...DISCIPLINE.keys()].sort((a, b) => count(b) - count(a))
   const filtered = sources.length > 0 || from !== '' || to !== '' || chosen.length > 0
   return (
     <aside className="sidebar" aria-label="Filters">
       <div className="options">
-        <Tagline />
+        <p className="tagline">Search Northwestern undergraduate research</p>
         <section role="group" aria-labelledby="filter-type">
           <h2 id="filter-type">Type</h2>
           {SOURCES.map(([source, label]) => (
@@ -64,21 +54,14 @@ export function Sidebar({
         </section>
         <section role="group" aria-labelledby="filter-field">
           <h2 id="filter-field">Field</h2>
-          {all
-            ? AREAS.map((area) => {
-                const ids = MEMBERS.get(area)!
-                const n = ids.filter((d) => chosen.includes(d)).length
-                const state = n === ids.length ? 'all' : n ? 'some' : 'none'
-                return (
-                  <div key={area} className="group" role="group" aria-label={area}>
-                    <Option area state={state} onClick={() => (state === 'all' ? drop(ids) : add(ids))}>
-                      {area}
-                    </Option>
-                    {ids.map(discipline)}
-                  </div>
-                )
-              })
-            : counts && most.filter((d, i) => i < LISTED || chosen.includes(d)).map(discipline)}
+          {all ? (
+            <ByArea chosen={chosen} counts={counts} onChange={(disciplines) => onChange({ disciplines })} />
+          ) : (
+            counts &&
+            most
+              .filter((d, i) => i < LISTED || chosen.includes(d))
+              .map((id) => <Field key={id} id={id} chosen={chosen} counts={counts} onChange={(disciplines) => onChange({ disciplines })} />)
+          )}
           <button className="act" aria-expanded={all} onClick={() => setAll(!all)}>
             {all ? 'Show fewer' : `All ${DISCIPLINE.size} fields`}
           </button>
@@ -91,43 +74,5 @@ export function Sidebar({
       </div>
       {children}
     </aside>
-  )
-}
-
-// A filter as a checkbox, struck through where only some of what it stands for
-// is chosen, and set back where it would leave nothing.
-function Option({
-  state,
-  count,
-  area = false,
-  onClick,
-  children,
-}: {
-  state: 'all' | 'some' | 'none'
-  count?: number
-  area?: boolean
-  onClick: () => void
-  children: ReactNode
-}) {
-  return (
-    <button
-      className={`option ${state}${area ? ' area-name' : ''}${count === 0 && state === 'none' ? ' zero' : ''}`}
-      role="checkbox"
-      aria-checked={state === 'some' ? 'mixed' : state === 'all'}
-      onClick={onClick}
-    >
-      <Box state={state} />
-      <span className="name">{children}</span>
-      {count !== undefined && <span className="n">{count.toLocaleString('en-US')}</span>}
-    </button>
-  )
-}
-
-export function Box({ state }: { state: 'all' | 'some' | 'none' }) {
-  return (
-    <svg className="box" viewBox="0 0 16 16" aria-hidden="true">
-      <rect x="1" y="1" width="14" height="14" rx="4" />
-      {state !== 'none' && <path d={state === 'all' ? 'M4.5 8.2l2.4 2.4 4.6-5' : 'M4.75 8h6.5'} />}
-    </svg>
   )
 }

@@ -34,6 +34,8 @@ test('the last page with a match is marked only where weaker matches follow', ()
 test('the count says what the search found', () => {
   expect(countLine(view({}, { total: 1 }))).toBe('1 result')
   expect(countLine(view({ q: '' }, { total: 7821 }))).toBe('7,821 projects')
+  expect(countLine(view({ q: '' }, { total: 7821 }), true)).toBe('7,821 Northwestern undergraduate research projects')
+  expect(countLine(view({}, { total: 1 }), true)).toBe('1 result')
   expect(countLine(view({ all: true }, { total: 32, weaker: 30 }))).toBe('2 results and 30 weaker matches')
   expect(countLine(view({ all: true }, { total: 1, weaker: 1 }))).toBe('1 weaker match')
   expect(countLine(view({}, { total: 0, weaker: 30 }))).toBeNull()

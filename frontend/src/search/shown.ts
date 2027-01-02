@@ -36,9 +36,8 @@ export type Shown = Request & {
   read: { q: string; words: Reading[] }
   // The query's quoted phrases, which the results mark.
   quotes: RegExp | null
-  // The disciplines the search offers, how many projects each filter would
-  // leave, and whether it had no query.
-  disciplines: string[]
+  // How many projects each filter would leave, and whether the search had no
+  // query.
   counts: Counts
   browsing: boolean
 }
@@ -61,7 +60,6 @@ export function shown(request: Request, response: SearchResponse): Shown {
     filed: response.filed,
     read: { q: used, words: response.read.filter((r) => !r.as.startsWith(r.typed)) },
     quotes: quotePattern(used),
-    disciplines: response.disciplines,
     counts: response.counts,
     browsing: !used,
   }
@@ -94,10 +92,11 @@ export function part({ offset, total, weaker, after, filed }: Shown, i: number) 
 }
 
 // The count over the results, or null where nothing matches well and the
-// weaker matches aren't shown.
-export function countLine({ total, weaker, after, browsing }: Shown) {
+// weaker matches aren't shown. intro: whether, where nothing is searched for, it
+// says what the projects are.
+export function countLine({ total, weaker, after, browsing }: Shown, intro = false) {
   if (total === 0 && !after) return null
-  const matches = counted(total, browsing ? 'project' : 'result')
+  const matches = counted(total, browsing ? (intro ? 'Northwestern undergraduate research project' : 'project') : 'result')
   if (!after) return matches
   return `${total > 0 ? `${matches} and ` : ''}${counted(weaker, 'weaker match', 'weaker matches')}`
 }

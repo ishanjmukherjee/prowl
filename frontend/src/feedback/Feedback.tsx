@@ -11,10 +11,9 @@ import { SAVE_AFTER_MS, useSaving } from './saving.ts'
 // useSaving), so a form left at any point still counts; Send sends
 // everything and ends the response.
 //
-// On a phone the form opens in the page, under the header (whose tagline is
-// passed as children, to come before it), since over the page it would
-// hide the results it is about; elsewhere it opens as a dialog.
-export function Feedback({ children }: { children?: React.ReactNode }) {
+// On a phone the form opens in the page, under the header, since over the page it
+// would hide the results it is about; elsewhere it opens as a dialog.
+export function Feedback() {
   const id = useId()
   const opener = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -200,7 +199,6 @@ export function Feedback({ children }: { children?: React.ReactNode }) {
         </svg>
         Feedback
       </button>
-      {children}
       {shown === 'page' && (
         <section className="feedback in-page" aria-labelledby={`${id}-title`}>
           {form}

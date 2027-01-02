@@ -27,14 +27,8 @@ export function Footer() {
   )
 }
 
-// What the site is, in a line: under the wordmark, or over the filters beside
-// the results.
-export function Tagline() {
-  return <p className="tagline">Search Northwestern undergraduate research</p>
-}
-
 // feedback: whether the way to give it is here, rather than elsewhere on the page.
-export function Header({ tagline = false, feedback = true }: { tagline?: boolean; feedback?: boolean }) {
+export function Header({ feedback = true }: { feedback?: boolean }) {
   return (
     <header>
       <h1>
@@ -42,7 +36,7 @@ export function Header({ tagline = false, feedback = true }: { tagline?: boolean
           <Wordmark />
         </a>
       </h1>
-      {feedback && <Feedback>{tagline && <Tagline />}</Feedback>}
+      {feedback && <Feedback />}
     </header>
   )
 }

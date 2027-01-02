@@ -8,12 +8,15 @@ import { corrected, countLine, part, reading, type Shown } from './shown.ts'
 // It is said beside the count, where it moves nothing as the visitor types.
 export function Tally({
   view,
+  intro,
   onMatched,
   onTyped,
   onWeaker,
   onSort,
 }: {
   view: Shown
+  // Whether the count says what the site is, as nothing else on the page does.
+  intro: boolean
   // Searches for the query as the search read it, or as typed.
   onMatched: (q: string) => void
   onTyped: () => void
@@ -22,7 +25,7 @@ export function Tally({
   onSort: (sort: Sort) => void
 }) {
   const { total, weaker, after, filed, offset, browsing, query } = view
-  const count = countLine(view)
+  const count = countLine(view, intro)
   const said = reading(view)
   // Each word the search matched in place of the visitor's slanted and
   // heavier, so that the eye finds what differs.
