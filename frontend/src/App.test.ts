@@ -502,12 +502,18 @@ test('the feedback question is as it was left, also two entries back', async () 
   expect(document.querySelector('.ask')).not.toBeNull()
 })
 
-test('on Back the page numbers fit their row before the page is scrolled', async () => {
-  // Room for two of the three numbers.
+// Gives the pager room for so many numbers. happy-dom lays nothing out.
+function room(numbers: number) {
   const style = document.head.appendChild(document.createElement('style'))
   style.textContent = '.pager, .pager * { column-gap: 0px; margin: 0px }'
-  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(40)
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(10 * (numbers + 2))
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(10)
+  return style
+}
+
+test('on Back the page numbers fit their row before the page is scrolled', async () => {
+  // Two of the three.
+  const style = room(2)
   await open('/?q=insomnia&page=3')
   await searched(1)
   const numbers = () => document.querySelectorAll('.numbers > *').length
@@ -519,6 +525,55 @@ test('on Back the page numbers fit their row before the page is scrolled', async
   style.remove()
   expect(drawn).toEqual([fit, fit])
   expect(fit).toBe(2)
+})
+
+// A search's answer with so many matches, and weaker ones if it asks for them.
+const found = (url: string, total: number): SearchResponse => ({
+  ...answer(url.replace('&all=1', '')),
+  total: url.includes('all=1') ? total + 100 : total,
+  weaker: 100,
+})
+const button = (label: string) => [...document.querySelectorAll<HTMLElement>('main button')].find((b) => b.textContent === label)!
+
+test('the weaker matches are shown where the visitor is, and the pager marks where they begin', async () => {
+  const style = room(9)
+  await open('/?q=yoga&page=2')
+  await searched(1, false)
+  last().answer(found(last().url, 40))
+  await vi.waitFor(() => expect(button('100 weaker matches')).toBeTruthy())
+  const weaker = () => [...document.querySelectorAll('.numbers .weaker')].map((el) => el.textContent)
+  expect(weaker()).toEqual([])
+  window.scrollTo(0, 2300)
+  button('100 weaker matches').click()
+  await searched(2, false)
+  last().answer(found(last().url, 40))
+  await vi.waitFor(() => expect(weaker()).toEqual(['3', '4', '5']))
+  expect(document.querySelector('.numbers .ends')!.textContent).toBe('3')
+  expect([window.location.search, window.scrollY]).toEqual(['?q=yoga&all=1&page=2', 2300])
+  button('Leave them out').click()
+  await searched(3, false)
+  last().answer(found(last().url, 40))
+  await vi.waitFor(() => expect(weaker()).toEqual([]))
+  expect(window.scrollY).toBe(2300)
+  // Another page is still shown from its top.
+  document.querySelector<HTMLElement>('.pager a[rel=prev]')!.click()
+  await searched(4, false)
+  last().answer(found(last().url, 40))
+  await vi.waitFor(() => expect(window.scrollY).toBe(0))
+  style.remove()
+})
+
+test('where the matches fill their last page, the weaker ones are shown on the next, from its top', async () => {
+  await open('/?q=pilates&page=2')
+  await searched(1, false)
+  last().answer(found(last().url, 60))
+  await vi.waitFor(() => expect(button('100 weaker matches')).toBeTruthy())
+  window.scrollTo(0, 2300)
+  button('100 weaker matches').click()
+  await searched(2, false)
+  last().answer(found(last().url, 60))
+  await vi.waitFor(() => expect(window.scrollY).toBe(0))
+  expect(window.location.search).toBe('?q=pilates&all=1&page=3')
 })
 
 const NEAR = 4 * HEIGHT - 2 * window.innerHeight + 1 // the pager comes after three results

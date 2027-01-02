@@ -11,7 +11,7 @@ import { TroubleNotice } from '../TroubleNotice.tsx'
 import { askAhead } from './ahead.ts'
 import { Disciplines } from './Disciplines.tsx'
 import { Pager } from './Pager.tsx'
-import { MAX_QUERY, type Query, readUrl, searchUrl } from './query.ts'
+import { listUrl, MAX_QUERY, PAGE, type Query, readUrl, searchUrl } from './query.ts'
 import { SearchBox } from './SearchBox.tsx'
 import { FEW } from './shown.ts'
 import { End, Part, Tally } from './Tally.tsx'
@@ -79,11 +79,13 @@ export function SearchPage({ arrival, resumed }: { arrival: Cause; resumed: bool
   }, [])
 
   // The search box stays in view, so a new search or page can start deep in
-  // the old list; show the new list from its top.
+  // the old list; show the new list from its top. The weaker matches, shown or
+  // left out, change only what follows the matches, so the page stays put.
   const shownUrl = view?.url
+  const shownList = view ? listUrl(view.query) : undefined
   useLayoutEffect(() => {
-    if (shownUrl !== undefined && !listOpen.current) window.scrollTo(0, 0)
-  }, [shownUrl])
+    if (shownList !== undefined && !listOpen.current) window.scrollTo(0, 0)
+  }, [shownList])
   // A list the visitor returned to is shown from where they left it.
   const { kept } = nav
   useLayoutEffect(() => {
@@ -99,8 +101,12 @@ export function SearchPage({ arrival, resumed }: { arrival: Cause; resumed: bool
   }, [answered, asking])
   const askAt = asking && asking.state !== 'closed' && results ? Math.min(asking.slot, results.length) : -1
   // Shows the weaker matches too, or leaves them out again, on the page the
-  // visitor is on.
-  const showWeaker = (all: boolean) => go({ all }, { cause: 'weaker', push: true })
+  // visitor is on, or on the next if the matches fill this one, as nothing
+  // would seem to come of it here.
+  const showWeaker = (all: boolean) => {
+    const full = all && view !== null && view.total > 0 && view.total === page * PAGE
+    go({ all, page: full ? page + 1 : page }, { cause: 'weaker', push: true })
+  }
 
   const length = q.trim().length
   const toggled = (id: string) => (disciplines.includes(id) ? disciplines.filter((d) => d !== id) : [...disciplines, id])
@@ -206,6 +212,7 @@ export function SearchPage({ arrival, resumed }: { arrival: Cause; resumed: bool
           <Pager
             page={page}
             pages={view.pages}
+            strong={view.strong}
             href={(n) => searchUrl(query, n)}
             onGo={(n) => go({ page: n }, { cause: 'page', push: true })}
             onNear={() => {

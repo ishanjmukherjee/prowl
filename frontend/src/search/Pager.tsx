@@ -1,38 +1,25 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { pageNumbers } from './pageNumbers.ts'
 
 const PAGER_SPAN = 9 // the most page numbers the pager shows at once, where they fit
 // How many fitted last. A pager drawn anew starts from that: more than fit
 // widen a phone's page, which moves where it can be scrolled to.
 let fitted = PAGER_SPAN
 
-// The page numbers the pager shows: the current page, the pages after it in
-// order, and before it page 1 and pages evenly spaced from there to the
-// current one, so that any earlier page is a click or two away. Half the
-// span goes to each side (the odd one after), or more to one side where the
-// other runs out of pages.
-function pageNumbers(page: number, pages: number, span: number) {
-  const half = Math.floor((span - 1) / 2)
-  const after = Math.min(pages - page, span - 1 - Math.min(page - 1, half))
-  const before = Math.min(page - 1, span - 1 - after)
-  const step = (page - 1) / before
-  return [
-    ...Array.from({ length: before }, (_, i) => Math.round(1 + i * step)),
-    page,
-    ...Array.from({ length: after }, (_, i) => page + 1 + i),
-  ]
-}
-
-// Prev and Next around as many page numbers as fit in one row. Tells onNear
-// when the visitor scrolls down to within a screen of it.
+// Prev and Next around as many page numbers as fit in one row. The pages after
+// strong, which hold weaker matches alone, are greyed and set off by a rule.
+// Tells onNear when the visitor scrolls down to within a screen of it.
 export function Pager({
   page,
   pages,
+  strong,
   href,
   onGo,
   onNear,
 }: {
   page: number
   pages: number
+  strong: number | null
   href: (n: number) => string
   onGo: (n: number) => void
   onNear: () => void
@@ -77,7 +64,10 @@ export function Pager({
     window.addEventListener('scroll', scrolled, { passive: true })
     return () => window.removeEventListener('scroll', scrolled)
   }, [here])
-  const numbers = pageNumbers(page, pages, span)
+  const numbers = pageNumbers(page, pages, span, strong)
+  const weaker = (n: number) => strong !== null && n > strong
+  const ends = numbers.findIndex(weaker)
+  const look = (n: number, i: number) => [n === page && 'current', weaker(n) && 'weaker', i > 0 && i === ends && 'ends'].filter(Boolean).join(' ')
   // Plain links, so that a page can open in a new tab; a click stays in place.
   const link = (n: number, label: React.ReactNode, props: React.AnchorHTMLAttributes<HTMLAnchorElement> = {}) => (
     <a
@@ -105,13 +95,17 @@ export function Pager({
         ? link(page - 1, 'Prev', { className: 'step', rel: 'prev', 'aria-label': 'Previous page' })
         : disabled('Prev')}
       <div className="numbers" style={{ '--digits': String(pages).length } as React.CSSProperties}>
-        {numbers.map((n) =>
+        {numbers.map((n, i) =>
           n === page ? (
-            <span key={n} className="current" aria-current="page">
+            <span key={n} className={look(n, i)} aria-current="page">
               {n}
             </span>
           ) : (
-            link(n, n, { 'aria-label': `Page ${n}` })
+            link(n, n, {
+              className: look(n, i) || undefined,
+              'aria-label': `Page ${n}${weaker(n) ? ', weaker matches' : ''}`,
+              title: weaker(n) ? 'Weaker matches' : undefined,
+            })
           ),
         )}
       </div>

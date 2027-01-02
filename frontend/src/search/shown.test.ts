@@ -14,6 +14,15 @@ test('the weaker matches count apart from the matches only once asked for', () =
   expect([asked.total, asked.after, asked.pages]).toEqual([40, true, 3])
 })
 
+test('the last page with a match is marked only where weaker matches follow', () => {
+  const strong = (q: Partial<Query>, total: number, weaker: number) => view(q, { total, weaker }).strong
+  expect(strong({ all: true }, 65, 25)).toBe(2)
+  expect(strong({ all: true }, 85, 25)).toBe(2)
+  expect(strong({}, 40, 25)).toBeNull()
+  expect(strong({ all: true }, 40, 0)).toBeNull()
+  expect(strong({ all: true }, 25, 25)).toBeNull()
+})
+
 test('the count says what the search found', () => {
   expect(countLine(view({}, { total: 1 }), 7821)).toBe('1 result')
   expect(countLine(view({ q: '' }, { total: 1204 }), 7821)).toBe('1,204 projects')

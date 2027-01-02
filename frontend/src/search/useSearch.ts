@@ -4,7 +4,7 @@ import type { SearchResponse } from '../api/types.ts'
 import { type Kept } from '../kept.ts'
 import { type Cause, lastSeq, onScreen, searchHeaders } from '../telemetry.ts'
 import { takeAhead } from './ahead.ts'
-import { apiUrl, PAGE, type Query, searchUrl } from './query.ts'
+import { apiUrl, listUrl, PAGE, type Query, searchUrl } from './query.ts'
 import { type Answer, firstFew, shown } from './shown.ts'
 
 // A move to a search: the query, why it was made, for the query log, whether
@@ -33,8 +33,8 @@ const FRAME_MS = 1000
 // first few of a new one are shown before the rest: until those are drawn,
 // first holds the ids of the results that are (see firstFew). Not where the
 // page stays as far down as it is scrolled, which may be further than they
-// reach: where the search is returned to or answered again, or staysPut says
-// so.
+// reach: where the search is returned to or answered again, with the weaker
+// matches or without, or staysPut says so.
 export function useSearch(nav: Nav, onPastLast: (last: number) => void, staysPut: () => boolean) {
   const [answered, setAnswered] = useState<Answer | null>(nav.kept?.answer ?? null)
   const [loading, setLoading] = useState(false)
@@ -42,7 +42,7 @@ export function useSearch(nav: Nav, onPastLast: (last: number) => void, staysPut
   const [first, setFirst] = useState<Set<string> | null>(null)
   const pastLast = useEffectEvent(onPastLast)
   const show = useEffectEvent((answer: Answer) => {
-    const again = answer.request.url === answered?.request.url
+    const again = answered && listUrl(answer.request.query) === listUrl(answered.request.query)
     setFirst(again || document.hidden || staysPut() ? null : firstFew(answer.response.results, answered?.response.results))
     setAnswered(answer)
   })
