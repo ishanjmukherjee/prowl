@@ -1,3 +1,4 @@
+import { Cross } from '../Cross.tsx'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { completion, fetchNames, loadNames, type NameIndex } from './names.ts'
 import { PROMPT_MS, REST, REST_MS, ROTATION } from './prompts.ts'
@@ -207,9 +208,7 @@ export function SearchBox({
           }}
           aria-label="Clear search"
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
+          <Cross />
         </button>
       )}
     </div>

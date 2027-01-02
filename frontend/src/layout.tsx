@@ -1,6 +1,5 @@
 import wordmark from './wordmark.json'
 import { Feedback } from './feedback/Feedback.tsx'
-import { FIRST_YEAR } from './project.ts'
 
 export const SITE = 'Prowl'
 
@@ -31,7 +30,7 @@ export function Footer() {
 // What the site is, in a line: under the wordmark, or over the filters beside
 // the results.
 export function Tagline() {
-  return <p className="tagline">Northwestern undergraduate research since {FIRST_YEAR}</p>
+  return <p className="tagline">Search Northwestern undergraduate research</p>
 }
 
 // feedback: whether the way to give it is here, rather than elsewhere on the page.

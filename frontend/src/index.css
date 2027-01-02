@@ -174,7 +174,6 @@ h1 a {
 .tagline {
   margin: 0 0 16px;
   color: var(--muted);
-  font-size: var(--text-meta);
 }
 
 header:has(.tagline) h1 {
@@ -358,11 +357,11 @@ header:has(.tagline) h1 {
 }
 
 .clear svg {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   fill: none;
   stroke: var(--muted);
-  stroke-width: 2.2;
+  stroke-width: 1.5;
   stroke-linecap: round;
   transition: stroke 0.15s;
 }
@@ -1219,29 +1218,21 @@ a.tag.on {
   margin: 4px 0 0;
 }
 
-/* A faculty project's Leopold Fellows, a row a year: the year, then who. */
+/* A byline that goes on into a faculty project's students, a row a year: the
+   year, then who. The rows are spaced and colored as its lines are. */
 .fellows ul {
-  margin: 8px 0 0;
+  margin: 0;
   padding: 0;
-  color: var(--soft);
-  font-size: var(--text-meta);
 }
 
 .fellows li {
   display: grid;
   grid-template-columns: 4.25em 1fr;
   column-gap: 12px;
-  padding: 2px 0;
 }
 
 .fellows .when {
-  color: var(--muted);
   font-variant-numeric: tabular-nums;
-}
-
-/* What a year's entry calls the project, where not what the result does. */
-.fellows .as {
-  color: var(--muted);
 }
 
 .fellows button {
@@ -1745,11 +1736,11 @@ h2.section {
 }
 
 :is(.feedback, .ask) .close svg {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   fill: none;
   stroke: var(--muted);
-  stroke-width: 2.2;
+  stroke-width: 1.5;
   stroke-linecap: round;
 }
 

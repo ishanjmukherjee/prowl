@@ -12,9 +12,6 @@ from pipeline.projects import stage
 from pipeline.records import same_person
 
 EXCERPT_CHARS = 200
-# The source filters as /llms.txt gives them: the site's, but with both kinds of
-# grant as one.
-SOURCES = search.TOGETHER | {f: held for f, held in search.FILTERS.items() if f not in search.TOGETHER["grants"]}
 
 
 def excerpt(text: str) -> str:
@@ -54,7 +51,7 @@ def brief(p: dict) -> dict:
         "url": prerender.url(p["share"]),
         "title": prerender.title(p),
         "years": sorted({r["year"] for r in records}),
-        "sources": [name for name, held in SOURCES.items() if any(r["source"] in held for r in records)],
+        "sources": [name for name, held in search.FILTERS.items() if any(r["source"] in held for r in records)],
         "students": search.names(distinct(students)),
         "advisors": [search.advisor_name(a) for a in distinct(advisors)],
         "disciplines": p["disciplines"],

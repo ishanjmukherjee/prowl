@@ -83,7 +83,7 @@ def test_an_agents_search_finds_what_the_sites_does(client):
 
 
 def test_a_result_is_filed_under_the_sources_that_find_it(client):
-    for source in brief.SOURCES:
+    for source in search.FILTERS:
         results = client.get("/api/search", params={"source": source, "n": 50}).json()["results"]
         assert results and all(source in p["sources"] for p in results)
 
@@ -134,7 +134,7 @@ def test_the_fixtures_are_current(index):
         {"q": "sleep", "all": "1", "source": "expo", "discipline": ["neuroscience", "psychology"]},
         {"q": "Isabella Spinelli", "from": 2015},
         {"q": '"climate change"', "source": ["surg", "nurj"], "to": 2018},
-        {"source": "grants", "from": 2012, "to": 2016, "area": "humanities"},
+        {"source": ["surg", "ay_urg"], "from": 2012, "to": 2016, "area": "humanities"},
     ],
 )
 def test_a_count_is_what_choosing_it_alone_finds(client, params):
@@ -149,10 +149,3 @@ def test_a_count_is_what_choosing_it_alone_finds(client, params):
     assert list(counts["sources"]) == list(search.FILTERS) and any(counts["sources"].values())
     assert counts["sources"] == {f: matches({"source": f}) for f in search.FILTERS}
     assert counts["disciplines"] == {d: matches({"discipline": d, "area": []}) for d in app.IDS}
-
-
-@pytest.mark.parametrize("path", ["/api/search", "/api/site/search"])
-def test_grants_are_both_kinds(client, path):
-    grants, both, *each = [client.get(path, params={"source": s, "n": 50}).json() for s in ("grants", ["surg", "ay_urg"], "surg", "ay_urg")]
-    assert grants == both
-    assert 0 < max(e["total"] for e in each) < grants["total"] <= sum(e["total"] for e in each)

@@ -1,3 +1,4 @@
+import { Cross } from '../Cross.tsx'
 import { useEffect, useId, useRef, useState } from 'react'
 import { keep } from '../storage.ts'
 import { type Draft, feedbackForm, FOLLOW_UP, FOUND, type Found, MAX_EMAIL, MAX_FEEDBACK, readDraft, ROLES, TRAP } from './answers.ts'
@@ -97,9 +98,7 @@ export function Feedback({ children }: { children?: React.ReactNode }) {
   const form = (
     <div className="sheet">
       <button className="close" aria-label="Close" onClick={close}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6 6l12 12M18 6L6 18" />
-        </svg>
+        <Cross />
       </button>
       {state === 'sent' ? (
         <>

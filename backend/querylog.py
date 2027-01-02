@@ -24,8 +24,7 @@ without it (development, scripts) nothing is logged. Each row is
   - search: q as sent, source (the source filters chosen, empty for none;
     before 2026-11-25 the one chosen, or None; "grants" was "surg" until
     late December 2026, and since 2 January 2027 is two filters, "surg", now
-    of SURG grants alone, and "ay_urg", both logged where a search asks for
-    "grants"), from, to, discipline (the ids of the
+    of SURG grants alone, and "ay_urg"), from, to, discipline (the ids of the
     disciplines chosen, empty for none), n, offset, total, results (the ids
     of the projects returned, in order), weaker (how many projects the
     query ranks as unlikely to be relevant, see search.Index.relevance, left

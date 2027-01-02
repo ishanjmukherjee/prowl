@@ -1,6 +1,6 @@
 """HTTP API for project search.
 
-- GET /api/search?q=...&source=grants|expo|theses|nurj|leopold&from=YEAR&to=YEAR&discipline=ID&sort=recent&n=10&offset=0
+- GET /api/search?q=...&source=surg|ay_urg|expo|theses|nurj|leopold&from=YEAR&to=YEAR&discipline=ID&sort=recent&n=10&offset=0
   is the search for agents, which /llms.txt describes. It returns {"total":
   int, "results": [...]}, each result a short summary of a project (see
   brief) and the total first, so that an agent that reads only the start of
@@ -21,8 +21,7 @@
   query's matches, and its weaker matches after them, newest first
   (search.Index.search's newest_first); the default is relevance.
   An empty or missing q browses all projects, most recent first. source may
-  be given more than once and keeps the projects any of them has a record of,
-  and source=grants, in either search, is surg and ay_urg both;
+  be given more than once and keeps the projects any of them has a record of;
   discipline, likewise, keeps the projects filed under any of them;
   area, also more than once, is a choice a project meets by being filed
   under any discipline of the area (pipeline.disciplines.AREAS), and a
@@ -291,7 +290,7 @@ def log(request: Request, kind: str, data: dict) -> None:
 
 
 Words = Annotated[str, Query(max_length=2000)]
-Sources = Annotated[list[Literal[(*search.FILTERS, *search.TOGETHER)]] | None, Query()]
+Sources = Annotated[list[Literal[tuple(search.FILTERS)]] | None, Query()]
 From = Annotated[int | None, Query(alias="from")]
 To = Annotated[int | None, Query(alias="to")]
 Sort = Literal["relevance", "recent"]
@@ -320,7 +319,7 @@ def find(
     covered = {d for a in areas for d in AREAS[a]}
     choices = (*((d,) for d in dict.fromkeys(discipline or ()) if d not in covered), *(tuple(AREAS[a]) for a in areas))
     chosen = tuple(d for choice in choices for d in choice)
-    sources = tuple(dict.fromkeys(f for s in source or () for f in search.TOGETHER.get(s, (s,))))
+    sources = tuple(dict.fromkeys(source or ()))
     found = app.state.index.search(q, sources, years, n, offset, choices, mode=search.Mode.WITH_WEAKER if with_weaker else search.Mode.RELEVANT, newest_first=sort == "recent", verbatim=verbatim)
     cause = request.headers.get("x-cause")
     log(request, "search", {

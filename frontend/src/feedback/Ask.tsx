@@ -1,3 +1,4 @@
+import { Cross } from '../Cross.tsx'
 import { useEffect, useId, useRef } from 'react'
 import { reportAsk } from '../telemetry.ts'
 import { FOLLOW_UP, FOUND, type Found, MAX_FEEDBACK } from './answers.ts'
@@ -56,9 +57,7 @@ export function Ask({ asking, onChange }: { asking: Asking; onChange: (edit: Par
           onChange({ state: 'closed' })
         }}
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6 6l12 12M18 6L6 18" />
-        </svg>
+        <Cross />
       </button>
       {state === 'asking' ? (
         <Question legend="Did you find what you were looking for?" options={FOUND} value={found} onChange={answer} />

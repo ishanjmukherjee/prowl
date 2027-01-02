@@ -149,6 +149,6 @@ Choosing several disciplines keeps projects filed under any of them, those under
 
 ## Source and year filters
 
-A project matches if one of its records is from a chosen source and in the chosen years, so "Expo, 2024" keeps a 2023 SURG grant presented at Expo 2024, and "SURG, 2019" drops a 2018 grant written up in NURJ in 2019. SURG and AY URG grants were one filter, `source=grants`, until January 2027. Links to it and the agents' search still take it, as both.
+A project matches if one of its records is from a chosen source and in the chosen years, so "Expo, 2024" keeps a 2023 SURG grant presented at Expo 2024, and "SURG, 2019" drops a 2018 grant written up in NURJ in 2019. SURG and AY URG grants were one filter, `source=grants`, until January 2027. That name was dropped rather than kept as an alias, so in an older link the site ignores it and `/api/search` refuses it.
 
 The year menus read "1980 to 2026" until narrowed, with no label before them: the years say what the menus are. "Any year to Any year" looked like two blank fields, and "Earliest to Latest" didn't say they were years; the search sites surveyed (the DSpace thesis repositories, the Internet Archive, Zenodo, INSPIRE, OSTI) mostly show a filter's open ends as its first and last years. Choosing 1980 or 2026 opens that end again, so the link carries no bound that filters nothing. The open ends aren't greyed, which would read as a placeholder or a disabled menu; an end that narrows is in the accent, as a chosen chip is.

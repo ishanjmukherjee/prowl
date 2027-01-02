@@ -32,8 +32,7 @@ and lists each query whose target is not first.
 - --without SOURCE also counts the targets from other sources that some
   project of that source stands above. That is what adding the source cost
   the projects that were there before it: with --without leopold, 0 of the
-  27 older targets when it went in. --without grants counts projects with a
-  grant of either kind, SURG or AY URG.
+  27 older targets when it went in.
 
 broad: data/eval/broad.jsonl holds short searches, one or two words
 ({query, group}), of the kind that name a whole field rather than a project.
@@ -94,12 +93,12 @@ def found(index, rows: list[dict]) -> list[tuple[int | None, list[dict]]]:
 
 def items(without: str | None) -> None:
     import eval_index
-    from search import FILTERS, TAGS, TOGETHER
+    from search import FILTERS, TAGS
 
     rows = known()
     index = eval_index.load(r["query"] for r in rows)
     source_of = {r["id"]: r["source"] for p in index.corpus.projects for r in p["records"]} | {e["id"]: e["source"] for p in index.corpus.projects for e in p["entries"]}
-    held = (TOGETHER | FILTERS)[without] if without else ()
+    held = FILTERS[without] if without else ()
 
     def of(p: dict) -> bool:
         return any(r["source"] in held for r in p["records"])
@@ -154,7 +153,7 @@ def broad() -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("report", choices=("items", "broad"))
-    parser.add_argument("--without", metavar="SOURCE", choices=("grants", "ay_urg", "expo", "theses", "nurj", "leopold"), help="items: also count the targets a project of this source filter (grants: of either kind of grant) stands above")
+    parser.add_argument("--without", metavar="SOURCE", choices=("surg", "ay_urg", "expo", "theses", "nurj", "leopold"), help="items: also count the targets a project of this source filter stands above")
     args = parser.parse_args()
     if args.report == "items":
         items(args.without)

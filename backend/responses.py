@@ -254,8 +254,8 @@ class Brief(Model):
     one."""
     years: list[int]
     """Of its records, earliest first."""
-    sources: list[Literal["grants", "expo", "theses", "nurj", "leopold"]]
-    """What keeps it of the agents' source filters."""
+    sources: list[Literal["surg", "ay_urg", "expo", "theses", "nurj", "leopold"]]
+    """The source filters that keep it."""
     students: list[str]
     advisors: list[str]
     disciplines: list[str]

@@ -1,31 +1,34 @@
 import { type Source } from '../project.ts'
 import { ExternalIcon } from '../result/Links.tsx'
 
-// Each program in a sentence of its own page's, word for word, and that page.
-// Honors theses have none: no page describes them as one program.
-const PROGRAMS: Partial<Record<Source, { says: string; name: string; url: string }>> = {
+// What each program is, and its page. Each fits three lines on a phone.
+const PROGRAMS: Record<Source, { says: string; name?: string; url?: string }> = {
   surg: {
-    says: 'Summer URGs provide a $4,000 stipend to cover living expenses for eight weeks of full-time research on an independent academic or creative project, in all fields of study, under faculty supervision.',
+    says: 'Summer Undergraduate Research Grants (SURGs) pay students to spend eight weeks on a research project of their own.',
     name: 'SURG',
     url: 'https://undergradresearch.northwestern.edu/funding/surg/',
   },
   ay_urg: {
-    says: 'AYURGs provide up to $1,000 to pay for your research expenses to do an independent academic or creative project, in all fields of study, under faculty supervision.',
-    name: 'Academic Year URG',
+    says: 'Academic Year Undergraduate Research Grants (AY URGs) cover the costs of research that students do during the school year.',
+    name: 'AY URG',
     url: 'https://undergradresearch.northwestern.edu/funding/ayurg/',
   },
   expo: {
-    says: 'This yearly event celebrates the amazing accomplishments and discoveries of Northwestern undergraduates with poster presentations and curated student panel talks.',
-    name: 'Expo',
+    says: 'The Undergraduate Research & Arts Expo is a yearly event where students present their work in posters and talks.',
+    name: 'the Expo',
     url: 'https://undergradresearch.northwestern.edu/share/expo/',
   },
+  // Many departments' programs, with no one page.
+  theses: {
+    says: 'Students write these for honors in their department, or for Mathematical Methods in the Social Sciences (MMSS).',
+  },
   nurj: {
-    says: 'As the only peer- and faculty-reviewed journal of undergraduate research at Northwestern University, NURJ serves to introduce undergraduates to the review and publication processes indicative of the research world.',
+    says: 'The Northwestern Undergraduate Research Journal (NURJ) publishes student research reviewed by peers and faculty.',
     name: 'NURJ',
     url: 'https://thenurj.com/',
   },
   leopold: {
-    says: 'Leopold Fellows work on current faculty research projects, learning how to interpret complex archival and documentary materials.',
+    says: 'Leopold Fellows are undergraduates paid to help professors with their historical research.',
     name: 'Leopold',
     url: 'https://historicalstudies.northwestern.edu/fellowships/leopold-fellows/',
   },
@@ -34,16 +37,19 @@ const PROGRAMS: Partial<Record<Source, { says: string; name: string; url: string
 // What the program is that the results are all from, over them, for whoever
 // has not heard of it.
 export function Program({ source }: { source: Source }) {
-  const program = PROGRAMS[source]
+  const { says, name, url } = PROGRAMS[source]
   return (
-    program && (
-      <p className="program">
-        {program.says}{' '}
-        <a href={program.url} target="_blank" rel="noopener">
-          About {program.name}
-          <ExternalIcon />
-        </a>
-      </p>
-    )
+    <p className="program">
+      {says}
+      {url && (
+        <>
+          {' '}
+          <a href={url} target="_blank" rel="noopener">
+            About {name}
+            <ExternalIcon />
+          </a>
+        </>
+      )}
+    </p>
   )
 }

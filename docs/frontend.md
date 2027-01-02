@@ -14,14 +14,14 @@ Over the results, the intro, the search box and three rows of filters filled the
 - The counts beside the filters are of what choosing each alone would leave. With a field chosen the others therefore keep their counts and their order, though choosing a second one adds to the results rather than narrowing them.
 - The fields are in the order of their counts, so they do change places as a query is typed. They are under everything else in the column, so nothing but themselves moves.
 - The years aren't set to those of the results: they say what the visitor chose, and a bound that came by itself would read as a filter they never set.
-- One line says what the site is. In a line of its own across both columns it belonged to neither and looked stray, so it is over the filters, under the wordmark.
+- One line says what the site is. In a line of its own across both columns it belonged to neither and looked stray, so it is over the filters, under the wordmark. It is "Search Northwestern undergraduate research" since the years are in the filters, and "Northwestern undergraduate research since 1980" read as a title with nothing under it.
 
 ## What a program is
 
 The intro used to link SURG, Expo, NURJ and Leopold, and visitors had not all heard of them. Each is now described over the results when they are filtered to it alone (`frontend/src/search/Program.tsx`).
 
-- The description is a sentence of the program's own page, word for word, not ours: it is standard text, and a paraphrase would look odd to those who know it. The pages change, the amounts of the grants above all, so compare the sentences with them now and then. They were taken on 2 January 2027.
-- Honors theses have none. The departments' programs differ, and the nearest the University has, the catalog's sentence on departmental honors, describes the award rather than the theses.
+- The descriptions are ours. The programs' own sentences, tried first, are written for applicants: they give amounts that go stale, run long on a phone and don't always name the program.
+- They are written to fit three lines on a phone.
 
 ## The first request
 
@@ -118,7 +118,9 @@ A project linked across sources (a SURG grant, then an Expo poster, then a NURJ 
 
 ## Faculty projects
 
-"Faculty project of Michelle Molina, with students:" has to say that the names under it are students. "Assisted by Leopold Fellows", which it replaced, was longer and left that to be worked out.
+"Faculty project of Michelle Molina, with students" has to say that the names after it are students. "Assisted by Leopold Fellows", which it replaced, was longer and left that to be worked out.
+
+Students of several years are listed under it as further lines of the byline, in its color and line spacing. Set apart from it as an abstract is, they left its colon pointing at nothing.
 
 ## Links on results
 

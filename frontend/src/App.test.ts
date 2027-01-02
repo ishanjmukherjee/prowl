@@ -845,15 +845,14 @@ test('every field is listed by area, whose name chooses them all', async () => {
   expect(asked()[3][0]).toBe('?q=tides&area=humanities&n=30&offset=0')
 })
 
-test('an old link to grants chooses both kinds, and results all of one program say what it is', async () => {
-  await open('/?source=grants')
+test('results all of one program say what it is', async () => {
+  await open('/?source=surg&source=ay_urg')
   await searched(1)
-  expect(asked()[0][0]).toBe('?source=surg&source=ay_urg&n=30&offset=0')
   expect(program()).toBeNull()
   const [surg] = document.querySelectorAll<HTMLElement>('.sources .chip')
   surg.click()
   await searched(2)
-  expect(program()!.textContent).toMatch(/^AYURGs provide .* About Academic Year URG$/)
+  expect(program()!.textContent).toMatch(/^Academic Year Undergraduate Research Grants .* About AY URG$/)
 })
 
 test('there is one way to give feedback, wherever the filters are', async () => {

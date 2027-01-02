@@ -211,9 +211,6 @@ stemmer = Stemmer.Stemmer("english")
 # the Undergraduate Research Symposium.
 TAGS = {"surg": "SURG", "ay_urg": "AY URG", "expo": "Expo", "symposium": "Symposium", "theses": "Thesis", "nurj": "NURJ", "leopold": "Leopold"}
 FILTERS = {"surg": ("surg",), "ay_urg": ("ay_urg",), "expo": ("expo", "symposium"), "theses": ("theses",), "nurj": ("nurj",), "leopold": ("leopold",)}
-# A name for several filters at once: both kinds of grant were one filter until
-# January 2027, as they still are to agents (see brief) and in older links.
-TOGETHER = {"grants": ("surg", "ay_urg")}
 
 
 def tokenize(texts: list[str]) -> list[list[str]]:
