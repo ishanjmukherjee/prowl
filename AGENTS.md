@@ -72,6 +72,8 @@ Crawlers that run the page's scripts load every filter and page of the search. I
 
 Searches, project pages loaded, and clicks, opened abstracts and shares go to the `events` table, feedback to `feedback`, both in the Railway project's Postgres; `backend/querylog.py` and `backend/feedback.py` describe the columns. Both stay private: queries name people and feedback holds email addresses, so never commit an export, and read a logged query before it goes into `data/eval/`.
 
+There is no query log to trust yet: nearly all its rows are crawlers'. Don't decide anything about search by what it says people type.
+
 - A visit is one browser tab, an id in its `sessionStorage`. No cookie is stored.
 - Every event keeps the visitor's IP address, and the `visits` table keeps, once a visit, what its requests say of it: address, User-Agent, where Cloudflare places the address, its network, the browser's own time zone, language, screen and referrer, and its Client Hints (`backend/visitors.py`). Visits before 2026-12-18 have no row and no addresses.
   - The app sees Cloudflare's address, so a Transform Rule on the prowl.nu zone ("Prowl visitor details", under Rules, Transform Rules, Request Header Transform) sets `X-Edge-City`, `X-Edge-Asn`, `X-Edge-Bot` (Cloudflare's `cf.client.bot`) and the like on every request, with `X-Edge-Key`, a secret equal to the web service's `EDGE_KEY` variable; the app believes `CF-Connecting-IP` and the `X-Edge-*` headers only beside it. The key is also kept on the exe.dev VM in `~/.prowl_edge_key`; to change it, change both the rule and the variable, and to add a header, add it to the rule.
