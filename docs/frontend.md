@@ -21,7 +21,8 @@ Over the results, the intro, the search box and three rows of filters filled the
 The intro used to link SURG, Expo, NURJ and Leopold, and visitors had not all heard of them. Each is now described over the results when they are filtered to it alone (`frontend/src/search/Program.tsx`).
 
 - The descriptions are ours. The programs' own sentences, tried first, are written for applicants: they give amounts that go stale, run long on a phone and don't always name the program.
-- They are written to fit three lines on a phone.
+- They are written to fit three lines on a phone. The program's name is the link, where "About SURG" after the sentence repeated it.
+- Most indexed theses are from MMSS, which requires one of everyone, so the description says "often", not "always", for honors. No page explains theses for the whole University; the link is to Weinberg's on honors in a major, whose departments nearly all of them are from.
 
 ## The first request
 

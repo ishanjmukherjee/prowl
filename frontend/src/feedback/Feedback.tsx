@@ -1,4 +1,4 @@
-import { Cross } from '../Cross.tsx'
+import { Cross } from '../icons.tsx'
 import { useEffect, useId, useRef, useState } from 'react'
 import { keep } from '../storage.ts'
 import { type Draft, feedbackForm, FOLLOW_UP, FOUND, type Found, MAX_EMAIL, MAX_FEEDBACK, readDraft, ROLES, TRAP } from './answers.ts'

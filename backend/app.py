@@ -618,7 +618,7 @@ if FRONTEND_DIR.exists():
     def search_page(request: Request) -> Response:
         if wants_markdown(request):
             return markdown(llms)
-        held = f'<meta name="projects" content="{len(app.state.index.corpus.projects)}" /><link rel="canonical" href="{prerender.ORIGIN}/" />{app.state.home}'
+        held = f'<link rel="canonical" href="{prerender.ORIGIN}/" />{app.state.home}'
         return HTMLResponse(page.replace("<title>", f"{held}<title>", 1), headers=VARY)
 
     # A browse page is the page's shell without its scripts, which would make

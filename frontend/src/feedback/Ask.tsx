@@ -1,4 +1,4 @@
-import { Cross } from '../Cross.tsx'
+import { Cross } from '../icons.tsx'
 import { useEffect, useId, useRef } from 'react'
 import { reportAsk } from '../telemetry.ts'
 import { FOLLOW_UP, FOUND, type Found, MAX_FEEDBACK } from './answers.ts'

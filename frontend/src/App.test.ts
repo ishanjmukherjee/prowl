@@ -852,7 +852,7 @@ test('results all of one program say what it is', async () => {
   const [surg] = document.querySelectorAll<HTMLElement>('.sources .chip')
   surg.click()
   await searched(2)
-  expect(program()!.textContent).toMatch(/^Academic Year Undergraduate Research Grants .* About AY URG$/)
+  expect(program()!.textContent).toMatch(/^Academic Year Undergraduate Research Grants .* school year\.$/)
 })
 
 test('there is one way to give feedback, wherever the filters are', async () => {

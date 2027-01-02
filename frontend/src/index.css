@@ -174,10 +174,7 @@ h1 a {
 .tagline {
   margin: 0 0 16px;
   color: var(--muted);
-}
-
-header:has(.tagline) h1 {
-  margin-bottom: 10px;
+  font-size: var(--text-meta);
 }
 
 /* From the l's top to the baseline; the capital is 0.89 of this. */
@@ -305,10 +302,7 @@ header:has(.tagline) h1 {
 .searchbox > svg {
   width: 20px;
   height: 20px;
-  fill: none;
-  stroke: var(--muted);
-  stroke-width: 2;
-  stroke-linecap: round;
+  fill: var(--muted);
   flex: none;
 }
 
@@ -318,7 +312,7 @@ header:has(.tagline) h1 {
 
 @keyframes pulse {
   to {
-    stroke: var(--accent);
+    fill: var(--accent);
   }
 }
 
@@ -357,17 +351,14 @@ header:has(.tagline) h1 {
 }
 
 .clear svg {
-  width: 24px;
-  height: 24px;
-  fill: none;
-  stroke: var(--muted);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  transition: stroke 0.15s;
+  width: 20px;
+  height: 20px;
+  fill: var(--muted);
+  transition: fill 0.15s;
 }
 
 .clear:hover svg {
-  stroke: var(--accent);
+  fill: var(--accent);
 }
 
 /* The rest of a name being typed, in line with the typing: what is typed is
@@ -959,26 +950,12 @@ header:has(.tagline) h1 {
 }
 
 .program a {
-  color: var(--accent);
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.program a:hover {
-  text-decoration: underline;
+  color: inherit;
   text-underline-offset: 2px;
 }
 
-.program svg {
-  width: 12px;
-  height: 12px;
-  margin-left: 4px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vertical-align: -1px;
+.program a:hover {
+  color: var(--text);
 }
 
 .notice {
@@ -1736,16 +1713,13 @@ h2.section {
 }
 
 :is(.feedback, .ask) .close svg {
-  width: 24px;
-  height: 24px;
-  fill: none;
-  stroke: var(--muted);
-  stroke-width: 1.5;
-  stroke-linecap: round;
+  width: 20px;
+  height: 20px;
+  fill: var(--muted);
 }
 
 :is(.feedback, .ask) .close:hover svg {
-  stroke: var(--text);
+  fill: var(--text);
 }
 
 :is(.feedback, .ask) form {

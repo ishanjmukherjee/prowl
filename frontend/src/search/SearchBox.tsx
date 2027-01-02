@@ -1,4 +1,4 @@
-import { Cross } from '../Cross.tsx'
+import { Cross, MagnifyingGlass } from '../icons.tsx'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { completion, fetchNames, loadNames, type NameIndex } from './names.ts'
 import { PROMPT_MS, REST, REST_MS, ROTATION } from './prompts.ts'
@@ -138,10 +138,7 @@ export function SearchBox({
 
   return (
     <div className={loading ? 'searchbox loading' : 'searchbox'}>
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="10.5" cy="10.5" r="6.5" />
-        <path d="M15.5 15.5L20 20" />
-      </svg>
+      <MagnifyingGlass />
       <div className="field">
         <input
           ref={input}

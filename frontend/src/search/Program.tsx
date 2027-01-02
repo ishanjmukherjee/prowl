@@ -1,35 +1,37 @@
 import { type Source } from '../project.ts'
-import { ExternalIcon } from '../result/Links.tsx'
 
-// What each program is, and its page. Each fits three lines on a phone.
-const PROGRAMS: Record<Source, { says: string; name?: string; url?: string }> = {
+// What each program is, in a sentence that begins with its name, and its page.
+// Each fits three lines on a phone.
+const PROGRAMS: Record<Source, { name: string; says: string; url: string }> = {
   surg: {
-    says: 'Summer Undergraduate Research Grants (SURGs) pay students to spend eight weeks on a research project of their own.',
-    name: 'SURG',
+    name: 'Summer Undergraduate Research Grants',
+    says: '(SURGs) pay students to spend eight weeks on a research project of their own.',
     url: 'https://undergradresearch.northwestern.edu/funding/surg/',
   },
   ay_urg: {
-    says: 'Academic Year Undergraduate Research Grants (AY URGs) cover the costs of research that students do during the school year.',
-    name: 'AY URG',
+    name: 'Academic Year Undergraduate Research Grants',
+    says: '(AY URGs) cover the costs of research that students do during the school year.',
     url: 'https://undergradresearch.northwestern.edu/funding/ayurg/',
   },
   expo: {
-    says: 'The Undergraduate Research & Arts Expo is a yearly event where students present their work in posters and talks.',
-    name: 'the Expo',
+    name: 'The Undergraduate Research & Arts Expo',
+    says: 'is a yearly event where students present their work in posters and talks.',
     url: 'https://undergradresearch.northwestern.edu/share/expo/',
   },
-  // Many departments' programs, with no one page.
+  // Each department has its own rules. This says what most of them share.
   theses: {
-    says: 'Students write these for honors in their department, or for Mathematical Methods in the Social Sciences (MMSS).',
+    name: 'Honors theses',
+    says: 'are long papers on original research that students write in their senior year, often to graduate with honors in their major.',
+    url: 'https://weinberg.northwestern.edu/undergraduate/enrichment-opportunities/honors-awards/college-honors.html#department',
   },
   nurj: {
-    says: 'The Northwestern Undergraduate Research Journal (NURJ) publishes student research reviewed by peers and faculty.',
-    name: 'NURJ',
+    name: 'The Northwestern Undergraduate Research Journal',
+    says: '(NURJ) publishes student research reviewed by peers and faculty.',
     url: 'https://thenurj.com/',
   },
   leopold: {
-    says: 'Leopold Fellows are undergraduates paid to help professors with their historical research.',
-    name: 'Leopold',
+    name: 'Leopold Fellows',
+    says: 'are undergraduates paid to help professors with their historical research.',
     url: 'https://historicalstudies.northwestern.edu/fellowships/leopold-fellows/',
   },
 }
@@ -37,19 +39,13 @@ const PROGRAMS: Record<Source, { says: string; name?: string; url?: string }> = 
 // What the program is that the results are all from, over them, for whoever
 // has not heard of it.
 export function Program({ source }: { source: Source }) {
-  const { says, name, url } = PROGRAMS[source]
+  const { name, says, url } = PROGRAMS[source]
   return (
     <p className="program">
+      <a href={url} target="_blank" rel="noopener">
+        {name}
+      </a>{' '}
       {says}
-      {url && (
-        <>
-          {' '}
-          <a href={url} target="_blank" rel="noopener">
-            About {name}
-            <ExternalIcon />
-          </a>
-        </>
-      )}
     </p>
   )
 }
