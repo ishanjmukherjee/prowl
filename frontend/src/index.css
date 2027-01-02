@@ -1195,8 +1195,19 @@ a.tag.on {
   margin: 4px 0 0;
 }
 
-/* A byline that goes on into a faculty project's students, a row a year: the
-   year, then who. The rows are spaced and colored as its lines are. */
+/* A faculty project's people, where an abstract would be, the names in an
+   abstract's color. Students of several years go a row a year: the year, then
+   who. */
+.fellows {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+
+.fellows .name {
+  color: var(--soft);
+}
+
 .fellows ul {
   margin: 0;
   padding: 0;

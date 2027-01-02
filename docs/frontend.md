@@ -121,7 +121,7 @@ A project linked across sources (a SURG grant, then an Expo poster, then a NURJ 
 
 "Faculty project of Michelle Molina, with students" has to say that the names after it are students. "Assisted by Leopold Fellows", which it replaced, was longer and left that to be worked out.
 
-Students of several years are listed under it as further lines of the byline, in its color and line spacing. Set apart from it as an abstract is, they left its colon pointing at nothing.
+A project has no byline: this line and the students of each year are one block where an abstract would be, its names in an abstract's color. With the line as the byline and the students set apart below it, its colon pointed at nothing; with both as the byline, in its grey, a list of several years was a heavy block under the title in which no name stood out. It is 14px, not an abstract's 16px, at which the lists ran half as long again on a phone.
 
 ## Links on results
 

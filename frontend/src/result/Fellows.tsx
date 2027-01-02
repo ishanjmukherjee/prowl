@@ -8,9 +8,10 @@ import { Marked, People } from './Marked.tsx'
 // The rows a result shows of a project's fellowships before "Show earlier years".
 const FELLOW_ROWS = 3
 
-// The byline of a faculty member's project that Leopold Fellows assisted on,
-// which is theirs and not the fellows': no project has both a fellowship and a
-// record of another kind. Fellows of one year are named in the line itself,
+// Whose a project that Leopold Fellows assisted on is, which is a faculty
+// member's and not the fellows', and who they were. It stands where an abstract
+// does, in place of a byline: no project has both a fellowship and a record of
+// another kind. Fellows of one year are named in the line itself,
 // those of several in a row a year under it, newest first, as the title is the
 // latest year's. A year whose entry titles or describes the project otherwise
 // than the result's title (see nearTitle) says how: a project is retitled as it
@@ -66,12 +67,12 @@ export function Fellows({
   const led = <People text={`Faculty project of ${faculty}, with ${new Set(rows.flatMap((x) => x.fellows)).size === 1 ? 'student' : 'students'}`} />
   if (rows.length === 1)
     return (
-      <p className="people">
+      <p className="fellows">
         {led} {who(rows[0])}
       </p>
     )
   return (
-    <div className="people fellows">
+    <div className="fellows">
       {led}:
       <ul>
         {shown.map((x) => (
