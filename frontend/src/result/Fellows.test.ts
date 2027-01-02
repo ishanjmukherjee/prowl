@@ -12,9 +12,9 @@ const says = (...fellowships: Fellowship[]) =>
     .replace(/<li>/g, '\n')
     .replace(/<[^>]+>/g, '')
 
-test('a faculty project names its students in one line, and those of several years by year under it', () => {
-  expect(says(fellowship(2020, ['Bo Diaz']))).toBe('Faculty project of Ann Lee, with student Bo Diaz')
-  expect(says(fellowship(2020, ['Bo Diaz', 'Cy Fox']))).toBe('Faculty project of Ann Lee, with students Bo Diaz and Cy Fox')
+test('a faculty project says whose it is, then its students by year, and whether there is one or more', () => {
+  expect(says(fellowship(2020, ['Bo Diaz']))).toMatch(/^Faculty project of Ann Lee, with student:\n.*2020.* Bo Diaz$/)
+  expect(says(fellowship(2020, ['Bo Diaz', 'Cy Fox']))).toMatch(/^Faculty project of Ann Lee, with students:\n.*2020.* Bo Diaz and Cy Fox$/)
   expect(says(fellowship(2020, ['Bo Diaz']), fellowship(2021, ['Bo Diaz']))).toMatch(/^Faculty project of Ann Lee, with student:\n.*2021.* Bo Diaz\n.*2020.* Bo Diaz$/)
   expect(says(fellowship(2020, ['Bo Diaz']), fellowship(2021, ['Cy Fox']))).toMatch(/^Faculty project of Ann Lee, with students:\n/)
 })

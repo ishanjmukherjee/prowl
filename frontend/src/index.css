@@ -1196,8 +1196,8 @@ a.tag.on {
 }
 
 /* A faculty project's people, where an abstract would be, the names in an
-   abstract's color. Students of several years go a row a year: the year, then
-   who. */
+   abstract's color: whose project it is, then a row a year, the year and who.
+   The gap between these is wider than between the lines one wraps to. */
 .fellows {
   margin: 8px 0 0;
   color: var(--muted);
@@ -1208,7 +1208,7 @@ a.tag.on {
   color: var(--soft);
 }
 
-.fellows ul {
+.fellows :is(p, ul) {
   margin: 0;
   padding: 0;
 }
@@ -1217,6 +1217,7 @@ a.tag.on {
   display: grid;
   grid-template-columns: 4.25em 1fr;
   column-gap: 12px;
+  margin-top: 4px;
 }
 
 .fellows .when {

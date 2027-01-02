@@ -11,13 +11,13 @@ const FELLOW_ROWS = 3
 // Whose a project that Leopold Fellows assisted on is, which is a faculty
 // member's and not the fellows', and who they were. It stands where an abstract
 // does, in place of a byline: no project has both a fellowship and a record of
-// another kind. Fellows of one year are named in the line itself,
-// those of several in a row a year under it, newest first, as the title is the
-// latest year's. A year whose entry titles or describes the project otherwise
-// than the result's title (see nearTitle) says how: a project is retitled as it
-// grows, and one year's fellows may work on one part of it. A result shows the
-// latest FELLOW_ROWS rows until asked for the rest; a project's own page, and a
-// result whose quoted phrase is in a later row, shows all.
+// another kind. The fellows go in a row a year, newest first, as the title is
+// the latest year's. A year whose entry titles or describes the project
+// otherwise than the result's title (see nearTitle) says how: a project is
+// retitled as it grows, and one year's fellows may work on one part of it. A
+// result shows the latest FELLOW_ROWS rows until asked for the rest; a
+// project's own page, and a result whose quoted phrase is in a later row, shows
+// all.
 export function Fellows({
   fellowships,
   title,
@@ -48,37 +48,30 @@ export function Fellows({
     quotes !== null &&
     hidden.some((x) => [...x.fellows, x.as ?? '', x.on ?? ''].some((t) => new RegExp(quotes.source, 'iu').test(t)))
   const shown = all || found ? rows : rows.slice(0, FELLOW_ROWS)
-  const who = (x: (typeof rows)[number]) => (
-    <>
-      <People text={list(x.fellows)} />
-      {x.as && (
-        <>
-          , as “<Marked text={x.as} />”
-        </>
-      )}
-      {x.on && (
-        <>
-          , on <Marked text={x.on} />
-        </>
-      )}
-    </>
-  )
   const faculty = list([...new Set(fellowships.flatMap((r) => r.advisors ?? []))])
-  const led = <People text={`Faculty project of ${faculty}, with ${new Set(rows.flatMap((x) => x.fellows)).size === 1 ? 'student' : 'students'}`} />
-  if (rows.length === 1)
-    return (
-      <p className="fellows">
-        {led} {who(rows[0])}
-      </p>
-    )
+  const one = new Set(rows.flatMap((x) => x.fellows)).size === 1
   return (
     <div className="fellows">
-      {led}:
+      <p>
+        <People text={`Faculty project of ${faculty}, with ${one ? 'student' : 'students'}:`} />
+      </p>
       <ul>
         {shown.map((x) => (
           <li key={x.key}>
             <span className="when">{x.when}</span>
-            <span>{who(x)}</span>
+            <span>
+              <People text={list(x.fellows)} />
+              {x.as && (
+                <>
+                  , as “<Marked text={x.as} />”
+                </>
+              )}
+              {x.on && (
+                <>
+                  , on <Marked text={x.on} />
+                </>
+              )}
+            </span>
           </li>
         ))}
       </ul>
