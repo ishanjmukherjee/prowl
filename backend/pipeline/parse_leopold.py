@@ -683,6 +683,9 @@ def build() -> tuple[list[dict], list[str], list[str]]:
         pages = sorted((p for p in by_page if year in by_page[p]), key=capture, reverse=True)
         for fellow in align(year, [by_page[p][year] for p in pages]):
             best = chosen(fellow, vocabulary)
+            # Captures that print a fellow's name otherwise than by case or word order.
+            if other := {key(e["name"]): e["name"] for e in fellow if sorted(records.words(e["name"])) != sorted(records.words(best["name"]))}:
+                report.append(f"{year}: fellow {best['name']!r} also printed {list(other.values())}")
             missing = [p for p in pages if capture(p) > capture(fellow[0]["page"])]
             if missing:
                 why = DROPPED.get((year, key(best["name"])))

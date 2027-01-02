@@ -33,6 +33,9 @@ used, and the catalog where the paper is silent or its text illegible:
 - abstract: the paper's, or None.
 - source: the paper's file on SharePoint, or the library for a work without one.
 
+A paper whose year, or the surnames of whose authors, are not the catalog's is
+flagged (see pipeline.records.flag).
+
 MMSS works also keep what only this library has: paper (whether the library
 has it), funding (grants the paper credits), prizes (from the catalog's
 notes, such as the Dacey awards) and items (the library item ids).
@@ -46,6 +49,7 @@ import re
 from pathlib import Path
 
 from pipeline.common import PARTICLES, components
+from pipeline.records import flag, full_name, surname_parts
 
 DEPARTMENT = "Mathematical Methods in the Social Sciences"
 LIBRARY = "https://nuwildcat.sharepoint.com/sites/WNB-MMSS-Library/Thesis%20Library%20Public/"
@@ -154,6 +158,12 @@ def title(printed: str | None, catalog: list[str]) -> str | None:
     return printed
 
 
+def strangers(people: list[dict], others: list[dict]) -> bool:
+    """Whether any of these people shares no surname with any of the others."""
+    known = {w for p in others for w in surname_parts(p["last"] or "")}
+    return any(not surname_parts(p["last"] or "") & known for p in people)
+
+
 def parse() -> list[dict]:
     """The MMSS theses, one per work, ordered by year and then by library item id."""
     root = checkout()
@@ -167,6 +177,11 @@ def parse() -> list[dict]:
         catalog_year = next((r["year"] for r in group if r["year"]), None)
         students = [student(a, catalog) for a in paper["authors"]] if paper and paper["authors"] else catalog
         y = year(paper and paper["date"], catalog_year)
+        where = f"mmss item {group[0]['id']}"
+        if catalog_year and y != catalog_year:
+            flag(where, f"took the year {y} from the paper's date {paper['date']!r}, where the catalog has {catalog_year}")
+        if catalog and (strangers(students, catalog) or strangers(catalog, students)):
+            flag(where, f"took the paper's authors, {', '.join(map(full_name, students))}, where the catalog has {', '.join(map(full_name, catalog))}")
         out.append({
             "department": DEPARTMENT,
             "year": y,

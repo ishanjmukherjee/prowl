@@ -145,8 +145,10 @@ def parse_polisci(html: str) -> list[dict]:
             by_abstract.setdefault(t["abstract"], []).append(t)
     for abstract_text, ts in by_abstract.items():
         said = set(records.words(abstract_text))
-        for t in sorted(ts, key=lambda t: -len(said & set(records.words(t["title"]))))[1:]:
+        kept, *rest = sorted(ts, key=lambda t: -len(said & set(records.words(t["title"]))))
+        for t in rest:
             t["abstract"] = None
+            records.flag(f"polisci {t['year']}", f"left out the abstract of {t['title']!r}, printed also under {kept['title']!r} ({kept['year']}), whose title is more like it")
     return out
 
 

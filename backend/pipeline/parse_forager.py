@@ -50,7 +50,7 @@ import pymupdf
 
 from pipeline.common import PARTICLES, RAW_DIR
 from pipeline.parse_expo import text
-from pipeline.records import advisors, words
+from pipeline.records import advisors, flag, words
 
 FORAGER_DIR = RAW_DIR / "forager"
 SUPPLEMENTS = RAW_DIR / "expo2020_supplements.json"
@@ -116,8 +116,8 @@ FORMATS = {"Poster Presentation": "poster", "Oral Presentation": "oral"}
 # Surname similarity at which a mentor is an advisor the program already
 # names, spelled differently ("Grisinger" and the program's "Grisginer").
 SAME_SURNAME = 0.8
-# Minimum title-word overlap at which a short opening paragraph of an
-# abstract is its title, repeated.
+# Minimum word overlap at which a short opening paragraph of an abstract is its
+# title, repeated, and below which a poster and its listing are little alike.
 MIN_MATCH = 0.5
 
 
@@ -294,7 +294,9 @@ def posted(entries: list[dict], year: int) -> None:
     """Add to a program's entries what their ForagerOne posters give (see the
     module docstring). Each poster matches the entry naming one of its
     presenters whose title and abstract are closest to its own; every poster
-    must match, and no two the same entry."""
+    must match, and no two the same entry. A match is flagged when neither its
+    title nor its abstract is much like the entry's, so that little more than
+    the presenter's name makes it."""
     matched = {}
     for d in sorted(POSTED[year].iterdir()):
         if not d.is_dir():
@@ -309,6 +311,8 @@ def posted(entries: list[dict], year: int) -> None:
             raise SystemExit(f"ForagerOne presentations {matched[i]} and {pres['presentationId']} match one listing")
         matched[i] = pres["presentationId"]
         e = entries[i]
+        if max(overlap(title, e["title"]), overlap(summary, e["abstract"] or "")) < MIN_MATCH:
+            flag(f"ForagerOne {pres['presentationId']}", f"matched by presenter to the {year} listing {e['title']!r}, though it is titled {title!r} and their abstracts differ")
         form = pres["submissionFormExtraValues"]
         for q, extra in zip(pres["presenters"], form["presenters"], strict=True):
             (j,) = [j for j, p in enumerate(e["presenters"]) if same_presenter(p, q)]

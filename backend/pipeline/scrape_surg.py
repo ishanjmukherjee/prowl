@@ -44,6 +44,7 @@ from bs4 import BeautifulSoup
 
 from pipeline import download
 from pipeline.common import RAW_DIR, split_name, tidy
+from pipeline.records import flag
 
 BASE = "https://undergradresearch.northwestern.edu"
 # Years read from the Wayback Machine: (capture timestamp, captured URL). Each
@@ -339,9 +340,17 @@ def title_key(title: str) -> str:
     return re.sub(r"[^\w]+", " ", title.casefold()).strip()
 
 
+def flag_different_advisors(where: str, title: str, student: dict, theirs: list[str], others: list[str]) -> None:
+    """Flag a student joined to others' project by its title alone, when both
+    name advisors and share none: they may be two projects of one title."""
+    if theirs and others and not set(theirs) & set(others):
+        flag(where, f"{student['first']} {student['last']} (advisor {', '.join(theirs)}) joined by title to a project advised by {', '.join(others)}: {title!r}")
+
+
 def group(year: int, rows: list[dict]) -> list[dict]:
     """Projects: the rows of one title in a year, in page order. A student
-    listed more than once (under several department headings) is one awardee."""
+    listed more than once (under several department headings) is one awardee.
+    Students joined by title whose rows name different advisors are flagged."""
     projects: dict[str, dict] = {}
     for row in rows:
         key = title_key(row["title"])
@@ -351,6 +360,7 @@ def group(year: int, rows: list[dict]) -> list[dict]:
         s = row["student"]
         same = next((a for a in p["awardees"] if (a["first"], a["last"]) == (s["first"], s["last"])), None)
         if same is None:
+            flag_different_advisors(p["id"], p["title"], s, [a["name"] for a in row["advisors"]], [a["name"] for a in p["advisors"]])
             p["awardees"].append(dict(s))
         else:  # listed again: keep the details either listing gives
             for k, v in s.items():

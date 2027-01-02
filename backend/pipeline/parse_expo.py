@@ -40,7 +40,7 @@ import pymupdf
 
 from pipeline import download
 from pipeline.common import RAW_DIR, split_name, tidy
-from pipeline.records import INSTITUTION
+from pipeline.records import INSTITUTION, flag
 
 BASE = "https://undergradresearch.northwestern.edu/files"
 SOURCES = {
@@ -178,20 +178,30 @@ def split_people(s: str, last_first: bool) -> list[dict]:
     pipeline.common.split_name (a suffix such as Jr. and any particles
     stay with the surname); 2025 on list "Last, First" with several
     presenters separated by semicolons or line breaks. A "Name:" label before
-    a name (one 2021 listing) is dropped.
+    a name (one 2021 listing) is dropped. What is left out because it doesn't
+    read as a full name is flagged, but for a word in lowercase ("with").
     """
     people = []
+
+    def left_out(part: str) -> None:
+        if part.strip() and not part.strip().islower():
+            flag(repr(s), f"left out {part.strip()!r}, not read as a full name")
+
     if last_first:
         for part in re.split(r"\s*(?:;|\n|&| and )\s*", s):
             if "," in part:
                 last, first = (p.strip() for p in part.split(",", 1))
                 if first and last:
                     people.append({"first": text(first), "last": text(last)})
+                    continue
+            left_out(part)
     else:
         for part in re.split(r"\s*(?:,\s*and\s+|,|;|\n|&| and )\s*", s):
             part = NAME_LABEL.sub("", part)
             if len(part.split()) >= 2:
                 people.append({k: text(v) for k, v in split_name(part).items()})
+            else:
+                left_out(part)
     return people
 
 
@@ -214,9 +224,11 @@ def with_credits(body: list[str], credits: list[str], names: str) -> str:
 
 
 def entry(people: list[dict], advisor: str | None, title: str, abstract: str, page: int) -> dict | None:
-    """An entry, or None if a field is missing. page is the 0-based index of
-    the page its header starts on."""
-    if not people or not title or not abstract:
+    """An entry, or None, flagged, if a field is missing. page is the 0-based
+    index of the page its header starts on."""
+    if missing := [k for k, v in (("presenters", people), ("title", title), ("abstract", abstract)) if not v]:
+        names = ", ".join(f"{p['first']} {p['last']}" for p in people)
+        flag(f"page {page + 1}", f"left out a listing without {' or '.join(missing)}: {names!r}, {title[:80]!r}, {abstract[:80]!r}")
         return None
     return {"presenters": people, "advisor": advisor or None, "title": title, "abstract": abstract, "page": page + 1}
 
@@ -594,7 +606,8 @@ def assign_ids(year: int, entries: list[dict], previous: list[dict], prefix: str
     corrected presenters, the only one of the same title and page), else the
     next free number in the year. Presenters are compared by full name, so a
     name split differently into first and last keeps its id. source defaults
-    to the year's in SOURCES."""
+    to the year's in SOURCES. An id no entry has any more is flagged, as
+    cards, links and share numbers refer to it."""
 
     def key(e: dict) -> tuple:
         return (e["page"], tuple(f"{p['first']} {p['last']}" for p in e["presenters"]))
@@ -623,6 +636,9 @@ def assign_ids(year: int, entries: list[dict], previous: list[dict], prefix: str
             id = f"{prefix}-{year}-{n:03d}"
             taken.add(id)
         out.append({"id": id, "year": year, **e, "source": source or SOURCES[year]})
+    for p in previous:
+        if p["id"] not in used:
+            flag(p["id"], f"no longer listed: {', '.join(key(p)[1])}, {p['title']!r}")
     return out
 
 

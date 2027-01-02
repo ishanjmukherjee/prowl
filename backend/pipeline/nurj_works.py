@@ -45,6 +45,8 @@ from difflib import SequenceMatcher
 from pipeline.common import DATA_DIR, components
 from pipeline.records import (
     SOURCES,
+    flag,
+    full_name,
     load,
     names,
     record,
@@ -59,6 +61,7 @@ from pipeline.records import (
 # the Republic of Ireland and Northern Ireland" and the CAURS entry "Language
 # Revitalization in ..." score 0.94; distinct works by one student stay under 0.6.
 TITLE_RATIO = 0.85
+NEAR_TITLE = "near-identical title, shared author surname"  # the rule's name in a record's joined_by
 
 # Posts that are not undergraduate research.
 EXCLUDE_POSTS = {
@@ -265,7 +268,7 @@ def merge(recs: list[dict]) -> list[list[tuple[dict, str]]]:
             if ka == kb:
                 links.append((a["id"], b["id"], "same title"))
             elif surnames(a["authors"]) & surnames(b["authors"]) and SequenceMatcher(None, ka, kb).ratio() >= TITLE_RATIO:
-                links.append((a["id"], b["id"], "near-identical title, shared author surname"))
+                links.append((a["id"], b["id"], NEAR_TITLE))
     links += SAME
 
     by_id = {r["id"]: r for r in recs}
@@ -401,6 +404,10 @@ def main() -> None:
         incomplete(works, text)
         return
     judged = judged_names()
+    for w in works:
+        if any(s["joined_by"] == NEAR_TITLE for s in w["sources"]):
+            titles = {title_key(s["title"]): s["title"] for s in w["sources"] if s["type"] != "document"}
+            flag(w["id"], f"joined as one work by an author's surname and near titles: {' / '.join(map(repr, titles.values()))}")
     write("nurj", [as_record(w, work_text(w, text), abstract.get(w["id"]), faculty, judged) for w in works])
     out = DATA_DIR / "nurj_left_out.json"
     out.write_text(json.dumps(left, indent=1, ensure_ascii=False) + "\n")
@@ -452,7 +459,11 @@ def people(w: dict, faculty: list[dict], judged: dict[tuple[str, str], dict]) ->
     Viorica Marian"). The first author is the student; a later one is an
     advisor instead when the work names them as its advisor, or when another
     source's record names them as an advisor (faculty). An advisor named by
-    initials alone takes the full name judged for them (see judged_names)."""
+    initials alone takes the full name judged for them (see judged_names).
+
+    An author made an advisor by another source's record is flagged, and so is
+    one left out as the work's own advisor under another first name: a student
+    may share a professor's name."""
     authors = [p for a in w["authors"] for p in names(a, "student")]
     advisors = []
     for a in w["advisors"]:
@@ -463,9 +474,12 @@ def people(w: dict, faculty: list[dict], judged: dict[tuple[str, str], dict]) ->
             advisors.append({**p, "first": j["first"], "last": j["last"]} if initials_only(p) and j and j["first"] else p)
     students = authors[:1]
     for p in authors[1:]:
-        if any(same_person(p, a) for a in advisors):
+        if own := [full_name(a) for a in advisors if same_person(p, a)]:
+            if full_name(p) not in own:
+                flag(w["id"], f"took author {full_name(p)} for its advisor {own[0]}, not a student")
             continue
-        if any(same_person(p, f) for f in faculty):
+        if known := Counter(full_name(f) for f in faculty if same_person(p, f)):
+            flag(w["id"], f"took later author {full_name(p)} for an advisor, not a student, from other sources' advisor {', '.join(f'{n} ({c})' for n, c in known.items())}: {w['title']!r}")
             advisors.append({**p, "role": "advisor"})
         else:
             students.append(p)

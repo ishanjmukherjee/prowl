@@ -41,7 +41,7 @@ import pymupdf
 from pipeline import download
 from pipeline.common import RAW_DIR
 from pipeline.parse_expo import split_people, text
-from pipeline.records import first_match, words
+from pipeline.records import first_match, flag, words
 
 SYMPOSIUM_DIR = RAW_DIR / "symposium"
 PROVOST = "http://www.northwestern.edu/provost/students"
@@ -455,7 +455,8 @@ def listings(year: int) -> list[dict]:
         """The presenter's guide listing: by name, or failing that (the two
         spell some names differently: "Wes" and "Wesley", "Menchacha" and
         "Menchaca"), the only one with the same first word of the first name
-        or a prefix of it, and a surname differing by at most one letter."""
+        or a prefix of it, and a surname differing by at most one letter, which
+        is flagged."""
         if found := listed.get(name_key(p["first"], p["last"])):
             return found
         first = words(p["first"])[:1]
@@ -463,7 +464,11 @@ def listings(year: int) -> list[dict]:
             g for g in listed.values()
             if first and first_match(first[0], words(g["name"])[0]) and near(fold_name(p["last"]), fold_name(g["name"].split()[-1]))
         ]
-        return close[0] if len(close) == 1 else None
+        if len(close) != 1:
+            return None
+        if fold_name(p["last"]) != fold_name(close[0]["name"].split()[-1]):
+            flag(f"symposium {year}", f"took presenter {p['first']} {p['last']} for the guide's {close[0]['name']}")
+        return close[0]
 
     out = []
     for e in entries:

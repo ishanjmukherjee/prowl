@@ -59,7 +59,7 @@ from bs4 import BeautifulSoup
 from pipeline import records
 from pipeline.common import RAW_DIR, SUFFIXES, split_name
 from pipeline.fetch_ay_urg import ARCHIVED, SOURCE
-from pipeline.scrape_surg import lines, title_key
+from pipeline.scrape_surg import flag_different_advisors, lines, title_key
 
 URG = "Academic Year URG"
 TRAVEL = "Conference Travel Grant"
@@ -286,7 +286,8 @@ def projects(entries: list[dict]) -> list[dict]:
     """Records: the entries of one title and kind of grant in an academic
     year, in page order; an entry without a title is a record of its own. A
     student listed more than once (under several department headings) is one
-    awardee. Records are numbered within the first year of the academic year,
+    awardee. Students joined by title whose entries name different advisors are
+    flagged. Records are numbered within the first year of the academic year,
     those without a title after those with one."""
     groups: dict[tuple, dict] = {}
     for i, e in enumerate(entries):
@@ -297,6 +298,7 @@ def projects(entries: list[dict]) -> list[dict]:
         s = e["student"]
         same = next((a for a in g["students"] if (a["first"], a["last"]) == (s["first"], s["last"])), None)
         if same is None:
+            flag_different_advisors(f"{e['academic_year']} {e['grant']}", e["title"], s, *([records.full_name(a) for a in x["advisors"]] for x in (e, g)))
             g["students"].append(dict(s))
         else:
             for k, v in s.items():

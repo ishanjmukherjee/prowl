@@ -51,6 +51,7 @@ rerunning a parser cannot erase a hand fix.
 import json
 import re
 import unicodedata
+from itertools import combinations
 
 from pipeline.common import DATA_DIR, PARTICLES, SUFFIXES, components, fold, split_name
 
@@ -72,6 +73,24 @@ DEGREES = re.compile(r"(?:,\s*)?\b(?:Ph\.?\s?D|M\.D)\b\.?", re.I)
 # An advisor list item naming an institution rather than a person.
 INSTITUTION = re.compile(r"\b(?:University|College|Laborator(?:y|ies)|Bank|Hospital|Clinic|Institute|School|Center|Department|Films|Retired)\b")
 ADVISOR_SEPARATOR = re.compile(r"\s*(?:,\s*and\s+|,|;|\n|&|\band\b)\s*")
+
+
+def flag(where: str, what: str) -> None:
+    """Print a judgment a parser made by rule that a person should look at, as
+    "check: <where>: <what>". where is the record's id, or the page or title
+    to find it by where it has no id yet.
+
+    For a rule that guesses who someone is or whether two things are one, or
+    that leaves out something the source prints: each time it applies, not a
+    count. Not for cleaning text, for choices listed by hand in a parser, or
+    for what already stops the run. A wrong judgment is corrected in
+    data/overrides.jsonl, which is applied after every rule. Printed to stdout,
+    so that a line stays beside the count its parser prints for that year."""
+    print(f"check: {where}: {what}")
+
+
+def full_name(p: dict) -> str:
+    return " ".join(filter(None, (p["first"], p["last"])))
 
 
 MIN_PREFIX = 3  # "Al" should not match every Alexander and Alice
@@ -181,6 +200,8 @@ def names(line: str | None, role: str) -> list[dict]:
             continue
         if parts := name_parts(name):
             out.append(person(role, parts, affiliation=affiliation))
+        else:
+            flag(repr(line), f"left out {name!r}, which names no {role}")
     return out
 
 
@@ -238,18 +259,25 @@ def fold_listings(source: str, listings: list[dict]) -> list[dict]:
     advisors, each once (by first given name and surname, as first printed); its abstract is the listings' distinct abstracts
     (see fold_abstracts). A poster listed more than once also keeps every
     listing, without year and source, under listings, which is how the next
-    run keeps their ids (see expand_listings)."""
+    run keeps their ids (see expand_listings).
+
+    Flags (see flag) listings joined by title and advisor whose abstracts
+    differ, and two names taken for one person's that aren't the same."""
     out = []
     for group in poster_groups(listings):
         first = group[0]
+        if not all(similar(trigrams(a["abstract"]), trigrams(b["abstract"])) for a, b in combinations(group, 2)):
+            flag(first["id"], f"one poster with {', '.join(e['id'] for e in group[1:])}, though their abstracts differ: {first['title']!r}")
         people: list[dict] = []
-        seen = set()
+        seen: dict[tuple, dict] = {}
         for role, found in [("student", p) for e in group for p in e["presenters"]] + [("advisor", a) for e in group for a in advisors(e["advisor"])]:
             # "Claudia M. Haase" on one listing is "Claudia Haase" on another.
             key = (role, tuple(words(found["first"])[:1]), tuple(words(found["last"])))
             if key not in seen:
-                seen.add(key)
+                seen[key] = found
                 people.append(found if role == "advisor" else person("student", found))
+            elif words(full_name(found)) != words(full_name(seen[key])):
+                flag(first["id"], f"took {role}s {full_name(seen[key])} and {full_name(found)} for one person")
         out.append(record(
             first["id"], source, "presentation", first["year"], first["title"], people,
             fold_abstracts([e["abstract"] for e in group]), first["source"], first["page"],
@@ -343,15 +371,32 @@ def not_own_advisor(people: list[dict]) -> list[dict]:
     return [p for p in people if p["role"] == "student" or (p["first"], p["last"]) not in students]
 
 
+def flag_own_advisors(dropped: list[tuple[dict, str]]) -> None:
+    """Flag each (record, name) not_own_advisor left an advisor out of, with
+    what tells a misprint from a student and an advisor who share a name: who
+    else the record names as advisor, and how many other records name one so."""
+    known = [(r["id"], full_name(p)) for r in load() for p in r["people"] if p["role"] == "advisor"] if dropped else []
+    for r, name in dropped:
+        others = len({id for id, n in known if n == name and id != r["id"]})
+        left = ", ".join(full_name(p) for p in r["people"] if p["role"] == "advisor")
+        flag(r["id"], f"left out advisor {name}, its student's name too (other records naming an advisor {name}: {others}; this one's other advisors: {left or 'none'}): {r['title']!r}")
+
+
 def write(source: str, records: list[dict]) -> list[dict]:
-    """Apply the overrides for data/records/<source>.jsonl, unshout every
-    person's name (see unshout), drop students given as their own advisors
-    (see not_own_advisor), check every record and write them sorted by id.
-    Returns the records written."""
+    """Unshout every person's name (see unshout), drop and flag students given
+    as their own advisors (see not_own_advisor), apply the overrides for
+    data/records/<source>.jsonl, check every record and write them sorted by
+    id. The overrides come last, so one can put back an advisor who does share
+    a student's name. Returns the records written."""
     name = f"records/{source}.jsonl"
+    dropped = []
     for r in records:
         for p in r["people"]:
             p["first"], p["last"] = unshout(p["first"]), unshout(p["last"])
+        kept = not_own_advisor(r["people"])
+        dropped += [(r, full_name(p)) for p in r["people"] if p not in kept]
+        r["people"] = kept
+    flag_own_advisors(dropped)
     by_id = {r["id"]: r for r in records}
     if len(by_id) != len(records):
         raise ValueError(f"{source}: duplicate ids")
@@ -361,7 +406,6 @@ def write(source: str, records: list[dict]) -> list[dict]:
     out = [by_id[k] for k in sorted(by_id)]
     for r in out:
         check(r, source)
-        r["people"] = not_own_advisor(r["people"])
     RECORDS_DIR.mkdir(exist_ok=True)
     path = RECORDS_DIR / f"{source}.jsonl"
     path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in out))
