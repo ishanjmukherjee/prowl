@@ -6,6 +6,10 @@ Northwestern undergraduate research, 1980 to 2026, searchable at prowl.nu. `READ
 
 Write here and in `docs/` only what the code, `git log` and a search of the repository don't tell you: settings that live outside the repository, the history of the data, privacy rules, what must be kept in step by hand, approaches tried and dropped, and sources that were looked for and are not there. Say what the code does in its docstrings, and why a change was made in its commit message. Leave out counts that change with the index.
 
+## Presenting mockups
+
+Show the user mockups as screenshots, with the options side by side, not as Claude Artifacts.
+
 ## Raw data
 
 The pipeline reads only what is saved under `data/raw/<source>/`, never the sites it came from: live pages, Wayback Machine captures and Common Crawl records all disappear. The scripts that download (`backend/pipeline/fetch_*.py`, `scrape_*.py`) skip every file already saved and pin the captures they use, so rerunning one without `--refresh` makes no request.
