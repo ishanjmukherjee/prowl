@@ -1148,11 +1148,14 @@ a.tag.on {
 /* Quoted phrases, marked as find in page marks its matches but in apricot,
    with black text on it in both themes. Selection paints the whole line
    box, so the apricot fills it too: the padding grows it from the font's
-   own height (1.219em, Instrument Sans's ascent plus descent) to 1lh. */
+   own height (1.219em, Instrument Sans's ascent plus descent) to 1lh. It is
+   rounded to whole pixels because Chrome draws a mark with a fraction of a
+   pixel of padding a pixel above the rest of its line, at some heights on
+   the page or, on a 3x screen, at all of them. */
 mark {
   background: var(--mark);
   color: #000;
-  padding-block: calc((1lh - 1.219em) / 2);
+  padding-block: round((1lh - 1.219em) / 2, 1px);
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
