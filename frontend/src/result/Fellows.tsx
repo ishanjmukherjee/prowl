@@ -8,9 +8,8 @@ import { Marked, People } from './Marked.tsx'
 // The rows a result shows of a project's fellowships before "Show earlier years".
 const FELLOW_ROWS = 3
 
-// Whose a project that Leopold Fellows assisted on is, which is a faculty
-// member's and not the fellows', and who they were. It stands where an abstract
-// does, in place of a byline: no project has both a fellowship and a record of
+// The byline of a project that Leopold Fellows assisted on, which is a faculty
+// member's and not theirs: no project has both a fellowship and a record of
 // another kind. The fellows go in a row a year, newest first, as the title is
 // the latest year's. A year whose entry titles or describes the project
 // otherwise than the result's title (see nearTitle) says how: a project is
@@ -51,7 +50,7 @@ export function Fellows({
   const faculty = list([...new Set(fellowships.flatMap((r) => r.advisors ?? []))])
   const one = new Set(rows.flatMap((x) => x.fellows)).size === 1
   return (
-    <div className="fellows">
+    <div className="people fellows">
       <p>
         <People text={`Faculty project of ${faculty}, with ${one ? 'student' : 'students'}:`} />
       </p>

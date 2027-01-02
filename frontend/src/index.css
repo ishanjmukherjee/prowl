@@ -1195,15 +1195,9 @@ a.tag.on {
   margin: 4px 0 0;
 }
 
-/* A faculty project's people, where an abstract would be, the names in an
-   abstract's color: whose project it is, then a row a year, the year and who.
-   The gap between these is wider than between the lines one wraps to. */
-.fellows {
-  margin: 8px 0 0;
-  color: var(--muted);
-  font-size: var(--text-meta);
-}
-
+/* A faculty project's byline: whose it is, then a row a year, the year and who,
+   the names brighter than the rest. The gap between these is wider than between
+   the lines one wraps to. */
 .fellows .name {
   color: var(--soft);
 }
