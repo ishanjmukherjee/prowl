@@ -101,7 +101,13 @@ function place(): Place {
   const y = window.scrollY
   const all = results()
   const result = all[0]?.top < 0 ? all.findIndex((r) => r.bottom > 0) : -1
-  return { result, top: all[result]?.top ?? 0, y, row: row()?.scrollLeft ?? 0, link: links().indexOf(document.activeElement as HTMLElement) }
+  return {
+    result,
+    top: all[result]?.top ?? 0,
+    y,
+    row: row()?.scrollLeft ?? 0,
+    link: links().indexOf(document.activeElement as HTMLElement),
+  }
 }
 
 export function returnTo({ result, top, y, row: x, link }: Place) {

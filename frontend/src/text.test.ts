@@ -25,7 +25,9 @@ describe('nearTitle', () => {
 
   test('tells apart titles of different lengths', () => {
     const p = fixture('econ-2005-015')
-    expect(nearTitle(fixtureRecord(p.id, 'econ-2005-015', 'thesis').title, fixtureRecord(p.id, 'mmss-2005-002', 'thesis').title)).toBe(false)
+    expect(nearTitle(fixtureRecord(p.id, 'econ-2005-015', 'thesis').title, fixtureRecord(p.id, 'mmss-2005-002', 'thesis').title)).toBe(
+      false,
+    )
   })
 
   test('tells apart a word more than two letters longer', () => {

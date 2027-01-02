@@ -108,11 +108,7 @@ export type Place = { project: string; on: 'search' | 'project' | 'similar'; seq
 
 // Tells the log what a visitor did with a result. A beacon is still sent
 // when the click itself leaves the page.
-export function report(
-  kind: 'click' | 'expand' | 'share',
-  place: Place,
-  more: { link?: string; record?: string } = {},
-) {
+export function report(kind: 'click' | 'expand' | 'share', place: Place, more: { link?: string; record?: string } = {}) {
   beacon(JSON.stringify({ kind, visit: visit(), internal, ...place, ...more, client: clientInfo }))
 }
 

@@ -189,7 +189,12 @@ export function Feedback({ children }: { children?: React.ReactNode }) {
   )
   return (
     <>
-      <button ref={opener} className="feedback-open" aria-expanded={shown === 'page' ? true : undefined} onClick={() => (shown ? close() : open())}>
+      <button
+        ref={opener}
+        className="feedback-open"
+        aria-expanded={shown === 'page' ? true : undefined}
+        onClick={() => (shown ? close() : open())}
+      >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-7l-4.5 3.5V17H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" />
         </svg>

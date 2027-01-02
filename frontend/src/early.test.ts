@@ -55,7 +55,12 @@ async function appSearch() {
   const { searchHeaders } = await import('./telemetry.ts')
   // load listens for the browser coming back online.
   Object.assign(window, { addEventListener: () => {}, removeEventListener: () => {} })
-  return load(apiUrl(readUrl()), new AbortController().signal, () => {}, () => searchHeaders('load'))
+  return load(
+    apiUrl(readUrl()),
+    new AbortController().signal,
+    () => {},
+    () => searchHeaders('load'),
+  )
 }
 
 const PATHS = [
@@ -99,5 +104,7 @@ test.each([true, false])('the app opens on the early search, sent as its own wou
 test.each(['/p/12', '/p/12/'])('%s opens on its project, which is not numbered', async (path) => {
   open(path)
   await early()
-  expect(sent).toEqual([{ url: '/api/project/12', headers: { 'X-Visit': expect.any(String), 'X-Client': expect.any(String) }, priority: 'low' }])
+  expect(sent).toEqual([
+    { url: '/api/project/12', headers: { 'X-Visit': expect.any(String), 'X-Client': expect.any(String) }, priority: 'low' },
+  ])
 })

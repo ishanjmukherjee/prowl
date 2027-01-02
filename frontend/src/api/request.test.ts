@@ -82,10 +82,16 @@ test.each([500, 404, 422, 429])('a %i is given, not asked for again', async (sta
 
 test.each<Fate>(['lost', 502, 503, 504, 522])('after a %s it asks again, with new headers', async (fate) => {
   let n = 0
-  const { told, got } = begin((i) => (i === 0 ? fate : [50, 10]), () => ({ 'X-Seq': String(++n) }))
+  const { told, got } = begin(
+    (i) => (i === 0 ? fate : [50, 10]),
+    () => ({ 'X-Seq': String(++n) }),
+  )
   await pass(5_000)
   expect(got).toMatchObject({ at: 1060, seq: '2', text: '0' })
-  expect(sent.map((s) => s.headers)).toEqual([{ 'X-Visit': 'v', 'X-Seq': '1' }, { 'X-Visit': 'v', 'X-Seq': '2' }])
+  expect(sent.map((s) => s.headers)).toEqual([
+    { 'X-Visit': 'v', 'X-Seq': '1' },
+    { 'X-Visit': 'v', 'X-Seq': '2' },
+  ])
   expect(told).toEqual([[0, 'retrying']])
 })
 
@@ -247,7 +253,10 @@ test('only the first request can have the early one', async () => {
   const { got } = await beginEarly(() => [50, 10])
   await pass(100)
   expect(got.seq).toBe('1')
-  const later = begin(() => [50, 10], () => ({ 'X-Seq': '2' }))
+  const later = begin(
+    () => [50, 10],
+    () => ({ 'X-Seq': '2' }),
+  )
   await pass(100)
   expect(later.got.seq).toBe('2')
 })

@@ -48,7 +48,12 @@ export function Sidebar({
         <section role="group" aria-labelledby="filter-type">
           <h2 id="filter-type">Type</h2>
           {SOURCES.map(([source, label]) => (
-            <Option key={source} count={counts?.sources[source]} state={sources.includes(source) ? 'all' : 'none'} onClick={() => onSource(source)}>
+            <Option
+              key={source}
+              count={counts?.sources[source]}
+              state={sources.includes(source) ? 'all' : 'none'}
+              onClick={() => onSource(source)}
+            >
               {label}
             </Option>
           ))}

@@ -51,8 +51,7 @@ export function ProjectPage({
         setTrouble(null)
         setData((was) => ({ ...page, opened: was?.opened ?? new Set() }))
         // A link to another of a poster's listings shows the project's own number.
-        if (String(page.project.share) !== number)
-          window.history.replaceState(window.history.state, '', `/p/${page.project.share}`)
+        if (String(page.project.share) !== number) window.history.replaceState(window.history.state, '', `/p/${page.project.share}`)
       } catch (e) {
         if (controller.signal.aborted) return
         console.error(e)

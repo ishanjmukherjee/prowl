@@ -18,25 +18,11 @@ export function Years({ from, to, onChange }: { from: string; to: string; onChan
 // keeps no bound that filters nothing. An end that narrows the results is
 // drawn as a chosen chip is, and the others as the discipline list's button,
 // so a glance at the row shows what is filtered.
-function YearSelect({
-  value,
-  onChange,
-  label,
-  unset,
-}: {
-  value: string
-  onChange: (value: string) => void
-  label: string
-  unset: number
-}) {
+function YearSelect({ value, onChange, label, unset }: { value: string; onChange: (value: string) => void; label: string; unset: number }) {
   const narrows = value !== '' && value !== String(unset)
   return (
     <span className={narrows ? 'select on' : 'select'}>
-      <select
-        value={value || unset}
-        onChange={(e) => onChange(e.target.value === String(unset) ? '' : e.target.value)}
-        aria-label={label}
-      >
+      <select value={value || unset} onChange={(e) => onChange(e.target.value === String(unset) ? '' : e.target.value)} aria-label={label}>
         {YEARS.map((y) => (
           <option key={y} value={y}>
             {y}

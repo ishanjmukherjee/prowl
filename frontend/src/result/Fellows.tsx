@@ -17,15 +17,7 @@ const FELLOW_ROWS = 3
 // result shows the latest FELLOW_ROWS rows until asked for the rest; a
 // project's own page, and a result whose quoted phrase is in a later row, shows
 // all.
-export function Fellows({
-  fellowships,
-  title,
-  open,
-}: {
-  fellowships: Fellowship[]
-  title: string | null
-  open: boolean
-}) {
+export function Fellows({ fellowships, title, open }: { fellowships: Fellowship[]; title: string | null; open: boolean }) {
   const quotes = useContext(Quotes)
   const [all, setAll] = useOpened(`fellows ${fellowships[0].id}`, open)
   const rows: { key: string; when: string; fellows: string[]; as: string | null; on: string | null }[] = []
@@ -44,8 +36,7 @@ export function Fellows({
   }
   const hidden = rows.slice(FELLOW_ROWS)
   const found =
-    quotes !== null &&
-    hidden.some((x) => [...x.fellows, x.as ?? '', x.on ?? ''].some((t) => new RegExp(quotes.source, 'iu').test(t)))
+    quotes !== null && hidden.some((x) => [...x.fellows, x.as ?? '', x.on ?? ''].some((t) => new RegExp(quotes.source, 'iu').test(t)))
   const shown = all || found ? rows : rows.slice(0, FELLOW_ROWS)
   const faculty = list([...new Set(fellowships.flatMap((r) => r.advisors ?? []))])
   const one = new Set(rows.flatMap((x) => x.fellows)).size === 1

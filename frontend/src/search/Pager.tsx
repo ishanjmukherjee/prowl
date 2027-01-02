@@ -67,7 +67,8 @@ export function Pager({
   const numbers = pageNumbers(page, pages, span, strong)
   const weaker = (n: number) => strong !== null && n > strong
   const ends = numbers.findIndex(weaker)
-  const look = (n: number, i: number) => [n === page && 'current', weaker(n) && 'weaker', i > 0 && i === ends && 'ends'].filter(Boolean).join(' ')
+  const look = (n: number, i: number) =>
+    [n === page && 'current', weaker(n) && 'weaker', i > 0 && i === ends && 'ends'].filter(Boolean).join(' ')
   // Plain links, so that a page can open in a new tab; a click stays in place.
   const link = (n: number, label: React.ReactNode, props: React.AnchorHTMLAttributes<HTMLAnchorElement> = {}) => (
     <a
@@ -91,9 +92,7 @@ export function Pager({
   )
   return (
     <nav ref={nav} className="pager" aria-label="Pages">
-      {page > 1
-        ? link(page - 1, 'Prev', { className: 'step', rel: 'prev', 'aria-label': 'Previous page' })
-        : disabled('Prev')}
+      {page > 1 ? link(page - 1, 'Prev', { className: 'step', rel: 'prev', 'aria-label': 'Previous page' }) : disabled('Prev')}
       <div className="numbers" style={{ '--digits': String(pages).length } as React.CSSProperties}>
         {numbers.map((n, i) =>
           n === page ? (

@@ -54,7 +54,8 @@ async function go(delta: number) {
   window.history.go(delta)
   await turn()
 }
-const width = (w: number) => (window as unknown as { happyDOM: { setViewport: (v: object) => void } }).happyDOM.setViewport({ width: w, height: 768 })
+const width = (w: number) =>
+  (window as unknown as { happyDOM: { setViewport: (v: object) => void } }).happyDOM.setViewport({ width: w, height: 768 })
 // As a visitor does. happy-dom tells no one of a scroll.
 function scroll(y: number) {
   window.scrollTo(0, y)
@@ -368,7 +369,13 @@ test('the second click of a double click on a title does nothing to the page it 
 
 test('what was written as feedback is sent with the search it was written on, though a project was opened since', async () => {
   localStorage.clear()
-  vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  )
   await open('/?q=siesta')
   await searched(1)
   // The question is put when the visitor is back from a link they followed.
@@ -488,7 +495,13 @@ test('nor does the search box, which loses the focus then', async () => {
 
 test('the feedback question is as it was left, also two entries back', async () => {
   localStorage.clear()
-  vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  )
   await open('/?q=slumber')
   await searched(1)
   document.querySelector('main .result a[target="_blank"]')!.dispatchEvent(new MouseEvent('auxclick', { bubbles: true, button: 1 }))
@@ -813,7 +826,11 @@ test('beside the results each filter says how many projects it leaves, and the f
   await vi.waitFor(() => expect(option('History')).toBeDefined())
   expect(option('Summer grants').textContent).toBe('Summer grants1,204')
   expect(option('Leopold history fellows').className).toContain('zero')
-  expect(options().slice(6, 8).map((o) => o.textContent)).toEqual(['History20', 'Music3'])
+  expect(
+    options()
+      .slice(6, 8)
+      .map((o) => o.textContent),
+  ).toEqual(['History20', 'Music3'])
   expect(options()).toHaveLength(6 + 9)
 
   option('Music').click()

@@ -19,13 +19,9 @@ export function sameTitle(a: string | null, b: string | null) {
 // "A History of Laughter" and "The History of Laughter", "Small Business
 // in Poor Urban Communities" and "Small Businesses in...".
 export function nearTitle(a: string | null, b: string | null) {
-  const words = (t: string | null) =>
-    (t?.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => !['a', 'an', 'the'].includes(w))
+  const words = (t: string | null) => (t?.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => !['a', 'an', 'the'].includes(w))
   const [x, y] = [words(a), words(b)]
-  return (
-    x.length === y.length &&
-    x.every((w, i) => (w.startsWith(y[i]) || y[i].startsWith(w)) && Math.abs(w.length - y[i].length) <= 2)
-  )
+  return x.length === y.length && x.every((w, i) => (w.startsWith(y[i]) || y[i].startsWith(w)) && Math.abs(w.length - y[i].length) <= 2)
 }
 
 // Whether two abstracts are one, perhaps one trimmed from the other: most of

@@ -44,9 +44,7 @@ export function Result({
     () => ({
       pattern: namePattern(
         project.records.flatMap((r) =>
-          r.kind === 'presentation'
-            ? r.listings.flatMap((e) => [...e.presenters, ...e.advisors])
-            : [...r.students, ...r.advisors],
+          r.kind === 'presentation' ? r.listings.flatMap((e) => [...e.presenters, ...e.advisors]) : [...r.students, ...r.advisors],
         ),
       ),
       named: new Set(named),
@@ -103,9 +101,7 @@ export function Result({
   // than one, each stage is a section headed by what it was, newest first,
   // under the title the work was last known by (the backend's
   // projects.last_title), and a grant is one of them.
-  const stages = new Set(
-    project.records.map((r) => (r.kind === 'grant' || r.kind === 'paper' ? r.id : `${r.kind} ${r.source} ${r.year}`)),
-  )
+  const stages = new Set(project.records.map((r) => (r.kind === 'grant' || r.kind === 'paper' ? r.id : `${r.kind} ${r.source} ${r.year}`)))
   const staged = stages.size > 1
   const funded: Section[] = staged
     ? grants.map((g) => ({
@@ -145,8 +141,7 @@ export function Result({
   // name the section's source and year (see below for when). Theses the MMSS
   // library has only catalog entries for link its front page once.
   function sources(s: Section, brief: boolean): SourceLink[] {
-    const label = (name: string, what: string, own = true) =>
-      brief && own ? what[0].toUpperCase() + what.slice(1) : `${name} ${what}`
+    const label = (name: string, what: string, own = true) => (brief && own ? what[0].toUpperCase() + what.slice(1) : `${name} ${what}`)
     const links = [
       // Each listing's poster, where Prowl hosts it, then its program page.
       ...(s.entries ?? []).flatMap((e) => {
@@ -187,10 +182,7 @@ export function Result({
       !sameSet(
         students.map((x) => x.name),
         names,
-      ) ||
-      students.some(
-        (x) => lifted.get(x.name) === null || (x.advisors.length > 0 && !sameSet(x.advisors, lifted.get(x.name)!)),
-      )
+      ) || students.some((x) => lifted.get(x.name) === null || (x.advisors.length > 0 && !sameSet(x.advisors, lifted.get(x.name)!)))
     const repeat = topShared !== null && students.every((x) => sameSet(x.advisors, topShared))
     return own ? byline(repeat ? students.map((x) => ({ ...x, advisors: [] })) : students) : null
   }
@@ -232,14 +224,11 @@ export function Result({
     if (tagged.has(key)) continue
     tagged.add(key)
     if (r.kind === 'grant') tags.push(<Tag key={key} look="surg" source={r.source} year={r.year} name={SOURCE_NAMES[r.source]} />)
-    else if (r.kind === 'presentation')
-      tags.push(<Tag key={key} look="expo" source="expo" year={r.year} name={SOURCE_NAMES[r.source]} />)
+    else if (r.kind === 'presentation') tags.push(<Tag key={key} look="expo" source="expo" year={r.year} name={SOURCE_NAMES[r.source]} />)
     else if (r.kind === 'thesis') tags.push(<Tag key={key} look="thesis" source="theses" year={r.year} name="Thesis" />)
     else if (r.kind === 'paper') tags.push(<Tag key={key} look="nurj" source="nurj" year={r.year} name="NURJ" />)
     else
-      tags.push(
-        <Tag key={key} look="leopold" source="leopold" year={fellowships[0].year} last={fellowships.at(-1)!.year} name="Leopold" />,
-      )
+      tags.push(<Tag key={key} look="leopold" source="leopold" year={fellowships[0].year} last={fellowships.at(-1)!.year} name="Leopold" />)
   }
 
   return (

@@ -291,7 +291,9 @@ h1 a {
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 0 16px;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
 }
 
 .searchbox:focus-within {

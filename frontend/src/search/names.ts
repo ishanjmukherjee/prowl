@@ -97,9 +97,7 @@ export function completion(value: string, names: NameIndex): { rest: string; nam
     tail = words[words.length - 1]
     const own = nameWords(value.split(/\s+/).pop()!)
     if (own.length !== 1 || (words.length >= 2 && names.words.has(words[words.length - 2]))) return null
-    found = names.list.find(
-      (name) => name.alone !== null && tail.length >= name.alone && name.key.startsWith(tail) && name.key !== tail,
-    )
+    found = names.list.find((name) => name.alone !== null && tail.length >= name.alone && name.key.startsWith(tail) && name.key !== tail)
     if (!found) return null
   }
   // Where in the name what was typed ends, by the same folding.

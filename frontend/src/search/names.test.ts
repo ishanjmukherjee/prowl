@@ -25,7 +25,10 @@ const NAMES: [string, number | null, boolean][] = [
 let page: typeof import('./names.ts')
 beforeEach(async () => {
   vi.resetModules()
-  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ names: NAMES })))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => Response.json({ names: NAMES })),
+  )
   page = await import('./names.ts')
 })
 

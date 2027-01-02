@@ -41,9 +41,7 @@ export function readUrl(): Query {
     sources: SOURCES.map(([s]) => s).filter((s) => sources.includes(s)),
     from: year(p.get('from')),
     to: year(p.get('to')),
-    disciplines: [
-      ...new Set(p.getAll('discipline').flatMap((id) => (DISCIPLINE.has(id) ? [id] : (MEMBERS.get(AREA.get(id)!) ?? [])))),
-    ],
+    disciplines: [...new Set(p.getAll('discipline').flatMap((id) => (DISCIPLINE.has(id) ? [id] : (MEMBERS.get(AREA.get(id)!) ?? []))))],
     // A page so large its offset loses precision would be sent in exponent form.
     page: page >= 1 && Number.isSafeInteger(page * PAGE) ? page : 1,
     all: p.get('all') === '1',

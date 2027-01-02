@@ -29,7 +29,6 @@ export function keep(key: string, value: string) {
 
 export function randomId() {
   // randomUUID needs a secure page, which a phone on the dev server lacks.
-  const bytes = () =>
-    Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0'))
+  const bytes = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0'))
   return crypto.randomUUID?.() ?? bytes().join('')
 }

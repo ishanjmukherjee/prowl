@@ -123,8 +123,7 @@ export function SearchBox({
   }, [focused, waiting])
   const caret = (el: HTMLInputElement) => setAtEnd(el.selectionStart === el.value.length && el.selectionEnd === el.value.length)
 
-  const ghost =
-    names && focused && atEnd && !composing && !overflow && value !== dismissed ? completion(value, names) : null
+  const ghost = names && focused && atEnd && !composing && !overflow && value !== dismissed ? completion(value, names) : null
   const example = !value && ROTATION[prompt] !== REST ? ROTATION[prompt] : null
   const fill = (text: string, how: Filled) => {
     onChange(text, how)
