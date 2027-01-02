@@ -146,6 +146,7 @@ def fellowships(xs: list[dict], shown: str) -> str:
     project it is, the fellows year by year, newest first, and what the
     faculty member wrote in offering it, once however many years say it."""
     faculty = list(dict.fromkeys(a for x in xs for a in x["advisors"]))
+    students = {n for x in xs for n in x["students"]}
     years = "".join(
         f"<li>{escape(x['academic_year'])}: {escape(names(x['students']))}"
         + (f" (as &ldquo;{escape(x['title'])}&rdquo;)" if x["title"] and x["title"].casefold() != shown.casefold() else "")
@@ -161,7 +162,7 @@ def fellowships(xs: list[dict], shown: str) -> str:
     offered = list(dict.fromkeys(x["offered"] for x in xs if x["offered"]))
     lists = list(dict.fromkeys(x["url"] for x in xs if x["url"]))
     return (
-        f"<section><h2>Faculty project of {escape(names(faculty))}, with students:</h2><ul>{years}</ul>"
+        f"<section><h2>Faculty project of {escape(names(faculty))}, with {'students' if len(students) > 1 else 'student'}:</h2><ul>{years}</ul>"
         + "".join(paragraph(t) for t in texts)
         + line(*(link(u, "Fellows list") for u in lists), *(link(u, "The project as offered to applicants") for u in offered))
         + "</section>"
@@ -375,7 +376,7 @@ def byline(r: dict) -> str:
         return names(people) + (f", advised by {names(advisors)}" if advisors else "")
     faculty = list(dict.fromkeys(a for x in rs for a in x["advisors"]))
     students = once([n for x in rs for n in x["students"]])
-    return f"Faculty project of {names(faculty)}, with students {names(students)}" if faculty else ""
+    return f"Faculty project of {names(faculty)}, with {'students' if len(students) > 1 else 'student'} {names(students)}" if faculty else ""
 
 
 def entry(r: dict, year: int) -> str:

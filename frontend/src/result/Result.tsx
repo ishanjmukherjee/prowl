@@ -4,7 +4,7 @@ import { type Fellowship, type Project } from '../api/types.ts'
 import { DISCIPLINE } from '../disciplines.ts'
 import { academicYear, SOURCE_NAMES, untitled } from '../project.ts'
 import { type Place, report } from '../telemetry.ts'
-import { list, namePattern, nearTitle, sameAbstract, sameSet, sameTitle } from '../text.ts'
+import { namePattern, nearTitle, sameAbstract, sameSet, sameTitle } from '../text.ts'
 import { Abstract } from './Abstract.tsx'
 import { Filter, OpenProject, PrintedNames } from './context.ts'
 import { Fellows } from './Fellows.tsx'
@@ -84,11 +84,6 @@ export function Result({
   }
   const top = names.map((name) => ({ name, advisors: lifted.get(name) ?? [] }))
   const topShared = top.every((x) => sameSet(x.advisors, top[0]?.advisors ?? [])) ? (top[0]?.advisors ?? []) : null
-  // A faculty member's project that Leopold Fellows assisted on is theirs,
-  // not the fellows': the line that says so leads into the fellows, who follow
-  // year by year.
-  const faculty = [...new Set(fellowships.flatMap((r) => r.advisors ?? []))]
-  const facultyLine = `Faculty project of ${list(faculty)}, with students:`
   // What the faculty wrote in offering the project, each text once.
   const offered: { section: Section; fellowship: Fellowship }[] = []
   for (const r of fellowships) {
@@ -307,9 +302,13 @@ export function Result({
             {project.title ? <Marked text={project.title} /> : <span className="untitled">{untitled(project)}</span>}
           </a>
         </h2>
-        <p className="people">
-          <People text={top.length ? byline(top) : facultyLine} />
-        </p>
+        {fellowships.length > 0 ? (
+          <Fellows fellowships={fellowships} title={project.title} open={open} />
+        ) : (
+          <p className="people">
+            <People text={byline(top)} />
+          </p>
+        )}
         {/* What a travel or language grant was for, as its list says. */}
         {grants.map(
           (g) =>
@@ -331,9 +330,6 @@ export function Result({
             open={open}
           />
         ))}
-        {fellowships.length > 0 && (
-          <Fellows fellowships={fellowships} title={project.title} heading={top.length ? facultyLine : null} open={open} />
-        )}
         {offered.map(({ section, fellowship }) => (
           <Abstract
             key={section.key}

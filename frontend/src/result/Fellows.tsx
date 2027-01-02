@@ -8,22 +8,22 @@ import { Marked, People } from './Marked.tsx'
 // The rows a result shows of a project's fellowships before "Show earlier years".
 const FELLOW_ROWS = 3
 
-// A faculty project's Leopold Fellows, year by year, newest first, as the
-// title is the latest year's. A year whose entry titles or describes the
-// project otherwise than the result's title (see nearTitle) says how: a
-// project is retitled as it grows, and one year's fellows may work on one
-// part of it. A result
-// shows the latest FELLOW_ROWS rows until asked for the rest; a project's
-// own page, and a result whose quoted phrase is in a later row, shows all.
+// The byline of a faculty member's project that Leopold Fellows assisted on,
+// which is theirs and not the fellows': no project has both a fellowship and a
+// record of another kind. Fellows of one year are named in the line itself,
+// those of several in a row a year under it, newest first, as the title is the
+// latest year's. A year whose entry titles or describes the project otherwise
+// than the result's title (see nearTitle) says how: a project is retitled as it
+// grows, and one year's fellows may work on one part of it. A result shows the
+// latest FELLOW_ROWS rows until asked for the rest; a project's own page, and a
+// result whose quoted phrase is in a later row, shows all.
 export function Fellows({
   fellowships,
   title,
-  heading,
   open,
 }: {
   fellowships: Fellowship[]
   title: string | null
-  heading: string | null
   open: boolean
 }) {
   const quotes = useContext(Quotes)
@@ -47,30 +47,37 @@ export function Fellows({
     quotes !== null &&
     hidden.some((x) => [...x.fellows, x.as ?? '', x.on ?? ''].some((t) => new RegExp(quotes.source, 'iu').test(t)))
   const shown = all || found ? rows : rows.slice(0, FELLOW_ROWS)
-  return (
-    <section className="fellows">
-      {heading && (
-        <h3>
-          <People text={heading} />
-        </h3>
+  const who = (x: (typeof rows)[number]) => (
+    <>
+      <People text={list(x.fellows)} />
+      {x.as && (
+        <>
+          , as “<Marked text={x.as} />”
+        </>
       )}
+      {x.on && (
+        <>
+          , on <Marked text={x.on} />
+        </>
+      )}
+    </>
+  )
+  const faculty = list([...new Set(fellowships.flatMap((r) => r.advisors ?? []))])
+  const led = <People text={`Faculty project of ${faculty}, with ${new Set(rows.flatMap((x) => x.fellows)).size === 1 ? 'student' : 'students'}`} />
+  if (rows.length === 1)
+    return (
+      <p className="people">
+        {led} {who(rows[0])}
+      </p>
+    )
+  return (
+    <div className="people fellows">
+      {led}:
       <ul>
         {shown.map((x) => (
           <li key={x.key}>
             <span className="when">{x.when}</span>
-            <span>
-              <People text={list(x.fellows)} />
-              {x.as && (
-                <span className="as">
-                  , as “<Marked text={x.as} />”
-                </span>
-              )}
-              {x.on && (
-                <span className="as">
-                  , on <Marked text={x.on} />
-                </span>
-              )}
-            </span>
+            <span>{who(x)}</span>
           </li>
         ))}
       </ul>
@@ -79,6 +86,6 @@ export function Fellows({
           Show earlier years
         </button>
       )}
-    </section>
+    </div>
   )
 }
