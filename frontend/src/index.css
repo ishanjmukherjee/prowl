@@ -746,18 +746,15 @@ h1 a {
   padding: 14px 16px 16px;
 }
 
-.hint {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0 0 6px;
-  color: var(--muted);
-  font-size: var(--text-meta);
-}
-
+/* Drops every choice. It is out of the flow, in a corner the first area
+   always leaves free, so the list doesn't move as it comes and goes. */
 .reset {
-  flex: none;
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  height: var(--chip);
   color: var(--accent);
+  font-size: var(--text-meta);
 }
 
 /* An area's name beside its chips, level with the first line of them.
@@ -768,6 +765,11 @@ h1 a {
   grid-template-columns: 200px 1fr;
   gap: 4px 12px;
   padding: 9px 0;
+}
+
+.area:first-of-type {
+  padding-top: 0;
+  padding-right: 48px;
 }
 
 .area h2 {
