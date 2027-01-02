@@ -9,6 +9,9 @@ type Fate = number | 'lost' | (number | null)[]
 let fates: (i: number) => Fate
 let sent: { at: number; headers: Record<string, string> }[]
 let start: number
+// The reading of an answer's text, which in Node 26 takes turns of the event
+// loop that a faked clock doesn't give it.
+let reading: Promise<unknown> | undefined
 
 function fetched(_url: string, { signal, headers }: { signal: AbortSignal; headers: Record<string, string> }) {
   const fate = fates(sent.length)
@@ -40,6 +43,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.spyOn(Math, 'random').mockReturnValue(0)
   sent = []
+  reading = undefined
   start = Date.now()
 })
 afterEach(() => {
@@ -55,13 +59,18 @@ function begin(fate: (i: number) => Fate, headers?: () => Record<string, string>
   const told: [number, Trouble][] = []
   const got: { text?: string; status?: number; at?: number; seq?: string; error?: unknown } = {}
   load('/api', controller.signal, (t) => told.push([Date.now() - start, t]), headers).then(
-    async ({ resp, headers }) =>
-      Object.assign(got, { at: Date.now() - start, status: resp.status, seq: headers['X-Seq'], text: await resp.text() }),
+    ({ resp, headers }) => {
+      const answer = { at: Date.now() - start, status: resp.status, seq: headers['X-Seq'] }
+      reading = resp.text().then((text) => Object.assign(got, answer, { text }))
+    },
     (error) => Object.assign(got, { error }),
   )
   return { controller, told, got }
 }
-const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms)
+const pass = async (ms: number) => {
+  await vi.advanceTimersByTimeAsync(ms)
+  await reading
+}
 const times = () => sent.map((s) => s.at)
 
 test('an answer is given whole, from one request', async () => {
