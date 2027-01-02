@@ -7,9 +7,8 @@ import { Filter } from './context.ts'
 // to just that already; on the search page a plain click changes the filters
 // in place, keeping the query and disciplines. The source is the filter the
 // tag's own source falls under: a Symposium tag filters to Expo projects, as
-// the source filter groups them, and an AY URG tag filters to grants, as a
-// SURG tag does. A Leopold tag stands for all a project's fellowships, from year to
-// last: it reads as the academic years they span ("Leopold 2014–27" for
+// the source filter groups them. A Leopold tag stands for all a project's
+// fellowships, from year to last: it reads as the academic years they span ("Leopold 2014–27" for
 // 2014-15 to 2026-27) and filters to those years.
 export function Tag({
   look,

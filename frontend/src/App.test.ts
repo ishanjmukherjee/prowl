@@ -30,7 +30,7 @@ let root: Root
 function answer(url: string): SearchResponse {
   const at = [...url].reduce((sum, c) => sum + c.charCodeAt(0), 0)
   const results = [0, 1, 2].map((i) => ({ ...projects[(at + i) % projects.length], named: [] }))
-  return { results, total: 90, weaker: 0, disciplines: [], empty: [], filed: null, read: [] }
+  return { results, total: 90, weaker: 0, disciplines: [], counts: { sources: {}, disciplines: {} }, filed: null, read: [] }
 }
 const likeIt = (number: string) => projects.filter((p) => String(p.share) !== number).slice(0, 2)
 const titles = () => [...document.querySelectorAll('main .result h2')].map((h) => h.textContent)
@@ -54,6 +54,7 @@ async function go(delta: number) {
   window.history.go(delta)
   await turn()
 }
+const width = (w: number) => (window as unknown as { happyDOM: { setViewport: (v: object) => void } }).happyDOM.setViewport({ width: w, height: 768 })
 // As a visitor does. happy-dom tells no one of a scroll.
 function scroll(y: number) {
   window.scrollTo(0, y)
@@ -108,6 +109,8 @@ beforeEach(async () => {
     const top = HEIGHT * (1 + [...main.children].filter((el) => el.matches('.result, .ask, .pager')).indexOf(this)) - window.scrollY
     return new DOMRect(0, top, 100, HEIGHT)
   })
+  // The filters are over the results, as in a narrow window.
+  width(800)
   // Which happy-dom hasn't got.
   Object.assign(document, { fonts: { ready: Promise.resolve() } })
   document.body.innerHTML = '<div id="root"></div>'
@@ -192,7 +195,7 @@ test('Back before an answer came asks again, and doesn’t show the search befor
   await go(-1)
   expect(titles()).toEqual(two)
   await searched(4)
-  expect(asked()[3]).toEqual(['?q=sleep&source=grants&n=30&offset=0', 'back', '4', '3'])
+  expect(asked()[3]).toEqual(['?q=sleep&source=surg&n=30&offset=0', 'back', '4', '3'])
   expect(titles()).toEqual(answer(last().url).results.map((p) => p.title))
 })
 
@@ -247,7 +250,7 @@ test('a filter is searched at once, and of several changed in a row only the fir
   await new Promise((r) => setTimeout(r, 250))
   expect(asked().map(([url, cause]) => [url!.replace('&n=30&offset=0', ''), cause])).toEqual([
     ['?q=sleep', 'load'],
-    ['?q=sleep&source=grants', 'filter'],
+    ['?q=sleep&source=surg', 'filter'],
     [expect.stringMatching(/^\?q=sleep(&source=\w+){4}$/), 'filter'],
   ])
 })
@@ -791,4 +794,74 @@ test('the results come all at once on Back, in a tab in the background, and whil
   watch.disconnect()
   expect(new Set(seen)).toEqual(new Set([30]))
   draw()
+})
+
+const options = () => [...document.querySelectorAll<HTMLElement>('.sidebar .option')]
+const option = (name: string) => options().find((o) => o.querySelector('.name')!.textContent === name)!
+const act = (name: string) => [...document.querySelectorAll<HTMLElement>('.sidebar .act')].find((b) => b.textContent === name)
+const program = () => document.querySelector('.program')
+
+test('beside the results each filter says how many projects it leaves, and the fields with the most are listed', async () => {
+  width(1280)
+  await open('/?q=tides')
+  await searched(1, false)
+  expect(document.querySelectorAll('.tagline')).toHaveLength(1)
+  // No order of the fields is known before an answer.
+  expect(options()).toHaveLength(6)
+  const counts = { sources: { surg: 1204, leopold: 0 }, disciplines: { music: 3, history: 20 } }
+  last().answer({ ...answer(last().url), counts })
+  await vi.waitFor(() => expect(option('History')).toBeDefined())
+  expect(option('Summer grants').textContent).toBe('Summer grants1,204')
+  expect(option('Leopold history fellows').className).toContain('zero')
+  expect(options().slice(6, 8).map((o) => o.textContent)).toEqual(['History20', 'Music3'])
+  expect(options()).toHaveLength(6 + 9)
+
+  option('Music').click()
+  await searched(2)
+  option('Summer grants').click()
+  await searched(3)
+  expect(asked()[2][0]).toBe('?q=tides&source=surg&discipline=music&n=30&offset=0')
+  expect(option('Music').getAttribute('aria-checked')).toBe('true')
+  act('Clear filters')!.click()
+  await searched(4)
+  expect(asked()[3][0]).toBe('?q=tides&n=30&offset=0')
+  expect(act('Clear filters')).toBeUndefined()
+})
+
+test('every field is listed by area, whose name chooses them all', async () => {
+  width(1280)
+  await open('/?q=tides')
+  await searched(1)
+  act('All 37 fields')!.click()
+  await vi.waitFor(() => expect(options().length).toBeGreaterThan(6 + 37))
+  option('Humanities').click()
+  await searched(2)
+  expect(asked()[1][0]).toBe('?q=tides&area=humanities&n=30&offset=0')
+  option('History').click()
+  await searched(3)
+  expect(option('Humanities').getAttribute('aria-checked')).toBe('mixed')
+  option('Humanities').click()
+  await searched(4)
+  expect(asked()[3][0]).toBe('?q=tides&area=humanities&n=30&offset=0')
+})
+
+test('an old link to grants chooses both kinds, and results all of one program say what it is', async () => {
+  await open('/?source=grants')
+  await searched(1)
+  expect(asked()[0][0]).toBe('?source=surg&source=ay_urg&n=30&offset=0')
+  expect(program()).toBeNull()
+  const [surg] = document.querySelectorAll<HTMLElement>('.sources .chip')
+  surg.click()
+  await searched(2)
+  expect(program()!.textContent).toMatch(/^AYURGs provide .* About Academic Year URG$/)
+})
+
+test('there is one way to give feedback, wherever the filters are', async () => {
+  for (const w of [800, 1000, 1280]) {
+    width(w)
+    await open('/?q=tides')
+    expect([...document.querySelectorAll('.feedback-open')].map((b) => b.closest('.sidebar') !== null)).toEqual([w === 1000])
+    root.unmount()
+    root = createRoot(document.getElementById('root')!)
+  }
 })

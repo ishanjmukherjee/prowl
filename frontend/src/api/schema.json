@@ -110,6 +110,30 @@
       "title": "AyUrgGrant",
       "type": "object"
     },
+    "Counts": {
+      "additionalProperties": false,
+      "description": "How many projects the search would match, weaker matches aside, with\neach source filter, or each discipline, chosen in place of those that\nare.",
+      "properties": {
+        "sources": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object"
+        },
+        "disciplines": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "sources",
+        "disciplines"
+      ],
+      "title": "Counts",
+      "type": "object"
+    },
     "Fellowship": {
       "additionalProperties": false,
       "description": "A year of Leopold Fellows assisting on one faculty member's project.",
@@ -634,12 +658,8 @@
           },
           "type": "array"
         },
-        "empty": {
-          "description": "The disciplines none of the results are filed under.",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
+        "counts": {
+          "$ref": "#/$defs/Counts"
         },
         "filed": {
           "anyOf": [
@@ -663,7 +683,7 @@
         "total",
         "weaker",
         "disciplines",
-        "empty",
+        "counts",
         "filed",
         "read"
       ],

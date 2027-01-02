@@ -145,10 +145,10 @@ Every project is filed under one to three of 37 disciplines, the main one first,
 - Of the departments the sources print for a filed project, 92% have their discipline among the project's and 86% as its main one. The rest are mostly work outside its department's field, which the brief says to file as the work.
 - A project whose records change after filing is pending, and has no discipline until read again: `uv run python -m pipeline.disciplines` exits 1 while any is, `--batches` writes them for readers and `--merge` adds the verdicts. The server refuses to start with any pending, so a deploy can't go out with unfiled projects.
 
-Choosing several disciplines keeps projects filed under any of them, those under all of them first. Visitors who chose two expected only the projects under both, but most pairs share few or none, so the rest still follow. No counts are shown.
+Choosing several disciplines keeps projects filed under any of them, those under all of them first. Visitors who chose two expected only the projects under both, but most pairs share few or none, so the rest still follow.
 
 ## Source and year filters
 
-A project matches if one of its records is from a chosen source and in the chosen years, so "Expo, 2024" keeps a 2023 SURG grant presented at Expo 2024, and "SURG, 2019" drops a 2018 grant written up in NURJ in 2019. The Grants filter (`source=grants`) keeps AY URG grants with the SURG grants, so both tags set it.
+A project matches if one of its records is from a chosen source and in the chosen years, so "Expo, 2024" keeps a 2023 SURG grant presented at Expo 2024, and "SURG, 2019" drops a 2018 grant written up in NURJ in 2019. SURG and AY URG grants were one filter, `source=grants`, until January 2027. Links to it and the agents' search still take it, as both.
 
 The year menus read "1980 to 2026" until narrowed, with no label before them: the years say what the menus are. "Any year to Any year" looked like two blank fields, and "Earliest to Latest" didn't say they were years; the search sites surveyed (the DSpace thesis repositories, the Internet Archive, Zenodo, INSPIRE, OSTI) mostly show a filter's open ends as its first and last years. Choosing 1980 or 2026 opens that end again, so the link carries no bound that filters nothing. The open ends aren't greyed, which would read as a placeholder or a disabled menu; an end that narrows is in the accent, as a chosen chip is.

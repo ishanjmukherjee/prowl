@@ -23,10 +23,7 @@ export interface SearchResponse {
    * The disciplines to offer, likeliest first.
    */
   disciplines: string[]
-  /**
-   * The disciplines none of the results are filed under.
-   */
-  empty: string[]
+  counts: Counts
   filed: Filed | null
   read: Reading[]
 }
@@ -298,6 +295,19 @@ export interface Fellowship {
    * The document the abstract is from.
    */
   offered: string | null
+}
+/**
+ * How many projects the search would match, weaker matches aside, with
+ * each source filter, or each discipline, chosen in place of those that
+ * are.
+ */
+export interface Counts {
+  sources: {
+    [k: string]: number
+  }
+  disciplines: {
+    [k: string]: number
+  }
 }
 /**
  * With two choices of discipline or more, the results come in two

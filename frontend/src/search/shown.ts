@@ -1,4 +1,4 @@
-import type { Filed, Reading, SearchResponse, SearchResult } from '../api/types.ts'
+import type { Counts, Filed, Reading, SearchResponse, SearchResult } from '../api/types.ts'
 import { counted, indexSize, quotePattern } from '../text.ts'
 import { PAGE, type Query, usedQuery } from './query.ts'
 
@@ -36,10 +36,10 @@ export type Shown = Request & {
   read: { q: string; words: Reading[] }
   // The query's quoted phrases, which the results mark.
   quotes: RegExp | null
-  // The disciplines the search offers, those none of its results are in,
-  // and whether it had no query.
+  // The disciplines the search offers, how many projects each filter would
+  // leave, and whether it had no query.
   disciplines: string[]
-  empty: string[]
+  counts: Counts
   browsing: boolean
 }
 
@@ -62,7 +62,7 @@ export function shown(request: Request, response: SearchResponse): Shown {
     read: { q: used, words: response.read.filter((r) => !r.as.startsWith(r.typed)) },
     quotes: quotePattern(used),
     disciplines: response.disciplines,
-    empty: response.empty,
+    counts: response.counts,
     browsing: !used,
   }
 }

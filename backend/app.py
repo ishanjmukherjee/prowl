@@ -9,9 +9,9 @@
   as in the site's search, below. It is kept small on purpose, and so is
   /llms.txt, which leaves out the site's search and more: see "Crawlers and
   agents" in AGENTS.md before adding to either.
-- GET /api/site/search?q=...&source=grants|expo|theses|nurj|leopold&from=YEAR&to=YEAR&discipline=ID&area=AREA&n=20&offset=0&all=1&sort=recent&verbatim=1
-  is the site's own search, left out of /llms.txt on purpose. It returns {"results": [...], "total": int, "weaker": int, "disciplines": [...], "empty":
-  [...], "filed": [...], "read": [...]}, each result
+- GET /api/site/search?q=...&source=surg|ay_urg|expo|theses|nurj|leopold&from=YEAR&to=YEAR&discipline=ID&area=AREA&n=20&offset=0&all=1&sort=recent&verbatim=1
+  is the site's own search, left out of /llms.txt on purpose. It returns {"results": [...], "total": int, "weaker": int, "disciplines": [...], "counts":
+  {...}, "filed": [...], "read": [...]}, each result
   as search.public describes it, with "named": the names printed on it that
   the query names a person by (search.Index.named), for the site to mark; "total" counts the matches at every offset.
   A query's matches are the projects likely to be relevant to it
@@ -21,7 +21,8 @@
   query's matches, and its weaker matches after them, newest first
   (search.Index.search's newest_first); the default is relevance.
   An empty or missing q browses all projects, most recent first. source may
-  be given more than once and keeps the projects any of them has a record of;
+  be given more than once and keeps the projects any of them has a record of,
+  and source=grants, in either search, is surg and ay_urg both;
   discipline, likewise, keeps the projects filed under any of them;
   area, also more than once, is a choice a project meets by being filed
   under any discipline of the area (pipeline.disciplines.AREAS), and a
@@ -30,8 +31,9 @@
   is {"of", "all", "any"}, how many choices there are and how many projects
   are in each part (see search.parts), and otherwise null;
   "disciplines" is the ids of those to offer as filters, the likeliest first,
-  and "empty" is the ids of those none of the matches are filed under;
-  neither changes with the ones chosen (see search);
+  which doesn't change with the ones chosen (see search);
+  "counts" is {"sources": {...}, "disciplines": {...}}, how many projects
+  would match with each alone chosen of its kind (see search.SearchPage);
   "read" is [{"typed", "as"}, ...], the words of q that no project uses and
   that were matched as another word (search.Index.readings), or, with
   verbatim=1, that would have been: it matches every word as typed.
@@ -289,7 +291,7 @@ def log(request: Request, kind: str, data: dict) -> None:
 
 
 Words = Annotated[str, Query(max_length=2000)]
-Sources = Annotated[list[Literal[tuple(search.FILTERS)]] | None, Query()]
+Sources = Annotated[list[Literal[(*search.FILTERS, *search.TOGETHER)]] | None, Query()]
 From = Annotated[int | None, Query(alias="from")]
 To = Annotated[int | None, Query(alias="to")]
 Sort = Literal["relevance", "recent"]
@@ -318,7 +320,7 @@ def find(
     covered = {d for a in areas for d in AREAS[a]}
     choices = (*((d,) for d in dict.fromkeys(discipline or ()) if d not in covered), *(tuple(AREAS[a]) for a in areas))
     chosen = tuple(d for choice in choices for d in choice)
-    sources = tuple(dict.fromkeys(source or ()))
+    sources = tuple(dict.fromkeys(f for s in source or () for f in search.TOGETHER.get(s, (s,))))
     found = app.state.index.search(q, sources, years, n, offset, choices, mode=search.Mode.WITH_WEAKER if with_weaker else search.Mode.RELEVANT, newest_first=sort == "recent", verbatim=verbatim)
     cause = request.headers.get("x-cause")
     log(request, "search", {
@@ -382,7 +384,7 @@ def site_search(
         "total": found.total,
         "weaker": found.weaker,
         "disciplines": found.disciplines,
-        "empty": found.empty,
+        "counts": found.counts,
         "filed": found.filed,
         "read": [{"typed": w, "as": r} for w, r in app.state.index.readings(q)],
     }

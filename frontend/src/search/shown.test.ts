@@ -4,7 +4,7 @@ import type { Query } from './query.ts'
 import { corrected, countLine, firstFew, part, reading, shown } from './shown.ts'
 
 const query: Query = { q: 'sleep', sources: [], from: '', to: '', disciplines: [], page: 1, all: false, sort: 'relevance', verbatim: false }
-const response: SearchResponse = { results: [], total: 0, weaker: 0, disciplines: [], empty: [], filed: null, read: [] }
+const response: SearchResponse = { results: [], total: 0, weaker: 0, disciplines: [], counts: { sources: {}, disciplines: {} }, filed: null, read: [] }
 const view = (q: Partial<Query>, r: Partial<SearchResponse>) => shown({ query: { ...query, ...q }, seq: 1, url: '' }, { ...response, ...r })
 
 test('the weaker matches count apart from the matches only once asked for', () => {

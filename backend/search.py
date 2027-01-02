@@ -92,9 +92,10 @@ the order is then of how much work is done in each, and Area & global studies,
 a second or third discipline of 545 projects and the main one of 23, does not
 stand ahead of History.
 
-A search also says which disciplines are empty: those none of its results
-are filed under, again before any discipline is chosen, so that choosing one
-alone would leave nothing. It gives no counts beyond that.
+A search also counts, for each source filter and each discipline, the
+projects it would return with that one chosen alone of its kind and the other
+filters as they are. The counts of a kind thus stay as they are while it is
+chosen from, and a discipline counted zero would leave nothing.
 
 Search ranks every project that has vectors for any query, so where the
 results end is decided apart from the ranking: a query's results are the
@@ -121,7 +122,7 @@ a result carries that no source prints is the disciplines the project is
 filed under, which the frontend sets apart from the source tags. Index rows are
 keyed by the record whose card they come from (see pipeline.projects.rows).
 
-Usage: uv run python -m search QUERY [--source grants|expo|theses|nurj|leopold ...] [--years FROM TO] [--discipline ID ...] [-n 10] [--ranking] [--newest]
+Usage: uv run python -m search QUERY [--source surg|ay_urg|expo|theses|nurj|leopold ...] [--years FROM TO] [--discipline ID ...] [-n 10] [--ranking] [--newest]
 """
 
 import argparse
@@ -206,11 +207,13 @@ PLAIN = re.compile("[a-hjl-rt-z0-9]+")
 stemmer = Stemmer.Stemmer("english")
 
 
-# The record sources each source filter keeps: grants are SURG's and the
-# academic-year ones, and Expo includes its predecessor,
+# The record sources each source filter keeps: Expo includes its predecessor,
 # the Undergraduate Research Symposium.
 TAGS = {"surg": "SURG", "ay_urg": "AY URG", "expo": "Expo", "symposium": "Symposium", "theses": "Thesis", "nurj": "NURJ", "leopold": "Leopold"}
-FILTERS = {"grants": ("surg", "ay_urg"), "expo": ("expo", "symposium"), "theses": ("theses",), "nurj": ("nurj",), "leopold": ("leopold",)}
+FILTERS = {"surg": ("surg",), "ay_urg": ("ay_urg",), "expo": ("expo", "symposium"), "theses": ("theses",), "nurj": ("nurj",), "leopold": ("leopold",)}
+# A name for several filters at once: both kinds of grant were one filter until
+# January 2027, as they still are to agents (see brief) and in older links.
+TOGETHER = {"grants": ("surg", "ay_urg")}
 
 
 def tokenize(texts: list[str]) -> list[list[str]]:
@@ -313,7 +316,8 @@ def browse_orders(projects: list[dict]) -> dict[frozenset[str], list[int]]:
         )
 
     one = {
-        "grants": granted,
+        "surg": several(("surg",)),
+        "ay_urg": several(("ay_urg",)),
         "expo": newest_first(lambda p: p["entries"], expo_year),
         "theses": newest_first(lambda p: any(r["kind"] == "thesis" for r in p["records"]), thesis_year),
         "nurj": newest_first(lambda p: any(r["source"] == "nurj" for r in p["records"]), paper_year),
@@ -518,8 +522,10 @@ class SearchPage:
     the search returns at every offset. weaker: how many projects the
     filters keep that it ranks but judges unlikely to be relevant (counted
     in total only in Mode.WITH_WEAKER). disciplines: the disciplines to
-    offer, the commonest among the best ranked first. empty: the
-    disciplines none of its projects are filed under. filed: the parts its
+    offer, the commonest among the best ranked first. counts: by "sources"
+    and "disciplines", how many projects, weaker matches aside, the search
+    would return with each source filter, or each discipline, chosen in
+    place of those that are. filed: the parts its
     results are in, for two discipline choices or more (see parts), else
     None."""
 
@@ -527,7 +533,7 @@ class SearchPage:
     total: int
     weaker: int
     disciplines: list[str]
-    empty: list[str]
+    counts: dict[str, dict[str, int]]
     filed: dict | None
 
 
@@ -838,10 +844,19 @@ class Index:
         counts = filed.sum(axis=0)
         return [disciplines.IDS[j] for j in np.lexsort((filed.argmax(axis=0), -counts)) if counts[j]]
 
-    def empty(self, ranked: np.ndarray) -> list[str]:
-        """The disciplines none of these projects are filed under."""
-        held = self.corpus.filed[ranked].any(axis=0)
-        return [d for d, some in zip(disciplines.IDS, held) if not some]
+    def counts(self, matches: np.ndarray, dated: np.ndarray, kept: np.ndarray, choices: tuple[tuple[int, ...], ...]) -> dict[str, dict[str, int]]:
+        """SearchPage's counts. matches: the projects the query returns
+        whatever the filters. dated: the records of the years chosen. kept:
+        the projects that the source and year filters keep. choices: as
+        parts takes them."""
+        filed = self.corpus.filed
+        meets = matches & np.any([filed[:, list(columns)].any(axis=1) for columns in choices], axis=0) if choices else matches
+        by_source = {}
+        for f, held in self.record_filters.items():
+            has = np.zeros(len(matches), dtype=bool)
+            has[self.record_project[held & dated]] = True
+            by_source[f] = int((has & meets).sum())
+        return {"sources": by_source, "disciplines": dict(zip(disciplines.IDS, filed[matches & kept].sum(axis=0).tolist()))}
 
     def search(
         self,
@@ -876,21 +891,20 @@ class Index:
         mode = Mode(mode)  # a mode it does not know is an error, not RELEVANT
         choices = tuple(tuple(disciplines.IDS.index(d) for d in choice) for choice in chosen)
 
-        def page(ranked: np.ndarray, offered: list[str], browsing: bool = False, weaker: np.ndarray = np.zeros(0, dtype=int)) -> SearchPage:
-            empty = self.empty(ranked)
+        def page(ranked: np.ndarray, offered: list[str], matches: np.ndarray, browsing: bool = False, weaker: np.ndarray = np.zeros(0, dtype=int)) -> SearchPage:
+            counts = self.counts(matches, dated, keep, choices)
             if newest_first and not browsing:
                 ranked, weaker = newest(ranked), newest(weaker)
             ranked, filed = parts(self.corpus.filed, choices, ranked, browsing)
             weaker = parts(self.corpus.filed, choices, weaker, browsing)[0]
             shown = ranked + weaker if mode == Mode.WITH_WEAKER else ranked
-            return SearchPage([projects[i] for i in shown[offset : offset + n]], len(shown), len(weaker), offered, empty, filed)
+            return SearchPage([projects[i] for i in shown[offset : offset + n]], len(shown), len(weaker), offered, counts, filed)
 
         # The records the filters keep, and the projects with one.
-        held = np.ones(len(self.record_project), dtype=bool)
-        if sources:
-            held &= np.any([self.record_filters[f] for f in sources], axis=0)
+        dated = np.ones(len(self.record_project), dtype=bool)
         if year_range is not None:
-            held &= (year_range[0] <= self.record_year) & (self.record_year <= year_range[1])
+            dated = (year_range[0] <= self.record_year) & (self.record_year <= year_range[1])
+        held = dated & np.any([self.record_filters[f] for f in sources], axis=0) if sources else dated
         keep = np.zeros(len(projects), dtype=bool)
         keep[self.record_project[held]] = True
 
@@ -900,13 +914,17 @@ class Index:
             return ids[np.argsort(-latest[ids], kind="stable")]
 
         quoted = phrases(query)
+        # The projects the query returns before any filter: with a phrase in
+        # quotes, or nothing to rank, all that hold the phrases.
+        matches = np.ones(len(projects), dtype=bool)
         if quoted:
-            keep &= np.array([all(q.within(texts) for q in quoted) for texts in self.shown])
+            matches = np.array([all(q.within(texts) for q in quoted) for texts in self.shown])
+            keep &= matches
             query = re.sub(f"[{QUOTE_MARKS}]", " ", query)
         if not query.strip():
             order = self.browse_orders[frozenset(sources)]
             order = order[keep[order]]
-            return page(order, self.offered(order, main=True), browsing=True)
+            return page(order, self.offered(order, main=True), matches, browsing=True)
         # The tokenizer drops stopwords and one-character words, which can
         # leave nothing to score ("a", "the"); the dense side still ranks.
         scores = self.scores(query, verbatim)
@@ -925,20 +943,25 @@ class Index:
         left[pinned] = False
         ranked = np.argsort(-fused, kind="stable")
         ranked = np.concatenate([np.array(pinned, dtype=int), ranked[left[ranked]]])
+        named = [self.corpus.position[i] for i in pins if i in self.corpus.position]
         if quoted:
-            keep[ranked] = False
+            left = keep.copy()
+            left[ranked] = False
             rest = self.browse_orders[frozenset()]
-            ranked = np.concatenate([ranked, rest[keep[rest]]])
+            ranked = np.concatenate([ranked, rest[left[rest]]])
+        else:
+            matches = np.isfinite(scores.dense) | (scores.bm25 > 0)
+            matches[named] = True
         if quoted or mode == Mode.RANKING:
-            return page(ranked, self.offered(ranked[:FACET_N]))
+            return page(ranked, self.offered(ranked[:FACET_N]), matches)
         # Only the projects likely to be relevant are results, the pinned
         # always among them; the rest are weaker matches.
         relevant = self.relevance(scores.dense, scores.coverage, scores.model) >= CUTOFF
-        relevant[pinned] = True
+        relevant[named] = True
         weaker = ranked[~relevant[ranked]]
         ranked = ranked[relevant[ranked]]
         best = weaker if mode == Mode.WITH_WEAKER and not len(ranked) else ranked
-        return page(ranked, self.offered(best[:FACET_N]), weaker=weaker)
+        return page(ranked, self.offered(best[:FACET_N]), matches & relevant, weaker=weaker)
 
     def named(self, query: str, verbatim: bool = False) -> dict[str, list[str]]:
         """For each project search puts first because the query names someone

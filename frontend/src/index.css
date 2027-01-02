@@ -31,7 +31,7 @@
   --pill: var(--surface);
   --pill-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 1px rgb(0 0 0 / 0.04);
   /* The type scale. Every font-size is one of these. */
-  --wordmark: 2.5rem; /* 40px, 30px on phones */
+  --wordmark: 2.5rem; /* 40px, 34px beside the search box, 30px on phones */
   --text-title: 1.125rem; /* 18px */
   --text-body: 1rem; /* 16px */
   --text-meta: 0.875rem; /* 14px */
@@ -98,10 +98,65 @@ button {
   color: var(--text);
 }
 
+/* The column is 580px wide, in which an abstract runs to some 75 characters
+   a line. */
 .page {
-  max-width: 680px;
+  --column: 580px;
+  max-width: calc(var(--column) + 32px);
   margin: 0 auto;
   padding: 48px 16px 80px;
+}
+
+/* The search page where the filters fit beside the results: a pinned bar of
+   the wordmark and the search box, and under it the two columns. */
+.wide {
+  --side: 220px;
+  --between: 48px;
+  --bar: 84px;
+  --wordmark: 2.125rem;
+  max-width: calc(var(--side) + var(--between) + var(--column) + 32px);
+  padding-top: 0;
+}
+
+:is(.wide .bar, .wide .body) {
+  display: grid;
+  grid-template-columns: var(--side) minmax(0, 1fr);
+  column-gap: var(--between);
+}
+
+/* As wide as the page with its padding, to cover what scrolls under it. */
+.wide .bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: var(--bar);
+  align-items: center;
+  margin: 0 -16px;
+  padding: 0 16px;
+  background: var(--bg);
+}
+
+.wide h1 {
+  margin: 0;
+}
+
+.wide .controls {
+  position: static;
+  padding: 0;
+}
+
+.wide .searchbox {
+  --search-text: 1.0625rem; /* 17px */
+  --search-pad: 9px;
+}
+
+.wide .credit {
+  grid-column: 2;
+}
+
+/* Elsewhere the search box alone is pinned, for as long as the page is. */
+.page:not(.wide) .bar {
+  display: contents;
 }
 
 /* The heading holds only the wordmark, so it is as tall as the drawing and
@@ -116,6 +171,16 @@ h1 a {
   color: inherit;
 }
 
+.tagline {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: var(--text-meta);
+}
+
+header:has(.tagline) h1 {
+  margin-bottom: 10px;
+}
+
 /* From the l's top to the baseline; the capital is 0.89 of this. */
 .wordmark {
   display: block;
@@ -127,16 +192,6 @@ h1 a {
   color: var(--muted);
   text-wrap: pretty;
   margin: 0 0 28px;
-}
-
-/* Underlined in the lede's grey, so the links read as part of the sentence. */
-.lede a {
-  color: inherit;
-  text-underline-offset: 2px;
-}
-
-.lede a:hover {
-  color: var(--text);
 }
 
 .credit {
@@ -524,7 +579,8 @@ h1 a {
 /* The discipline chips: one line of them, then the button for the rest.
    They scroll away with the page rather than staying pinned. */
 .filters,
-.disciplines {
+.disciplines,
+.sidebar {
   --chip: 31px; /* a chip's height: its line of text and padding */
   --gap: 6px;
 }
@@ -563,7 +619,7 @@ h1 a {
 }
 
 .chip,
-.all {
+.disciplines > .all {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -619,11 +675,11 @@ h1 a {
 }
 
 /* Opens a list as the year selects do, so it is drawn as they are. */
-.all {
+.disciplines > .all {
   color: var(--text);
 }
 
-.all svg {
+.disciplines > .all svg {
   width: 10px;
   fill: none;
   stroke: var(--muted);
@@ -633,7 +689,7 @@ h1 a {
   overflow: visible;
 }
 
-.all.open svg {
+.disciplines > .all.open svg {
   transform: scaleY(-1);
 }
 
@@ -747,7 +803,9 @@ h1 a {
   white-space: nowrap;
 }
 
-.whole svg {
+/* The box of a checkbox, in the list of every discipline and beside the
+   results. */
+.box {
   flex: none;
   width: 16px;
   height: 16px;
@@ -757,17 +815,17 @@ h1 a {
   stroke-linejoin: round;
 }
 
-.whole rect {
+.box rect {
   stroke: color-mix(in srgb, var(--muted) 60%, var(--surface));
   stroke-width: 1.5;
 }
 
-.whole:not(.none) rect {
+:not(.none) > .box rect {
   fill: var(--accent);
   stroke: var(--accent);
 }
 
-.whole path {
+.box path {
   stroke: var(--surface);
 }
 
@@ -791,6 +849,137 @@ h1 a {
   .area {
     grid-template-columns: 1fr;
   }
+}
+
+/* The filters beside the results, in view as those scroll. Where they are
+   taller than the window they scroll by themselves. The padding, taken back
+   by the margin, leaves room for an option's fill and focus ring. */
+.sidebar {
+  --out: 8px;
+  position: sticky;
+  top: var(--bar);
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - var(--bar));
+  margin: 0 calc(-1 * var(--out));
+}
+
+.options {
+  overflow-y: auto;
+  padding: 2px var(--out) 20px;
+  scrollbar-width: thin;
+}
+
+.options section,
+.options .tagline {
+  margin-bottom: 20px;
+}
+
+.options h2 {
+  margin: 0 0 4px;
+  font-size: var(--text-meta);
+  font-weight: 600;
+}
+
+.options .years {
+  margin-top: 8px;
+}
+
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: calc(100% + 2 * var(--out));
+  margin: 0 calc(-1 * var(--out));
+  border-radius: 7px;
+  padding: 5px var(--out);
+  color: var(--soft);
+  font-size: var(--text-meta);
+  line-height: 19px;
+  text-align: left;
+}
+
+.option:focus-visible {
+  outline-offset: -2px;
+}
+
+.option .name {
+  flex: 1;
+  min-width: 0;
+}
+
+.option .n {
+  color: var(--muted);
+}
+
+.option.all,
+.option.some,
+.option.area-name {
+  color: var(--text);
+}
+
+.option.area-name {
+  font-weight: 600;
+}
+
+.option.zero {
+  opacity: 0.55;
+}
+
+.option .box {
+  margin-top: 2px;
+}
+
+@media (hover: hover) {
+  .option:hover {
+    background: var(--track);
+  }
+}
+
+.group + .group {
+  margin-top: 10px;
+}
+
+.act {
+  display: block;
+  height: 29px;
+  color: var(--accent);
+  font-size: var(--text-meta);
+}
+
+/* What the program is that the results are all from. */
+.program {
+  margin: 10px 0 12px;
+  border-radius: 10px;
+  padding: 11px 14px;
+  background: var(--track);
+  color: var(--soft);
+  font-size: var(--text-meta);
+  text-wrap: pretty;
+}
+
+.program a {
+  color: var(--accent);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.program a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.program svg {
+  width: 12px;
+  height: 12px;
+  margin-left: 4px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: -1px;
 }
 
 .notice {
@@ -1422,8 +1611,10 @@ h2.section {
   cursor: default;
 }
 
-/* The way to give feedback: a button level with the wordmark, at the
-   column's right edge, on every page. */
+/* The way to give feedback, on every page: grey words level with the
+   wordmark, at the column's right edge, or under the filters beside the
+   results. Where the window is wide enough to leave the results clear it
+   is a button in the corner. */
 .page header {
   position: relative;
 }
@@ -1438,11 +1629,36 @@ h2.section {
   gap: 6px;
   height: var(--height);
   border-radius: 8px;
-  padding: 0 12px;
-  background: var(--note);
-  color: var(--note-ink);
+  color: var(--muted);
   font-size: var(--text-meta);
-  font-weight: 600;
+  font-weight: 500;
+}
+
+.sidebar .feedback-open {
+  position: static;
+  flex: none;
+  align-self: start;
+  margin: 4px var(--out) 16px;
+}
+
+@media (min-width: 1140px) {
+  .feedback-open {
+    position: fixed;
+    top: auto;
+    right: 24px;
+    bottom: 24px;
+    z-index: 2;
+    padding: 0 12px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow:
+      0 0 0 1px var(--border),
+      0 4px 16px rgb(0 0 0 / 0.12);
+  }
+
+  .feedback-open svg {
+    color: var(--muted);
+  }
 }
 
 .feedback-open svg {
@@ -1455,8 +1671,9 @@ h2.section {
 }
 
 @media (hover: hover) {
-  .feedback-open:hover {
-    background: color-mix(in srgb, var(--note) 88%, var(--note-ink));
+  .feedback-open:hover,
+  .feedback-open:hover svg {
+    color: var(--accent);
   }
 }
 

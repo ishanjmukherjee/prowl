@@ -214,6 +214,15 @@ class Reading(Model):
     as_: str = Field(alias="as")
 
 
+class Counts(Model):
+    """How many projects the search would match, weaker matches aside, with
+    each source filter, or each discipline, chosen in place of those that
+    are."""
+
+    sources: dict[str, int]
+    disciplines: dict[str, int]
+
+
 class SearchResponse(Model):
     results: list[SearchResult]
     total: int
@@ -224,8 +233,7 @@ class SearchResponse(Model):
     too."""
     disciplines: list[str]
     """The disciplines to offer, likeliest first."""
-    empty: list[str]
-    """The disciplines none of the results are filed under."""
+    counts: Counts
     filed: Filed | None
     read: list[Reading]
 
@@ -247,7 +255,7 @@ class Brief(Model):
     years: list[int]
     """Of its records, earliest first."""
     sources: list[Literal["grants", "expo", "theses", "nurj", "leopold"]]
-    """The source filters that keep it."""
+    """What keeps it of the agents' source filters."""
     students: list[str]
     advisors: list[str]
     disciplines: list[str]

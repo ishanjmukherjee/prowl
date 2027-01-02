@@ -7,13 +7,14 @@ export type Grant = SurgGrant | AyUrgGrant
 export const projectNumber = (path: string) => path.match(/^\/p\/(\d+)\/?$/)?.[1]
 export const projectUrl = (number: string) => `/api/project/${number}`
 
-// The source filters, as the row of them reads.
+// The source filters, as they read and in their order.
 export const SOURCES = [
-  ['grants', 'Grants'],
+  ['surg', 'Summer grants'],
+  ['ay_urg', 'School-year grants'],
   ['expo', 'Expo projects'],
-  ['theses', 'Theses'],
-  ['nurj', 'NURJ papers'],
-  ['leopold', 'Leopold fellows'],
+  ['theses', 'Honors theses'],
+  ['nurj', 'Journal papers'],
+  ['leopold', 'Leopold history fellows'],
 ] as const
 export type Source = (typeof SOURCES)[number][0]
 

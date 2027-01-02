@@ -6,6 +6,23 @@ The decisions behind how results and the controls around them look and behave. `
 
 Results update as a visitor types, so whatever is on screen must stay put: the discipline row keeps one line and its height whatever is chosen or offered, the list of all disciplines doesn't scroll the page while it is open, and the feedback question goes in below what is in view.
 
+## The filters beside the results
+
+Over the results, the intro, the search box and three rows of filters filled the top half of a laptop's window before the first title. Where the window is wide enough the filters are now beside the results, and stay in view as those scroll; elsewhere they are still over them.
+
+- The results are 580px wide, for lines of some 75 characters. At the 648px they had been, a line ran to 85 on average.
+- The counts beside the filters are of what choosing each alone would leave. With a field chosen the others therefore keep their counts and their order, though choosing a second one adds to the results rather than narrowing them.
+- The fields are in the order of their counts, so they do change places as a query is typed. They are under everything else in the column, so nothing but themselves moves.
+- The years aren't set to those of the results: they say what the visitor chose, and a bound that came by itself would read as a filter they never set.
+- One line says what the site is. In a line of its own across both columns it belonged to neither and looked stray, so it is over the filters, under the wordmark.
+
+## What a program is
+
+The intro used to link SURG, Expo, NURJ and Leopold, and visitors had not all heard of them. Each is now described over the results when they are filtered to it alone (`frontend/src/search/Program.tsx`).
+
+- The description is a sentence of the program's own page, word for word, not ours: it is standard text, and a paraphrase would look odd to those who know it. The pages change, the amounts of the grants above all, so compare the sentences with them now and then. They were taken on 2 January 2027.
+- Honors theses have none. The departments' programs differ, and the nearest the University has, the catalog's sentence on departmental honors, describes the award rather than the theses.
+
 ## The first request
 
 The HTML itself sends the page's first request (`frontend/src/early.ts`), so that the answer and the app come at once rather than one after the other.
@@ -111,11 +128,13 @@ A link to a record's own document names its source and year ("NURJ 2015 post", "
 
 The question is put once, among the results, after the visitor has had something to judge: on coming back from a link out of a result, or after a query's results have been on screen for 20 seconds. Never on arrival or while typing. A browser that answered isn't asked again, and one that saw the question isn't asked for 12 weeks. Its answers are counted against the query log's `ask` and `dismiss` events.
 
+The button is out of the way on purpose: in the highlighter green it had, it was the loudest thing on a phone. It floats in the window's corner only where it covers no results.
+
 On a phone the form opens in the page, since over the page it would hide the results it is about.
 
 ## Link previews and the wordmark
 
-The server draws the link preview (`/card.png`, `backend/preview.py`) when it starts, so its count of projects keeps up with the index. `design/icon/draw.py` draws the iPhone icon and `design/wordmark/draw.py` the wordmark. Their docstrings say how to run them and what was decided by eye. Apple keeps a link's preview once fetched, so test a change with a link it hasn't seen (`prowl.nu/?v=2`). Judge the wordmark in the header at its real size, 40px tall on a desktop and 30px on a phone, not enlarged.
+The server draws the link preview (`/card.png`, `backend/preview.py`) when it starts, so its count of projects keeps up with the index. `design/icon/draw.py` draws the iPhone icon and `design/wordmark/draw.py` the wordmark. Their docstrings say how to run them and what was decided by eye. Apple keeps a link's preview once fetched, so test a change with a link it hasn't seen (`prowl.nu/?v=2`). Judge the wordmark in the header at its real size, 40px tall on a desktop and 30px on a phone, not enlarged. Beside the search box it is 34px.
 
 ## Footer
 

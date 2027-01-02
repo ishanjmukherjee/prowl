@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AREAS, choices, DISCIPLINE, MEMBERS, offers } from '../disciplines.ts'
+import { Box } from './Sidebar.tsx'
 import { useEdges } from './useEdges.ts'
 
 const LIST_MARGIN = 12 // kept clear between the open list and the window's bottom
@@ -26,14 +27,14 @@ const LIST_MARGIN = 12 // kept clear between the open list and the window's bott
 export function Disciplines({
   offered,
   browsing,
-  empty,
+  counts,
   chosen,
   onChange,
   onOpen,
 }: {
   offered: string[]
   browsing: boolean
-  empty: string[]
+  counts: Record<string, number>
   chosen: string[]
   onChange: (value: string[]) => void
   onOpen: (open: boolean) => void
@@ -213,17 +214,14 @@ export function Disciplines({
                     aria-checked={state === 'all' ? true : state === 'some' ? 'mixed' : false}
                     onClick={() => (state === 'all' ? drop(ids) : onChange([...chosen, ...ids.filter((d) => !chosen.includes(d))]))}
                   >
-                    <svg viewBox="0 0 16 16" aria-hidden="true">
-                      <rect x="1" y="1" width="14" height="14" rx="4" />
-                      {state !== 'none' && <path d={state === 'all' ? 'M4.5 8.2l2.4 2.4 4.6-5' : 'M4.75 8h6.5'} />}
-                    </svg>
+                    <Box state={state} />
                     {area}
                   </button>
                 </h2>
                 <div className="chips">
                   {ids.map((id) => {
                     const on = chosen.includes(id)
-                    const none = !on && empty.includes(id)
+                    const none = !on && counts[id] === 0
                     return (
                       <button
                         key={id}

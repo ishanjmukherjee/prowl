@@ -5,12 +5,12 @@ import { noteAsked } from './asking.ts'
 import { Question, Saved } from './controls.tsx'
 import { SAVE_AFTER_MS, useSaving } from './saving.ts'
 
-// The way to give feedback: a button beside the wordmark, and the form it
-// opens. Every answer is optional, and each is sent as it is given (see
+// The way to give feedback: a button, in the header or where the stylesheet
+// puts it, and the form it opens. Every answer is optional, and each is sent as it is given (see
 // useSaving), so a form left at any point still counts; Send sends
 // everything and ends the response.
 //
-// On a phone the form opens in the page, under the header (whose lede is
+// On a phone the form opens in the page, under the header (whose tagline is
 // passed as children, to come before it), since over the page it would
 // hide the results it is about; elsewhere it opens as a dialog.
 export function Feedback({ children }: { children?: React.ReactNode }) {
