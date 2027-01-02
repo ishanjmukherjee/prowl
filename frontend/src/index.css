@@ -142,6 +142,7 @@ button {
 
 .wide .controls {
   position: static;
+  margin: 0;
   padding: 0;
 }
 
@@ -275,6 +276,10 @@ h1 a {
   top: 0;
   z-index: 2; /* over the open list of disciplines, which scrolls under it */
   background: var(--bg);
+  /* The room over the box is for when it is pinned. The margin takes it back
+     until then, or the box would sit further under the tagline than the
+     tagline under the wordmark. */
+  margin-top: -8px;
   padding: 8px 0 12px;
 }
 
