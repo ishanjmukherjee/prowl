@@ -99,6 +99,10 @@ A project linked across sources (a SURG grant, then an Expo poster, then a NURJ 
 - An abstract is shown once, under the newest stage that gives it.
 - Leading with the record of the most complete kind (a paper over a thesis over a poster) was considered and dropped: most linked theses and a quarter of linked NURJ papers have no abstract, so the card would open on a bare link above the poster that says what was done.
 
+## Faculty projects
+
+"Faculty project of Michelle Molina, with students:" has to say that the names under it are students. "Assisted by Leopold Fellows", which it replaced, was longer and left that to be worked out.
+
 ## Links on results
 
 A link to a record's own document names its source and year ("NURJ 2015 post", "Thesis 2015") unless a section heading above it already does: "Paper" or "Post" alone didn't say what it led to. A link to a page listing many records always names the page ("SURG 2015 winners").

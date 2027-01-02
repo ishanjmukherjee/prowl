@@ -161,7 +161,7 @@ def fellowships(xs: list[dict], shown: str) -> str:
     offered = list(dict.fromkeys(x["offered"] for x in xs if x["offered"]))
     lists = list(dict.fromkeys(x["url"] for x in xs if x["url"]))
     return (
-        f"<section><h2>Faculty project of {escape(names(faculty))}, assisted by Leopold Fellows</h2><ul>{years}</ul>"
+        f"<section><h2>Faculty project of {escape(names(faculty))}, with students:</h2><ul>{years}</ul>"
         + "".join(paragraph(t) for t in texts)
         + line(*(link(u, "Fellows list") for u in lists), *(link(u, "The project as offered to applicants") for u in offered))
         + "</section>"
@@ -374,7 +374,8 @@ def byline(r: dict) -> str:
     if people:
         return names(people) + (f", advised by {names(advisors)}" if advisors else "")
     faculty = list(dict.fromkeys(a for x in rs for a in x["advisors"]))
-    return f"Faculty project of {names(faculty)}, assisted by Leopold Fellows" if faculty else ""
+    students = once([n for x in rs for n in x["students"]])
+    return f"Faculty project of {names(faculty)}, with students {names(students)}" if faculty else ""
 
 
 def entry(r: dict, year: int) -> str:

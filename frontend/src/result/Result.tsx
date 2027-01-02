@@ -85,9 +85,10 @@ export function Result({
   const top = names.map((name) => ({ name, advisors: lifted.get(name) ?? [] }))
   const topShared = top.every((x) => sameSet(x.advisors, top[0]?.advisors ?? [])) ? (top[0]?.advisors ?? []) : null
   // A faculty member's project that Leopold Fellows assisted on is theirs,
-  // not the fellows': it is named as such, and the fellows follow year by year.
+  // not the fellows': the line that says so leads into the fellows, who follow
+  // year by year.
   const faculty = [...new Set(fellowships.flatMap((r) => r.advisors ?? []))]
-  const facultyLine = `Faculty project of ${list(faculty)}, assisted by Leopold Fellows`
+  const facultyLine = `Faculty project of ${list(faculty)}, with students:`
   // What the faculty wrote in offering the project, each text once.
   const offered: { section: Section; fellowship: Fellowship }[] = []
   for (const r of fellowships) {
