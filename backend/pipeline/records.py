@@ -246,6 +246,15 @@ def poster_groups(listings: list[dict]) -> list[list[dict]]:
     return [[by_id[i] for i in ids] for ids in components(by_id, links)]
 
 
+def middles_conflict(a: dict, b: dict) -> bool:
+    """Whether two people of one first given name and surname have middle names
+    that begin differently ("Jessica J. Lee", "Jessica S. Lee"), so are two
+    people. A middle name only one of them is printed with is no conflict, and a
+    preferred name in parentheses is not a middle name."""
+    x, y = (words(re.sub(r"\([^)]*\)", "", p["first"]))[1:] for p in (a, b))
+    return any(m[0] != n[0] for m, n in zip(x, y))
+
+
 LISTING_EXTRAS = ("format", "subjects", "department", "forager_id", "abstract_source", "project")
 
 
@@ -256,8 +265,9 @@ def fold_listings(source: str, listings: list[dict]) -> list[dict]:
 
     A poster's record takes its id, title, page, url and extras from its first
     listing; its people are every listing's presenters, then every listing's
-    advisors, each once (by first given name and surname, as first printed); its abstract is the listings' distinct abstracts
-    (see fold_abstracts). A poster listed more than once also keeps every
+    advisors, each once (by first given name and surname, as first printed, unless
+    their middle names conflict); its abstract is the listings' distinct
+    abstracts (see fold_abstracts). A poster listed more than once also keeps every
     listing, without year and source, under listings, which is how the next
     run keeps their ids (see expand_listings).
 
@@ -269,15 +279,16 @@ def fold_listings(source: str, listings: list[dict]) -> list[dict]:
         if not all(similar(trigrams(a["abstract"]), trigrams(b["abstract"])) for a, b in combinations(group, 2)):
             flag(first["id"], f"one poster with {', '.join(e['id'] for e in group[1:])}, though their abstracts differ: {first['title']!r}")
         people: list[dict] = []
-        seen: dict[tuple, dict] = {}
+        seen: dict[tuple, list[dict]] = {}
         for role, found in [("student", p) for e in group for p in e["presenters"]] + [("advisor", a) for e in group for a in advisors(e["advisor"])]:
             # "Claudia M. Haase" on one listing is "Claudia Haase" on another.
             key = (role, tuple(words(found["first"])[:1]), tuple(words(found["last"])))
-            if key not in seen:
-                seen[key] = found
+            same = next((p for p in seen.get(key, []) if not middles_conflict(p, found)), None)
+            if same is None:
+                seen.setdefault(key, []).append(found)
                 people.append(found if role == "advisor" else person("student", found))
-            elif words(full_name(found)) != words(full_name(seen[key])):
-                flag(first["id"], f"took {role}s {full_name(seen[key])} and {full_name(found)} for one person")
+            elif words(full_name(found)) != words(full_name(same)):
+                flag(first["id"], f"took {role}s {full_name(same)} and {full_name(found)} for one person")
         out.append(record(
             first["id"], source, "presentation", first["year"], first["title"], people,
             fold_abstracts([e["abstract"] for e in group]), first["source"], first["page"],

@@ -79,12 +79,25 @@ def listing(id: str, advisor: str, abstract: str) -> dict:
 
 def test_listings_joined_on_a_judgment_are_flagged(capsys):
     same = "one two three four five six"
-    fold_listings("expo", [listing("expo-2016-001", "Wei X. Zhang", same), listing("expo-2016-002", "Wei Y. Zhang", same)])
-    assert "took advisors Wei X. Zhang and Wei Y. Zhang for one person" in capsys.readouterr().out
+    fold_listings("expo", [listing("expo-2016-001", "Wei X. Zhang", same), listing("expo-2016-002", "Wei Zhang", same)])
+    assert "took advisors Wei X. Zhang and Wei Zhang for one person" in capsys.readouterr().out
     fold_listings("expo", [listing("expo-2016-001", "Hao Li", same), listing("expo-2016-002", "Hao Li", "seven eight nine ten eleven")])
     assert "one poster with expo-2016-002, though their abstracts differ" in capsys.readouterr().out
     fold_listings("expo", [listing("expo-2016-001", "Hao Li", same), listing("expo-2016-002", "Hao Li", same)])
     assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize("names, kept", [
+    (["Jessica J.", "Jessica S."], ["Jessica J.", "Jessica S."]),
+    (["Jessica J.", "Jessica S.", "Jessica S."], ["Jessica J.", "Jessica S."]),
+    (["Claudia M.", "Claudia"], ["Claudia M."]),
+    (["Claudia M.", "Claudia Marie"], ["Claudia M."]),
+    (["Xinyuan (Joyce)", "Xinyuan L."], ["Xinyuan (Joyce)"]),
+])
+def test_people_whose_middle_names_conflict_are_not_one(names, kept):
+    e = listing("expo-2016-001", "Hao Li", "one two three four") | {"presenters": [{"first": n, "last": "Lee"} for n in names]}
+    (r,) = fold_listings("expo", [e])
+    assert [p["first"] for p in r["people"] if p["role"] == "student"] == kept
 
 
 def test_what_the_expo_parser_leaves_out_is_flagged(capsys):
