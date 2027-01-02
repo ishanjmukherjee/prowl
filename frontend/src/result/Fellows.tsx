@@ -61,14 +61,14 @@ export function Fellows({
             <span>
               <People text={list(x.fellows)} />
               {x.as && (
-                <>
+                <span className="as">
                   , as “<Marked text={x.as} />”
-                </>
+                </span>
               )}
               {x.on && (
-                <>
+                <span className="as">
                   , on <Marked text={x.on} />
-                </>
+                </span>
               )}
             </span>
           </li>

@@ -1196,15 +1196,15 @@ a.tag.on {
 }
 
 /* A faculty project's byline: whose it is, then a row a year, the year and who,
-   the names brighter than the rest. The gap between these is wider than between
-   the lines one wraps to. */
-.fellows .name {
-  color: var(--soft);
-}
-
+   the students brighter than the rest. The gap between these is wider than
+   between the lines one wraps to. */
 .fellows :is(p, ul) {
   margin: 0;
   padding: 0;
+}
+
+.fellows ul {
+  color: var(--soft);
 }
 
 .fellows li {
@@ -1215,7 +1215,13 @@ a.tag.on {
 }
 
 .fellows .when {
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+
+/* What a year's entry calls the project, where not what the result does. */
+.fellows .as {
+  color: var(--muted);
 }
 
 .fellows button {
