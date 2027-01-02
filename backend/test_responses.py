@@ -75,7 +75,7 @@ def test_an_agents_search_answers_as_an_agent_response(client, params):
 
 
 # Each of SearchParams' parameters, with a value that changes what this finds.
-ASKED = {"q": "music", "n": 20}
+ASKED = {"q": "neuroscence of music", "n": 20}
 CHANGES = {
     "q": "sleep",
     "source": "theses",
@@ -85,6 +85,8 @@ CHANGES = {
     "sort": "recent",
     "n": 5,
     "offset": 3,
+    "all": "1",
+    "verbatim": "1",
 }
 
 
@@ -101,7 +103,7 @@ def test_every_parameter_changes_what_both_searches_find(client):
         agents, site = both(client, ASKED | {name: value})
         assert agents["total"] == site["total"] > 0
         assert [p["url"] for p in agents["results"]] == [f"https://prowl.nu/p/{p['share']}" for p in site["results"]]
-        assert agents["results"] != before[0]["results"] and site["results"] != before[1]["results"], name
+        assert agents != before[0] and site != before[1], name
 
 
 def test_an_areas_id_stands_for_its_disciplines(client):
@@ -112,10 +114,10 @@ def test_an_areas_id_stands_for_its_disciplines(client):
     assert filed("humanities", "music")["of"] == 2
 
 
-@pytest.mark.parametrize("path, unknown", [("/api/search", "all"), ("/api/search", "verbatim"), ("/api/site/search", "subject")])
-def test_a_parameter_a_search_does_not_take_is_refused(client, path, unknown):
-    resp = client.get(path, params={"q": "music", unknown: "1"})
-    assert resp.status_code == 422 and resp.json()["detail"][0]["loc"] == ["query", unknown]
+@pytest.mark.parametrize("path", ["/api/search", "/api/site/search"])
+def test_a_parameter_a_search_does_not_take_is_refused(client, path):
+    resp = client.get(path, params={"q": "music", "subject": "1"})
+    assert resp.status_code == 422 and resp.json()["detail"][0]["loc"] == ["query", "subject"]
 
 
 def test_a_result_is_filed_under_the_sources_that_find_it(client):

@@ -14,19 +14,22 @@
   projects that meet them all come first (see search.parts). sort=recent puts
   a query's matches newest first (search.Index.search's newest_first); the
   default is relevance.
-  It is kept small on purpose, and so is /llms.txt: see "The API's shape" in
-  AGENTS.md before adding to either.
-- GET /api/site/search, the same parameters and &all=1&verbatim=1, is the
-  site's own search, left out of /llms.txt and /openapi.json on purpose. It
+  A query's matches are the projects likely to be relevant to it
+  (search.Index.relevance); with all=1 the weaker matches, the further
+  projects it ranks that the filters keep, follow them, each part in its
+  order, and "total" counts both. verbatim=1 matches every word as typed,
+  where the search would match another for one that no project uses. Only the
+  site asks for these two, and /llms.txt leaves them out.
+  The answer is kept small on purpose, and so is /llms.txt: see "The API's
+  shape" in AGENTS.md before adding to either.
+- GET /api/site/search, with the same parameters, is the site's own search,
+  left out of /llms.txt and /openapi.json on purpose. It
   finds what /api/search does and says more of it: {"results": [...],
   "total": int, "weaker": int, "disciplines": [...], "counts": {...},
   "filed": {...}, "read": [...]}, each result as search.public describes it, with
   "named": the names printed on it that the query names a person by
   (search.Index.named), for the site to mark.
-  A query's matches are the projects likely to be relevant to it
-  (search.Index.relevance), and "weaker" counts the further projects it
-  ranks that the filters keep; with all=1 they follow the matches, each part
-  in its order, and "total" counts both.
+  "weaker" counts the weaker matches, whether or not they are asked for;
   "filed" is, with two choices of discipline or more, {"of", "all", "any"},
   how many choices there are and how many projects are in each part, and
   otherwise null;
@@ -36,7 +39,7 @@
   would match with each alone chosen of its kind (see search.SearchPage);
   "read" is [{"typed", "as"}, ...], the words of q that no project uses and
   that were matched as another word (search.Index.readings), or, with
-  verbatim=1, that would have been: it matches every word as typed.
+  verbatim=1, that would have been.
   Either search answers 422 to a parameter it doesn't take, so that a filter
   misspelled is not a filter ignored.
 - GET /api/project/NUMBER returns {"project": ..., "similar": [...]} for the
@@ -294,9 +297,8 @@ def log(request: Request, kind: str, data: dict) -> None:
 
 
 class SearchParams(BaseModel):
-    """What both searches take. A filter added here is taken by both, and find
-    is given the whole of it, so neither endpoint names a parameter that they
-    share."""
+    """What both searches take. What is added here is taken by both, and find is
+    given the whole of it, so neither endpoint names a parameter."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -308,16 +310,11 @@ class SearchParams(BaseModel):
     sort: Literal["relevance", "recent"] = "relevance"
     n: int = Field(10, ge=1, le=50)
     offset: int = Field(0, ge=0)
-
-
-class SiteParams(SearchParams):
-    """What the site's search takes besides, which an agent doesn't need."""
-
     with_weaker: bool = Field(False, alias="all")
     verbatim: bool = False
 
 
-def find(request: Request, p: SearchParams, with_weaker: bool = False, verbatim: bool = False) -> search.SearchPage:
+def find(request: Request, p: SearchParams) -> search.SearchPage:
     """Run a search and log it."""
     years = None if p.year_from is None and p.year_to is None else (p.year_from or 0, p.year_to or 9999)
     start = time.perf_counter()
@@ -325,7 +322,7 @@ def find(request: Request, p: SearchParams, with_weaker: bool = False, verbatim:
     covered = {d for a in given for d in AREAS.get(a, ())}
     choices = tuple(tuple(AREAS.get(d, (d,))) for d in given if d not in covered)
     sources = tuple(dict.fromkeys(p.source))
-    found = app.state.index.search(p.q, sources, years, p.n, p.offset, choices, mode=search.Mode.WITH_WEAKER if with_weaker else search.Mode.RELEVANT, newest_first=p.sort == "recent", verbatim=verbatim)
+    found = app.state.index.search(p.q, sources, years, p.n, p.offset, choices, mode=search.Mode.WITH_WEAKER if p.with_weaker else search.Mode.RELEVANT, newest_first=p.sort == "recent", verbatim=p.verbatim)
     cause = request.headers.get("x-cause")
     log(request, "search", {
         "q": p.q.replace("\x00", ""),  # Postgres refuses JSON holding a NUL
@@ -337,9 +334,9 @@ def find(request: Request, p: SearchParams, with_weaker: bool = False, verbatim:
         "offset": p.offset,
         "total": found.total,
         "weaker": found.weaker,
-        "all": with_weaker,
+        "all": p.with_weaker,
         "sort": p.sort,
-        "verbatim": verbatim,
+        "verbatim": p.verbatim,
         "results": [x["id"] for x in found.results],
         "ms": round((time.perf_counter() - start) * 1000),
         "seq": querylog.number(request.headers.get("x-seq")),
@@ -356,8 +353,8 @@ def search_projects(request: Request, p: Annotated[SearchParams, Query()]) -> di
 
 
 @app.get("/api/site/search", include_in_schema=False)
-def site_search(request: Request, p: Annotated[SiteParams, Query()]) -> dict:
-    found = find(request, p, p.with_weaker, p.verbatim)
+def site_search(request: Request, p: Annotated[SearchParams, Query()]) -> dict:
+    found = find(request, p)
     named = app.state.index.named(p.q, p.verbatim) if p.q.strip() else {}
     return {
         "results": [search.public(x) | {"named": named.get(x["id"], [])} for x in found.results],
