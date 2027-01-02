@@ -191,14 +191,11 @@ export function Disciplines({
       </button>
       {open && (
         <div className="list" id="all-disciplines" ref={list} role="group" aria-label="All disciplines">
-          <p className="hint">
-            Choose disciplines or whole areas. Projects filed under all of them come first.
-            {chosen.length > 0 && (
-              <button className="reset" onClick={() => onChange([])}>
-                Clear
-              </button>
-            )}
-          </p>
+          {chosen.length > 0 && (
+            <button className="reset" onClick={() => onChange([])}>
+              Clear
+            </button>
+          )}
           {AREAS.map((area) => {
             const ids = MEMBERS.get(area)!
             const n = ids.filter((d) => chosen.includes(d)).length
