@@ -1,6 +1,6 @@
 import { type Listing, type Paper, type Presentation, type ProjectRecord, type Thesis } from '../api/types.ts'
 import { academicYear, department, type Grant, SOURCE_NAMES } from '../project.ts'
-import { list, sameName, sameSet } from '../text.ts'
+import { list, sameSet } from '../text.ts'
 
 // A poster's listing, with its poster's year, source and record.
 type ExpoEntry = Listing & { year: number; source: Presentation['source']; record: string }
@@ -41,7 +41,7 @@ export function writings(theses: Thesis[], papers: Paper[]): Section[] {
     const students: Student[] = []
     for (const r of theses)
       for (const x of people(r)) {
-        const student = students.find((y) => y.name === x.name || sameName(y.name, x.name))
+        const student = students.find((y) => y.name === x.name)
         if (student) student.advisors = [...new Set([...student.advisors, ...x.advisors])]
         else students.push(x)
       }
@@ -119,10 +119,60 @@ export function sections(expo: ExpoEntry[]): Section[] {
 // each student's advisors in parentheses after their name, students with
 // advisors first so that a trailing parenthesis never reads as the team's.
 export function byline(students: Student[]) {
-  if (students.every((x) => sameSet(x.advisors, students[0].advisors))) {
-    const advisors = students[0].advisors
-    return list(students.map((x) => x.name)) + (advisors.length ? `, advised by ${list(advisors)}` : '')
-  }
-  const ordered = [...students.filter((x) => x.advisors.length), ...students.filter((x) => !x.advisors.length)]
-  return list(ordered.map((x) => (x.advisors.length ? `${x.name} (advised by ${list(x.advisors)})` : x.name)))
+  return credited(students.map((x) => ({ name: x.name, more: x.advisors, also: false })))
+}
+
+// A student as one line names them: with the advisors it gives them, and
+// whether those are besides others already given.
+type Credit = { name: string; more: string[]; also: boolean }
+
+const advised = (x: Credit) => (x.more.length ? `${x.also ? 'also ' : ''}advised by ${list(x.more)}` : '')
+const alike = (xs: Credit[]) => xs.every((x) => sameSet(x.more, xs[0].more) && (!x.more.length || x.also === xs[0].also))
+
+function credited(xs: Credit[]) {
+  if (!xs.length) return ''
+  if (alike(xs)) return [list(xs.map((x) => x.name)), advised(xs[0])].filter(Boolean).join(', ')
+  const ordered = [...xs.filter((x) => x.more.length), ...xs.filter((x) => !x.more.length)]
+  return list(ordered.map((x) => (x.more.length ? `${x.name} (${advised(x)})` : x.name)))
+}
+
+// Who did a project, said once: the card's byline names the people given with
+// the advisors they had at every stage that names any, and each stage then
+// says only what it adds to that (see added). Where one of several students
+// had different advisors at different stages, the byline gives only those
+// that all of them had throughout.
+export function bylined(names: string[], stages: Student[][]): Student[] {
+  const found = new Map(
+    names.map((name) => [name, stages.flatMap((s) => s.filter((x) => x.name === name && x.advisors.length).map((x) => x.advisors))]),
+  )
+  const common = (lists: string[][]) => (lists[0] ?? []).filter((a) => lists.every((l) => l.includes(a)))
+  const steady = [...found.values()].every((lists) => lists.every((l) => sameSet(l, lists[0])))
+  const all = common([...found.values()].flat())
+  return names.map((name) => {
+    const lists = found.get(name)!
+    return { name, advisors: steady ? common(lists) : lists.length ? all : [] }
+  })
+}
+
+// What a stage's people add to the byline, or null: advisors it doesn't give
+// ("Also advised by B", or "Advised by B" where it gives none), students it
+// doesn't name ("With Z"), or, where only some of its students took part,
+// which ("X, also advised by B").
+export function added(students: Student[], top: Student[]): string | null {
+  const given = new Map(top.map((x) => [x.name, x.advisors]))
+  const whole = top.every((x) => students.some((y) => y.name === x.name))
+  const shared = top.every((x) => sameSet(x.advisors, top[0].advisors)) ? (top[0]?.advisors ?? []) : []
+  const credits = students.map(({ name, advisors }): Credit => {
+    // Someone the byline doesn't name has its advisors only if the stage says so.
+    const has = given.get(name) ?? (sameSet(advisors, shared) || (whole && shared.every((a) => advisors.includes(a))) ? shared : [])
+    return { name, more: advisors.filter((a) => !has.includes(a)), also: has.length > 0 }
+  })
+  const joined = credits.filter((x) => !given.has(x.name))
+  const rest = credits.filter((x) => given.has(x.name))
+  let text: string
+  if (whole && alike(credits))
+    text = [joined.length && `With ${list(joined.map((x) => x.name))}`, credits.length && advised(credits[0])].filter(Boolean).join(', ')
+  else if (whole && rest.every((x) => !x.more.length)) text = `With ${credited(joined)}`
+  else text = credited(credits)
+  return text ? text[0].toUpperCase() + text.slice(1) : null
 }

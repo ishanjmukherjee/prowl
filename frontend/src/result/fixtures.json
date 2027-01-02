@@ -112,7 +112,7 @@
           "Jacob Hoeflich"
         ],
         "advisors": [
-          "Kimberly Suiseeya"
+          "Kim Suiseeya"
         ],
         "abstract": "What is the effect of hydraulic fracturing on local politics? I set out to study the impact of fracking on community-level politics because fracking’s local effects are often overlooked compared to its effect on the environment and energy markets. My work attempts to solve this puzzling question by analyzing if fracking causes an increase or decrease in political corruption and political participation. In so doing, I carry out a case study on the community surrounding Williamsport, a city in rural Pennsylvania affected by fracking. To analyze fracking’s effect on political corruption, I run regression analyses to examine whether the amount of money state-legislators receive from the natural gas lobby influences state-legislatures’ votes on natural gas legislation. To examine its impact on political participation, I carry out a difference-in-difference analysis to compare voter turnout rates in districts with fracking to districts without fracking. I also conduct interviews with people in Williamsport to study fracking’s nuanced effects on both political corruption and political participation. In all, I find that fracking causes an increase in political corruption, a decrease in formal political participation, and an increase in informal political participation.",
         "department": "Political Science",
@@ -375,7 +375,7 @@
         "title": "Superstitions and Their Effects on Volume Changes in Emerging Markets",
         "url": "https://nuwildcat.sharepoint.com/sites/WNB-MMSS-Library/Thesis%20Library%20Public/",
         "students": [
-          "Chris Nakutis"
+          "Christopher Nakutis"
         ],
         "advisors": [],
         "abstract": null,
@@ -418,7 +418,7 @@
         "title": "Concentration of Second Homes and its Effect on Residential Price Levels after the Crisis: A Case Study in New England",
         "url": "https://nuwildcat.sharepoint.com/sites/WNB-MMSS-Library/Thesis%20Library%20Public/Shared/Smith2012noheatmaps.pdf",
         "students": [
-          "Gregory D. Smith"
+          "Greg Smith"
         ],
         "advisors": [
           "Igal Hendel",
@@ -428,6 +428,226 @@
         "department": "Mathematical Methods in the Social Sciences",
         "academic_year": "2011-2012",
         "report": null
+      }
+    ]
+  },
+  "surg-2012-031": {
+    "id": "surg-2012-031",
+    "share": 60367617,
+    "title": "Functional Inequalities for Gaussian and Log-Canconave Probability Measures",
+    "made_title": null,
+    "disciplines": [
+      "math-statistics"
+    ],
+    "records": [
+      {
+        "id": "surg-2012-031",
+        "source": "surg",
+        "kind": "grant",
+        "year": 2012,
+        "title": "A New Proof of the Logarithmic Sobolev Inequality for Gaussian Measure",
+        "url": "https://web.archive.org/web/20140202013058/http://undergradresearch.northwestern.edu/urnu-news-and-events/2012-summer-urg-winners-announced",
+        "students": [
+          "Ewain Gwynne"
+        ],
+        "advisors": [
+          "Elton Hsu"
+        ]
+      },
+      {
+        "id": "mmss-2013-031",
+        "source": "theses",
+        "kind": "thesis",
+        "year": 2013,
+        "title": "Functional Inequalities for Gaussian and Log-Concave Probability Measures",
+        "url": "https://nuwildcat.sharepoint.com/sites/WNB-MMSS-Library/Thesis%20Library%20Public/Shared/Gwynne2013.pdf",
+        "students": [
+          "Ewain Gwynne"
+        ],
+        "advisors": [
+          "Elton Hsu",
+          "Valentino Tosatti"
+        ],
+        "abstract": "We give three proofs of a functional inequality for the standard Gaussian measure originally due to William Beckner. The first uses the central limit theorem and a tensorial property of the inequality. The second uses the Ornstein-Uhlenbeck semigroup, and the third uses the heat semigroup. These latter two proofs yield a more general inequality than the one Beckner originally proved. We then generalize our new inequality to log-concave probability measures, study the relationship between this inequality and a generalized logarithmic Sobolev inequality, and prove several other inequalities for log-concave probability measures, including Brascamp and Lieb’s sharpened Poincaré inequality and Bobkov and Ledoux’s sharpened logarithmic Sobolev inequality of the same form. We discuss some of the potential applications of our work in economics.",
+        "department": "Mathematical Methods in the Social Sciences",
+        "academic_year": "2012-2013",
+        "report": null
+      },
+      {
+        "id": "nurj:issuu-nurj_2013-2014-10",
+        "source": "nurj",
+        "kind": "paper",
+        "year": 2014,
+        "title": "Functional Inequalities for Gaussian and Log-Canconave Probability Measures",
+        "url": "https://web.archive.org/web/20240423061551/https://issuu.com/nurj/docs/nurj_2013-2014",
+        "students": [
+          "Ewain Gwynne"
+        ],
+        "advisors": [
+          "Elton Hsu"
+        ],
+        "abstract": "We give three proofs of a functional inequality for the standard Gaussian measure originally due to William Beckner, which interpolates between the Poincare and logarithmic Sobolev inequalities. The first uses the central limit theorem and a tensorial property of the inequality. The second uses the Ornstein-Uhlenbeck semigroup, and the third uses the heat semigroup. These latter two proofs yield a more general inequality than the one Beckner originally proved. We then generalize our new inequality to log-concave probability measures using an analogue of the Ornstein-Uhlenbeck semigroup, study the relationship between this inequality and a generalized logarithmic Sobolev inequality, and prove several other inequalities for log-concave probability measures, including Brascamp and Lieb’s sharpened Poincare inequality and Bobkov and Ledoux’s sharpened logarithmic Sobolev inequality of the same form (the latter under a stronger hypothesis on the measure). Along the way, we also prove invertibility of our generalized Ornstein-Uhlenbeck operator on the space of functions with zero mean, and give counterexamples to show that the Bobkov-Ledoux inequality cannot hold in full generality. We also discuss some of the potential applications of our work in economics.",
+        "pdf": "https://files.prowl.nu/nurj-2014-functional-inequalities-for-gaussian-and-log-canconave.pdf",
+        "qa": false
+      }
+    ]
+  },
+  "surg-2011-034": {
+    "id": "surg-2011-034",
+    "share": 37155384,
+    "title": "The Paris of Latin America: ¿Sos Bienvenido?",
+    "made_title": null,
+    "disciplines": [
+      "sociology",
+      "area-studies"
+    ],
+    "records": [
+      {
+        "id": "surg-2011-034",
+        "source": "surg",
+        "kind": "grant",
+        "year": 2011,
+        "title": "Urbanizing Villa 31: An Investigation of Integration",
+        "url": "https://web.archive.org/web/20140202052334/http://undergradresearch.northwestern.edu/congratulations-2011-summer-urg-winners",
+        "students": [
+          "Jacklyn Giannitrapani",
+          "Melissa Rothman"
+        ],
+        "advisors": [
+          "Dilip Gaonkar",
+          "Elisa Baena"
+        ]
+      },
+      {
+        "id": "expo-2012-055",
+        "source": "expo",
+        "kind": "presentation",
+        "year": 2012,
+        "title": "Breaking the Barriers to Regularization: The Informal Real Estate Market in the Argentine Shantytown Villa 31",
+        "url": "https://undergradresearch.northwestern.edu/files/2020/09/FINAL-EXPO-PROGRAM-2012.pdf",
+        "listings": [
+          {
+            "id": "expo-2012-055",
+            "title": "Breaking the Barriers to Regularization: The Informal Real Estate Market in the Argentine Shantytown Villa 31",
+            "presenters": [
+              "Jacklyn Giannitrapani"
+            ],
+            "advisors": [
+              "Elisa Baena"
+            ],
+            "abstract": "Based on data collected during field research in Buenos Aires the summer of 2011, Melissa Rothman and I sought to understand the factors that have prevented the permanent and urban shantytown Villa 31 from formally incorporating into the larger city. Located in the wealthy and centrally located Retiro neighborhood of cosmopolitan Buenos Aires, Villa 31 has resisted eradication efforts and retained its coveted position in the city for over 80 years. Despite past regularization laws, the shantytown has yet to be incorporated into Buenos Aires as a formal neighborhood. My research concludes that a lucrative informal real estate market has led to disunification within Villa 31 and has inhibited the residents‘ ability to effectively mobilize and pressure the government to follow through with regularization plans.",
+            "url": "https://undergradresearch.northwestern.edu/files/2020/09/FINAL-EXPO-PROGRAM-2012.pdf#page=56",
+            "page": 56,
+            "abstract_source": null,
+            "pdf": null
+          }
+        ]
+      },
+      {
+        "id": "expo-2012-106",
+        "source": "expo",
+        "kind": "presentation",
+        "year": 2012,
+        "title": "The Paris of Latin America ¿Sos Bienvenido?",
+        "url": "https://undergradresearch.northwestern.edu/files/2020/09/FINAL-EXPO-PROGRAM-2012.pdf",
+        "listings": [
+          {
+            "id": "expo-2012-106",
+            "title": "The Paris of Latin America ¿Sos Bienvenido?",
+            "presenters": [
+              "Melissa Rothman"
+            ],
+            "advisors": [
+              "Elisa Baena"
+            ],
+            "abstract": "In a group project funded by an Undergraduate Research Grant, Jacklyn Giannitrapani and I investigated the urbanization of a squatter settlement in Buenos Aires known as Villa 31. Villa 31 has existed in Buenos Aires for over 80 years despite attempts to eradicate it and relocate the residents. In 2009 the Buenos Aires government approved a new plan for urbanizing and formalizing the villa. Even though the plan passed, many separate groups have a vested interest in keeping the villa informal. I specifically investigated the cultural boundaries between the villa and Buenos Aires. There is an incredible stigma for living in a villa connected to the residents‘ race, class, and nationality that is a powerful force separating the villa residents and Buenos Aires residents. This divide in combination with other financial benefits from keeping the villas around makes it unlikely that any urbanization plans will successfully be put into action in the near future.",
+            "url": "https://undergradresearch.northwestern.edu/files/2020/09/FINAL-EXPO-PROGRAM-2012.pdf#page=83",
+            "page": 83,
+            "abstract_source": null,
+            "pdf": null
+          }
+        ]
+      },
+      {
+        "id": "nurj:issuu-nurj_v8_2012-2013-09",
+        "source": "nurj",
+        "kind": "paper",
+        "year": 2013,
+        "title": "The Paris of Latin America: ¿Sos Bienvenido?",
+        "url": "https://web.archive.org/web/20240420115422/https://issuu.com/nurj/docs/nurj_v8_2012-2013",
+        "students": [
+          "Melissa Rothman"
+        ],
+        "advisors": [
+          "Elisa Baena",
+          "Helen Schwartman"
+        ],
+        "abstract": "This paper presents a social and political study on the Argentine squatter settlements, or villas de miseria/emergencia, of Buenos Aires and the citizens, migrants, and immigrants who live there. In present-day Buenos Aires, the villas and villeros, as the residents of the villas are called, play an important role in the city’s economy. Villas continue to exist because they have value to Buenos Aires and to the villeros. It is economically profitable for both parties to preserve the villas and is made politically and socially acceptable through cultural tropes that mark villeros as outsiders and unwanted residents. The combination of these separate interest groups and cultural barriers between the villas and the city prevent the squatter settlements from being eliminated either through urbanization or destruction.",
+        "pdf": "https://files.prowl.nu/nurj-2013-the-paris-of-latin-america.pdf",
+        "qa": false
+      }
+    ]
+  },
+  "surg-2023-028": {
+    "id": "surg-2023-028",
+    "share": 54086865,
+    "title": "Oasis: Using a Dynamic Reward to Study Planning in Mice",
+    "made_title": null,
+    "disciplines": [
+      "neuroscience"
+    ],
+    "records": [
+      {
+        "id": "surg-2023-028",
+        "source": "surg",
+        "kind": "grant",
+        "year": 2023,
+        "title": "Mouse Behavioral Planning in a Naturalistic Prey-Predator Task",
+        "url": "https://undergradresearch.northwestern.edu/2023-summer-undergraduate-research-grant-winners/",
+        "students": [
+          "Lily Browdy"
+        ],
+        "advisors": []
+      },
+      {
+        "id": "expo-2024-018",
+        "source": "expo",
+        "kind": "presentation",
+        "year": 2024,
+        "title": "Oasis: Using a Dynamic Reward to Study Planning in Mice",
+        "url": "https://undergradresearch.northwestern.edu/files/2024/05/2024-Exposition-Abstract-Guide.pdf",
+        "listings": [
+          {
+            "id": "expo-2024-018",
+            "title": "Oasis: Using a Dynamic Reward to Study Planning in Mice",
+            "presenters": [
+              "Lily Browdy"
+            ],
+            "advisors": [
+              "Malcolm MacIver"
+            ],
+            "abstract": "Planning is a crucial ability used by mammals to analyze future states of the environment. While previous behavioral paradigms, such as T-mazes and radial arm mazes, have been traditionally used to study this behavior, they fail to model the complex and dynamic spaces and aversive/appetitive agents around which animals normally have to plan. Therefore, we previously developed a task called BotEvade, where mice were tasked to receive water at fixed locations while navigating a large arena filled with obstacles and a robot predator that gave aversive air puffs. While we found evidence of novel behavior, we observed limited mouse-robot interactions, resulting in stereotyped trajectories through the arena. To enhance the dynamic and interactive nature of the task, we created an obstacle with a self-contained water delivery system. By integrating these reward-delivering modules, we developed a new task with a dynamic threat and a dynamic reward we call “Oasis”. Mice have to search among a set of occlusions in order to find a water reward given by a randomly selected module. Unexpectedly, we found evidence of stereotyped paths even with a robot predator present. However, compared to BotEvade, the Oasis task was associated with an increased number of robot interactions, greater coverage of the environment, and lower running speed, suggesting that dynamic rewards can influence behavior. Like BotEvade, we also observed evidence of behavior where mice “peeked” around obstacles. Overall, this setup represents a dynamic task with more naturalistic conditions related to foraging in the presence of a dynamic threat.",
+            "url": "https://undergradresearch.northwestern.edu/files/2024/05/2024-Exposition-Abstract-Guide.pdf#page=22",
+            "page": 22,
+            "abstract_source": null,
+            "pdf": null
+          },
+          {
+            "id": "expo-2024-033",
+            "title": "The Oasis: a New Paradigm to Study Foraging Behavior",
+            "presenters": [
+              "Joshua Chi"
+            ],
+            "advisors": [
+              "Daniel Dombeck"
+            ],
+            "abstract": "Planning is a crucial ability used by mammals to analyze future states of the environment. While previous behavioral paradigms, such as T-mazes and radial arm mazes, have been traditionally used to study this behavior, they fail to model the complex and dynamic spaces and aversive/appetitive agents around which animals normally have to plan. Therefore, we previously developed a task called BotEvade, where mice were tasked to receive water at fixed locations while navigating a large arena filled with obstacles and a robot predator that gave aversive air puffs. While we found evidence of novel behavior, we observed limited mouse-robot interactions, resulting in stereotyped trajectories through the arena. To enhance the dynamic and interactive nature of the task, we created an obstacle with a self-contained water delivery system. By integrating these reward-delivering modules, we developed a new task with a dynamic threat and a dynamic reward we call “Oasis”. Mice have to search among a set of occlusions in order to find a water reward given by a randomly selected module. Unexpectedly, we found evidence of stereotyped paths even with a robot predator present. However, compared to BotEvade, the Oasis task was associated with an increased number of robot interactions, greater coverage of the environment, and lower running speed, suggesting that dynamic rewards can influence behavior. Like BotEvade, we also observed evidence of behavior where mice “peeked” around obstacles. Overall, this setup represents a dynamic task with more naturalistic conditions related to foraging in the presence of a dynamic threat.",
+            "url": "https://undergradresearch.northwestern.edu/files/2024/05/2024-Exposition-Abstract-Guide.pdf#page=37",
+            "page": 37,
+            "abstract_source": null,
+            "pdf": null
+          }
+        ]
       }
     ]
   }

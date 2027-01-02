@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { fixture, fixtureRecord } from './result/fixtures.ts'
-import { list, namePattern, nearTitle, quotePattern, sameAbstract, sameName, sameTitle } from './text.ts'
+import { list, namePattern, nearTitle, quotePattern, sameAbstract, sameTitle } from './text.ts'
 
 describe('sameTitle', () => {
   test('ignores case and punctuation', () => {
@@ -55,20 +55,6 @@ describe('sameAbstract', () => {
 
   test('finds nothing in text too short for a trigram', () => {
     expect(sameAbstract('Two words', 'Two words')).toBe(false)
-  })
-})
-
-describe('sameName', () => {
-  test('takes a short first name for the long', () => {
-    expect(sameName('Chris Nakutis', 'Christopher Nakutis')).toBe(true)
-  })
-
-  test('takes a name with a middle initial', () => {
-    expect(sameName('Greg Smith', 'Gregory D. Smith')).toBe(true)
-  })
-
-  test('tells apart another surname', () => {
-    expect(sameName('Chris Bull', 'Chris Bullock')).toBe(false)
   })
 })
 

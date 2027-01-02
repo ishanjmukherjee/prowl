@@ -352,30 +352,17 @@ def tags(r: dict, year: int | None = None) -> str:
     return f'<div class="tags">{"<span class=\"then\" aria-hidden=\"true\">&rarr;</span>".join(out.values())}</div>'
 
 
-def once(people: list[str]) -> list[str]:
-    """Names with each person once, where a grant and its poster write one
-    name two ways ("Jason D. Weckstein", "Jason Weckstein"): by first and
-    last name, so a middle name or initial doesn't count."""
-    seen, out = set(), []
-    for n in people:
-        words = n.replace(".", "").casefold().split()
-        key = (words[0], words[-1]) if words else n
-        if key not in seen:
-            seen.add(key)
-            out.append(n)
-    return out
-
-
 def byline(r: dict) -> str:
-    """Who a project is by, as a result's byline says it."""
+    """Who a project is by: everyone its records name, in a line, as a year's
+    page shows nothing else of them."""
     rs = r["records"]
     people = [n for x in rs if x["kind"] != "fellowship" for n in x.get("students") or [n for e in x.get("listings", []) for n in e["presenters"]]]
     advisors = [a for x in rs if x["kind"] != "fellowship" for a in x.get("advisors") or [a for e in x.get("listings", []) for a in e["advisors"]]]
-    people, advisors = once(people), once(advisors)
+    people, advisors = list(dict.fromkeys(people)), list(dict.fromkeys(advisors))
     if people:
         return names(people) + (f", advised by {names(advisors)}" if advisors else "")
     faculty = list(dict.fromkeys(a for x in rs for a in x["advisors"]))
-    students = once([n for x in rs for n in x["students"]])
+    students = list(dict.fromkeys(n for x in rs for n in x["students"]))
     return f"Faculty project of {names(faculty)}, with {'students' if len(students) > 1 else 'student'} {names(students)}" if faculty else ""
 
 

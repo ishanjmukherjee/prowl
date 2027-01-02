@@ -39,15 +39,6 @@ function trigrams(text: string) {
   return new Set(words.slice(2).map((w, i) => `${words[i]} ${words[i + 1]} ${w}`))
 }
 
-// Whether two spellings of a name are one person's as listings write them:
-// the same surname and one first name the start of the other ("Chris Bull",
-// "Christopher Bull").
-export function sameName(a: string, b: string) {
-  const [fa, ...ra] = a.split(' ')
-  const [fb, ...rb] = b.split(' ')
-  return ra.at(-1) === rb.at(-1) && (fa.startsWith(fb) || fb.startsWith(fa))
-}
-
 export function sameSet(a: string[], b: string[]) {
   return a.length === b.length && a.every((x) => b.includes(x))
 }

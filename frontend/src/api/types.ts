@@ -151,8 +151,8 @@ export interface Listing {
    */
   title: string | null
   /**
-   * A presenter who is one of the project's grant's awardees is named as
-   * the grant names them, so that a card shows one person once.
+   * A project's people have one name each in all its records, also where
+   * these print it several ways, so that a card shows one person once.
    */
   presenters: string[]
   advisors: string[]

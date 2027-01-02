@@ -68,12 +68,15 @@ def test_sync_numbers_only_what_changed(tmp_path, monkeypatch):
 def test_a_project_keeps_its_key_whichever_title_leads(monkeypatch):
     import search
 
-    grant = {"source": "surg", "year": 2013, "title": "A proposal", "advisors": ["Ann Lee"]}
-    poster = {"source": "expo", "year": 2014, "title": "What was found", "advisors": ["Bo Diaz"], "abstract": "We found it."}
+    grant = {"source": "surg", "year": 2013, "title": "A proposal"}
+    poster = {"source": "expo", "year": 2014, "title": "What was found", "abstract": "We found it."}
 
     def shown(title, records):
         monkeypatch.setattr(search, "public", lambda p: {"title": title, "made_title": None, "records": records})
-        return eval_judge.shown([{"id": "a", "cards": []}])["a"]
+        # The advisors are read from the project's own records, here in the order given.
+        advisors = {"surg": person("Ann", "Lee"), "expo": person("Bo", "Diaz")}
+        own = [{"id": x["source"], "source": x["source"], "kind": "paper", "year": n, "people": [advisors[x["source"]] | {"role": "advisor"}]} for n, x in enumerate(records)]
+        return eval_judge.shown([{"id": "a", "cards": [], "records": own, "entries": []}])["a"]
 
     first, last = shown("A proposal", [grant, poster]), shown("What was found", [poster, grant])
     assert first["judge"] != last["judge"]

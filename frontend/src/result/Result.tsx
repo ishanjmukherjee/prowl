@@ -4,13 +4,13 @@ import { type Fellowship, type Project } from '../api/types.ts'
 import { DISCIPLINE } from '../disciplines.ts'
 import { academicYear, SOURCE_NAMES, untitled } from '../project.ts'
 import { type Place, report } from '../telemetry.ts'
-import { namePattern, nearTitle, sameAbstract, sameSet, sameTitle } from '../text.ts'
+import { namePattern, nearTitle, sameAbstract, sameTitle } from '../text.ts'
 import { Abstract } from './Abstract.tsx'
 import { Filter, OpenProject, PrintedNames } from './context.ts'
 import { Fellows } from './Fellows.tsx'
 import { Links } from './Links.tsx'
 import { Marked, People } from './Marked.tsx'
-import { byline, expoEntries, fundedBy, type Section, sections, type Student, writings } from './sections.ts'
+import { added, byline, bylined, expoEntries, fundedBy, type Section, sections, writings } from './sections.ts'
 import { ShareButton } from './ShareButton.tsx'
 import { paperLink, PDF_NAMES, type SourceLink, sourceLink, thesisLink, winnersLink } from './sourceLinks.ts'
 import { Tag } from './Tag.tsx'
@@ -61,27 +61,9 @@ export function Result({
 
   // The byline under the title: the awardees; for a project without a grant,
   // everyone who presented it; or for a thesis or paper alone, its authors.
-  // Each person's advisors are named with them when every listing they
-  // presented names the same ones.
-  const names = grants.length
-    ? [...new Set(grants.flatMap((g) => g.students ?? []))]
-    : parts.length
-      ? [...new Set(parts.flatMap((s) => s.students.map((x) => x.name)))]
-      : [...new Set(written.flatMap((w) => w.students.map((x) => x.name)))]
-  const pool = parts.length ? parts : written
-  const lifted = new Map<string, string[] | null>() // null: advisors vary across their listings
-  for (const name of names) {
-    const lists = pool.flatMap((s) => s.students.filter((x) => x.name === name).map((x) => x.advisors))
-    // Someone no listing names, as the awardee of a grant without posters,
-    // has the advisors the grant names.
-    if (!lists.length) {
-      lifted.set(name, grants.find((g) => g.students?.includes(name))?.advisors ?? [])
-      continue
-    }
-    lifted.set(name, lists.every((l) => sameSet(l, lists[0] ?? [])) ? (lists[0] ?? []) : null)
-  }
-  const top = names.map((name) => ({ name, advisors: lifted.get(name) ?? [] }))
-  const topShared = top.every((x) => sameSet(x.advisors, top[0]?.advisors ?? [])) ? (top[0]?.advisors ?? []) : null
+  const awarded = grants.map((g) => (g.students ?? []).map((name) => ({ name, advisors: g.advisors ?? [] })))
+  const by = grants.length ? awarded : (parts.length ? parts : written).map((s) => s.students)
+  const top = bylined([...new Set(by.flat().map((x) => x.name))], [...[...parts, ...written].map((s) => s.students), ...awarded])
   // What the faculty wrote in offering the project, each text once.
   const offered: { section: Section; fellowship: Fellowship }[] = []
   for (const r of fellowships) {
@@ -104,12 +86,12 @@ export function Result({
   const stages = new Set(project.records.map((r) => (r.kind === 'grant' || r.kind === 'paper' ? r.id : `${r.kind} ${r.source} ${r.year}`)))
   const staged = stages.size > 1
   const funded: Section[] = staged
-    ? grants.map((g) => ({
+    ? grants.map((g, i) => ({
         key: g.id,
         year: g.year,
         source: g.source,
         title: g.title,
-        students: (g.students ?? []).map((name) => ({ name, advisors: g.advisors ?? [] })),
+        students: awarded[i],
         abstract: '',
         abstractSource: null,
         label: fundedBy(g),
@@ -175,28 +157,17 @@ export function Result({
   const credit = (s: Section) =>
     s.abstractSource ? [sourceLink(s.key, 'abstract', s.abstractSource.url, `Abstract: ${s.abstractSource.name}`)] : []
 
-  // A section names its students only when they differ from the byline
-  // above, and their advisors only when those differ from it too.
-  function people(students: Student[]) {
-    const own =
-      !sameSet(
-        students.map((x) => x.name),
-        names,
-      ) || students.some((x) => lifted.get(x.name) === null || (x.advisors.length > 0 && !sameSet(x.advisors, lifted.get(x.name)!)))
-    const repeat = topShared !== null && students.every((x) => sameSet(x.advisors, topShared))
-    return own ? byline(repeat ? students.map((x) => ({ ...x, advisors: [] })) : students) : null
-  }
-
   // The sections the card shows under its title. Each is headed by its stage
   // when the project went through several, and by its own title where that
-  // differs from the card's, as the work was known then. A thesis or paper
-  // with nothing of its own to show, neither title, people nor abstract, has none.
+  // differs from the card's, as the work was known then, and says of its
+  // people only what the byline doesn't. A thesis or paper with nothing of its
+  // own to show, neither title, people nor abstract, has none.
   const all = ordered.map((s) => {
     const own = sameTitle(s.title, project.title) || nearTitle(s.title, project.title) ? null : s.title ? `as “${s.title}”` : 'untitled'
     return {
       section: s,
       heading: own ? `${s.label}, ${own}` : staged ? s.label! : null,
-      who: people(s.students),
+      who: added(s.students, top),
     }
   })
   const shown = all.filter((x) => x.section.entries || x.heading || x.who || x.section.abstract)

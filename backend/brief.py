@@ -8,8 +8,8 @@ than many agents read of an answer.
 
 import prerender
 import search
+from called import name
 from pipeline.projects import stage
-from pipeline.records import same_person
 
 EXCERPT_CHARS = 200
 
@@ -20,19 +20,10 @@ def excerpt(text: str) -> str:
     return text if len(text) <= EXCERPT_CHARS else text[:EXCERPT_CHARS].rsplit(" ", 1)[0] + "…"
 
 
-def distinct(people: list[dict]) -> list[dict]:
-    """These people, each once, as first named."""
-    kept: list[dict] = []
-    for x in people:
-        if not any(same_person(x, y) or (x["first"], x["last"]) == (y["first"], y["last"]) for y in kept):
-            kept.append(x)
-    return kept
-
-
 def brief(p: dict) -> dict:
     """A project as responses.Brief describes it. p is one of a Corpus's
-    projects. Someone whom several records name is given as the earliest
-    names them, and the excerpt is of the latest abstract."""
+    projects. Its people are named as on the site (see called), and the
+    excerpt is of the latest abstract."""
     records = sorted(p["records"], key=stage)
     students, advisors, abstracts = [], [], []
     for r in records:
@@ -46,14 +37,18 @@ def brief(p: dict) -> dict:
             students += search.students(r)
             advisors += search.mentors(r)
             abstracts.append(r["abstract"] or (r.get("extra") or {}).get("description"))
+
+    def people(found: list[dict], role: str) -> list[str]:
+        return list(dict.fromkeys(p["called"][role][name(x)] for x in found))
+
     latest = next((a for a in reversed(abstracts) if a), None)
     return {
         "url": prerender.url(p["share"]),
         "title": prerender.title(p),
         "years": sorted({r["year"] for r in records}),
         "sources": [name for name, held in search.FILTERS.items() if any(r["source"] in held for r in records)],
-        "students": search.names(distinct(students)),
-        "advisors": [search.advisor_name(a) for a in distinct(advisors)],
+        "students": people(students, "student"),
+        "advisors": people(advisors, "advisor"),
         "disciplines": p["disciplines"],
         "excerpt": excerpt(latest) if latest else None,
     }

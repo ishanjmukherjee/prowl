@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { fixture } from './fixtures.ts'
-import { byline, expoEntries, sections, writings } from './sections.ts'
+import { added, byline, bylined, expoEntries, sections, type Student, writings } from './sections.ts'
 
 const theses = (id: string) => fixture(id).records.filter((r) => r.kind === 'thesis')
 const papers = (id: string) => fixture(id).records.filter((r) => r.kind === 'paper')
@@ -52,5 +52,53 @@ describe('byline', () => {
         { name: 'B', advisors: ['X'] },
       ]),
     ).toBe('B (advised by X) and A')
+  })
+})
+
+describe('a byline and what the stages add to it', () => {
+  const x = (name: string, ...advisors: string[]): Student => ({ name, advisors })
+  // The byline of a project by these people, then what each stage adds.
+  const said = (names: string[], ...stages: Student[][]) => {
+    const top = bylined(names, stages)
+    return [byline(top), ...stages.map((s) => added(s, top))]
+  }
+
+  test('say a student and their advisor once', () => {
+    expect(said(['A'], [x('A', 'X')], [x('A', 'X')], [x('A')])).toEqual(['A, advised by X', null, null, null])
+  })
+
+  test('give an advisor of one stage there', () => {
+    expect(said(['A'], [x('A', 'X')], [x('A', 'X', 'Y')])).toEqual(['A, advised by X', null, 'Also advised by Y'])
+  })
+
+  test('leave advisors to the stages where they have none in common', () => {
+    expect(said(['A'], [x('A', 'X')], [x('A', 'Y')])).toEqual(['A', 'Advised by X', 'Advised by Y'])
+  })
+
+  test('give who joined at a stage, and their advisors where they are others', () => {
+    expect(said(['A'], [x('A', 'X')], [x('A', 'X'), x('B', 'X')])).toEqual(['A, advised by X', null, 'With B'])
+    expect(said(['A'], [x('A', 'X')], [x('A', 'X'), x('B', 'Y')])).toEqual(['A, advised by X', null, 'With B, advised by Y'])
+    expect(said(['A'], [x('A', 'X')], [x('A', 'X', 'Y'), x('B', 'X', 'Y')])).toEqual(['A, advised by X', null, 'With B, also advised by Y'])
+  })
+
+  test('name the students of a stage that only some took part in', () => {
+    expect(said(['A', 'B'], [x('A', 'X'), x('B', 'X')], [x('B', 'X')], [x('A', 'X', 'Y')])).toEqual([
+      'A and B, advised by X',
+      null,
+      'B',
+      'A, also advised by Y',
+    ])
+  })
+
+  test('keep students with advisors of their own apart', () => {
+    expect(said(['A', 'B'], [x('A', 'X'), x('B', 'Y')])).toEqual(['A (advised by X) and B (advised by Y)', null])
+  })
+
+  test('give a team one advisor where only some of them had another', () => {
+    expect(said(['A', 'B'], [x('A', 'X'), x('B', 'X')], [x('A', 'X', 'Y'), x('B', 'X')])).toEqual([
+      'A and B, advised by X',
+      null,
+      'A (also advised by Y) and B',
+    ])
   })
 })

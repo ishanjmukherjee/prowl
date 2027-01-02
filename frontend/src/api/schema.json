@@ -281,7 +281,7 @@
           "description": "null when the program prints none (the 2003 Symposium)."
         },
         "presenters": {
-          "description": "A presenter who is one of the project's grant's awardees is named as\nthe grant names them, so that a card shows one person once.",
+          "description": "A project's people have one name each in all its records, also where\nthese print it several ways, so that a card shows one person once.",
           "items": {
             "type": "string"
           },

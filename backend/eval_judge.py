@@ -186,20 +186,21 @@ def shown(projects: list[dict]) -> dict[str, dict]:
     that text is uncut; abstract says whether it has one. key is a hash of the titles, sources, advisors and
     abstract that judge gives, whichever title leads and in whatever order
     the advisors come, so a project keeps its key when only the order of
-    its records changes."""
-    from search import TAGS, public
+    its records changes. The advisors are as the records print them, so that it
+    keeps it too when a result names one otherwise (see called)."""
+    from called import listings
+    from search import TAGS, advisor_name, public
 
     out = {}
     for p in projects:
         r = public(p)
         title = r["title"] or (f"Untitled project: {r['made_title']}" if r["made_title"] else "Untitled project")
-        bodies, advisors, others = [], [], []
+        bodies, others = [], []
+        advisors = [advisor_name(a) for x in listings(p) for a in x["advisor"]]
         for x in r["records"]:
-            advisors += x.get("advisors", [])
             bodies += [x[k] for k in ("abstract", "description") if x.get(k)]
             others += [x["title"]] if x.get("title") else []
             for e in x.get("listings", []):
-                advisors += e["advisors"]
                 bodies += [e["abstract"]] if e["abstract"] else []
                 others += [e["title"]] if e["title"] else []
         others = [t for t in dict.fromkeys(others) if t != r["title"]]

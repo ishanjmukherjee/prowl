@@ -9,6 +9,8 @@ them. load adds what the site shows of each beyond that, in place:
   (see pipeline.expo_pdfs), for the years it hosts, as {url, kind} (a
   poster, slides or a document), or None.
 - the project's share: the number its link carries (see pipeline.share_ids).
+- the names its people go by: called, for each name its records print the
+  one to show (see called).
 - the project's disciplines: the ids it is filed under, the main one first
   (see pipeline.disciplines).
 
@@ -21,6 +23,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from called import called, uses
 from pipeline import disciplines, share_ids
 from pipeline.common import DATA_DIR
 from pipeline.projects import load_projects
@@ -64,6 +67,10 @@ def load(strict: bool = True) -> Corpus:
             if strict and e["forager_id"] and e["year"] in hosted and not poster:
                 raise SystemExit(f"{e['id']}'s poster is not in data/expo_pdfs.jsonl; rerun pipeline.expo_pdfs")
             e["pdf"] = {"url": poster["url"], "kind": poster["kind"]} if poster and poster["url"] else None
+
+    used = uses(projects)
+    for p in projects:
+        p["called"] = called(p, used)
 
     # A row is live when its id's entry still has its key; others are
     # numbers whose entry is gone (see pipeline.share_ids).

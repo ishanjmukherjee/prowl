@@ -58,8 +58,8 @@ class Listing(Model):
     title: str | None
     """null when the program prints none (the 2003 Symposium)."""
     presenters: list[str]
-    """A presenter who is one of the project's grant's awardees is named as
-    the grant names them, so that a card shows one person once."""
+    """A project's people have one name each in all its records, also where
+    these print it several ways, so that a card shows one person once."""
     advisors: list[str]
     abstract: str
     url: str

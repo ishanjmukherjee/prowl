@@ -61,7 +61,8 @@ first.
 Quoted phrases ("spectral geometry", or between curly quotes as phones type
 them) keep only the projects that show each phrase: in the project's title or a
 record's own, a name, an advisor line, an abstract or a fellowship's
-description, as public() gives them, ignoring case and runs of whitespace, and
+description, as public() gives them, or a name as a record prints it where
+public() gives that person another (see called), ignoring case and runs of whitespace, and
 not inside a longer word at either end. The rest is ranked as usual on the
 query with its quote marks dropped; a matching project the ranking leaves out,
 as when the phrase is all stopwords, follows in browse order. An unclosed quote
@@ -144,6 +145,7 @@ import torch
 
 import corpus
 import index_file
+from called import name
 from corpus import Corpus
 from people import People, letters
 from pipeline import acronyms, disciplines
@@ -156,7 +158,6 @@ from pipeline.projects import (
     stage,
 )
 from pipeline.query_model import QUERY_MODEL, QUERY_MODEL_REVISION
-from pipeline.records import same_person
 
 W_DOC = 1.0
 W_SKILLS = 1.0
@@ -330,19 +331,18 @@ def browse_orders(projects: list[dict]) -> dict[frozenset[str], list[int]]:
 def public(p: dict) -> dict:
     """What a result shows, as responses.Project describes it: real data
     and source links, nothing from the card but made_title. p is one of a
-    Corpus's projects, which carry the share, disciplines and pdf fields this
-    reads (see corpus). Disciplines come in pipeline.disciplines' order and
-    records in projects.stage's. A presenter who is one of a grant's
-    awardees is named as the grant names them, so that the card shows one
+    Corpus's projects, which carry the share, disciplines, called and pdf
+    fields this reads (see corpus). Disciplines come in pipeline.disciplines'
+    order and records in projects.stage's. Each person has one name throughout,
+    however the records write it (see called), so that the card shows one
     person once."""
-    awardees = [a for g in grants(p) for a in students(g)]
 
-    def presenter(x: dict) -> str:
-        return next((f"{a['first']} {a['last']}" for a in awardees if same_person(a, x)), f"{x['first']} {x['last']}")
+    def called(people: list[dict], role: str) -> list[str]:
+        return [p["called"][role][name(x)] for x in people]
 
     def shown(r: dict) -> dict:
         out = {k: r[k] for k in ("id", "source", "kind", "year", "title", "url")}
-        people = {"students": names(students(r)), "advisors": [advisor_name(a) for a in r["people"] if a["role"] == "advisor"]}
+        people = {"students": called(students(r), "student"), "advisors": called(mentors(r), "advisor")}
         if r["kind"] == "grant":
             if r["source"] == "ay_urg":
                 extra = r["extra"]
@@ -364,8 +364,8 @@ def public(p: dict) -> dict:
             {
                 "id": e["id"],
                 "title": e["title"],
-                "presenters": [presenter(x) for x in e["presenters"]],
-                "advisors": [advisor_name(a) for a in e["advisors"]],
+                "presenters": called(e["presenters"], "student"),
+                "advisors": called(e["advisors"], "advisor"),
                 "abstract": e["abstract"],
                 "url": f"{e['url']}#page={e['page']}" if e["page"] else e["url"],
                 "page": e["page"],
@@ -419,9 +419,10 @@ def phrases(query: str) -> list[Phrase]:
 
 
 def shown_text(p: dict) -> list[str]:
-    """The texts of a project that a result shows and quoted phrases must appear in."""
+    """The texts of a project that a result shows and quoted phrases must
+    appear in, with its people's names as the records print them too."""
     r = public(p)
-    texts = [r["title"]]
+    texts = [r["title"], *p["called"]["student"], *p["called"]["advisor"]]
     for x in r["records"]:
         texts += [x["title"], x.get("description"), x.get("abstract"), *x.get("students", []), ", ".join(x.get("advisors", []))]
         for e in x.get("listings", []):
@@ -962,9 +963,15 @@ class Index:
 
     def named(self, query: str, verbatim: bool = False) -> dict[str, list[str]]:
         """For each project search puts first because the query names someone
-        (see people.People.named), the names printed on it that it took for
-        them. Quote marks are dropped, as search drops them."""
-        return self.people.named(re.sub(f"[{QUOTE_MARKS}]", " ", query), verbatim)
+        (see people.People.named), the names a result shows of it that it took
+        for them. Quote marks are dropped, as search drops them."""
+        named = self.people.named(re.sub(f"[{QUOTE_MARKS}]", " ", query), verbatim)
+        called = {id: self.corpus.projects[self.corpus.position[id]]["called"].values() for id in named}
+        # Without an affiliation, which the site leaves out of a name's link.
+        return {
+            id: list(dict.fromkeys(re.sub(r" \([^)]*\)$", "", shown[n.strip()]) for n in printed for shown in called[id] if n.strip() in shown))
+            for id, printed in named.items()
+        }
 
     def readings(self, query: str) -> list[tuple[str, str]]:
         """The words of the query that search reads as another (see
