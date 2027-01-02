@@ -4,31 +4,32 @@
   is the search for agents, which /llms.txt describes. It returns {"total":
   int, "results": [...]}, each result a short summary of a project (see
   brief) and the total first, so that an agent that reads only the start of
-  the answer has it. discipline also takes an area's id
-  (pipeline.disciplines.AREAS), for any discipline of the area. The rest is
-  as in the site's search, below. It is kept small on purpose, and so is
-  /llms.txt, which leaves out the site's search and more: see "Crawlers and
-  agents" in AGENTS.md before adding to either.
-- GET /api/site/search?q=...&source=surg|ay_urg|expo|theses|nurj|leopold&from=YEAR&to=YEAR&discipline=ID&area=AREA&n=20&offset=0&all=1&sort=recent&verbatim=1
-  is the site's own search, left out of /llms.txt on purpose. It returns {"results": [...], "total": int, "weaker": int, "disciplines": [...], "counts":
-  {...}, "filed": [...], "read": [...]}, each result
-  as search.public describes it, with "named": the names printed on it that
-  the query names a person by (search.Index.named), for the site to mark; "total" counts the matches at every offset.
-  A query's matches are the projects likely to be relevant to it
-  (search.Index.relevance), and "weaker" counts the further projects it
-  ranks that the filters keep; with all=1 they follow the matches, each
-  part in its ranked order, and "total" counts both. sort=recent puts a
-  query's matches, and its weaker matches after them, newest first
-  (search.Index.search's newest_first); the default is relevance.
+  the answer has it. "total" counts the matches at every offset.
   An empty or missing q browses all projects, most recent first. source may
   be given more than once and keeps the projects any of them has a record of;
-  discipline, likewise, keeps the projects filed under any of them;
-  area, also more than once, is a choice a project meets by being filed
-  under any discipline of the area (pipeline.disciplines.AREAS), and a
-  discipline of an area that is given is not a choice of its own; with two
-  choices or more the projects that meet them all come first, and "filed"
-  is {"of", "all", "any"}, how many choices there are and how many projects
-  are in each part (see search.parts), and otherwise null;
+  discipline, likewise, keeps the projects filed under any of them. It also
+  takes an area's id (pipeline.disciplines.AREAS), a choice a project meets
+  by being filed under any discipline of the area, and a discipline of an
+  area that is given is not a choice of its own; with two choices or more the
+  projects that meet them all come first (see search.parts). sort=recent puts
+  a query's matches newest first (search.Index.search's newest_first); the
+  default is relevance.
+  It is kept small on purpose, and so is /llms.txt: see "The API's shape" in
+  AGENTS.md before adding to either.
+- GET /api/site/search, the same parameters and &all=1&verbatim=1, is the
+  site's own search, left out of /llms.txt and /openapi.json on purpose. It
+  finds what /api/search does and says more of it: {"results": [...],
+  "total": int, "weaker": int, "disciplines": [...], "counts": {...},
+  "filed": {...}, "read": [...]}, each result as search.public describes it, with
+  "named": the names printed on it that the query names a person by
+  (search.Index.named), for the site to mark.
+  A query's matches are the projects likely to be relevant to it
+  (search.Index.relevance), and "weaker" counts the further projects it
+  ranks that the filters keep; with all=1 they follow the matches, each part
+  in its order, and "total" counts both.
+  "filed" is, with two choices of discipline or more, {"of", "all", "any"},
+  how many choices there are and how many projects are in each part, and
+  otherwise null;
   "disciplines" is the ids of those to offer as filters, the likeliest first,
   which doesn't change with the ones chosen (see search);
   "counts" is {"sources": {...}, "disciplines": {...}}, how many projects
@@ -36,6 +37,8 @@
   "read" is [{"typed", "as"}, ...], the words of q that no project uses and
   that were matched as another word (search.Index.readings), or, with
   verbatim=1, that would have been: it matches every word as typed.
+  Either search answers 422 to a parameter it doesn't take, so that a filter
+  misspelled is not a filter ignored.
 - GET /api/project/NUMBER returns {"project": ..., "similar": [...]} for the
   project a share number leads to (see pipeline.share_ids), or 404.
 - GET /api/names returns {"names": [[name, alone, whole], ...]}, the names
@@ -133,6 +136,7 @@ from starlette.datastructures import Headers
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, ConfigDict, Field
 
 import analytics
 import archive
@@ -289,53 +293,54 @@ def log(request: Request, kind: str, data: dict) -> None:
     app.state.log.put(visit, kind, headers.get("x-internal") == "1", headers.get("user-agent"), data, visitor(request))
 
 
-Words = Annotated[str, Query(max_length=2000)]
-Sources = Annotated[list[Literal[tuple(search.FILTERS)]] | None, Query()]
-From = Annotated[int | None, Query(alias="from")]
-To = Annotated[int | None, Query(alias="to")]
-Sort = Literal["relevance", "recent"]
-Count = Annotated[int, Query(ge=1, le=50)]
-Offset = Annotated[int, Query(ge=0)]
+class SearchParams(BaseModel):
+    """What both searches take. A filter added here is taken by both, and find
+    is given the whole of it, so neither endpoint names a parameter that they
+    share."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    q: str = Field("", max_length=2000)
+    source: list[Literal[tuple(search.FILTERS)]] = []
+    year_from: int | None = Field(None, alias="from")
+    year_to: int | None = Field(None, alias="to")
+    discipline: list[Literal[(*IDS, *AREAS)]] = []
+    sort: Literal["relevance", "recent"] = "relevance"
+    n: int = Field(10, ge=1, le=50)
+    offset: int = Field(0, ge=0)
 
 
-def find(
-    request: Request,
-    q: str,
-    source: list[str] | None,
-    year_from: int | None,
-    year_to: int | None,
-    discipline: list[str] | None,
-    area: list[str] | None,
-    n: int,
-    offset: int,
-    sort: str,
-    with_weaker: bool = False,
-    verbatim: bool = False,
-) -> search.SearchPage:
+class SiteParams(SearchParams):
+    """What the site's search takes besides, which an agent doesn't need."""
+
+    with_weaker: bool = Field(False, alias="all")
+    verbatim: bool = False
+
+
+def find(request: Request, p: SearchParams, with_weaker: bool = False, verbatim: bool = False) -> search.SearchPage:
     """Run a search and log it."""
-    years = None if year_from is None and year_to is None else (year_from or 0, year_to or 9999)
+    years = None if p.year_from is None and p.year_to is None else (p.year_from or 0, p.year_to or 9999)
     start = time.perf_counter()
-    areas = tuple(dict.fromkeys(area or ()))
-    covered = {d for a in areas for d in AREAS[a]}
-    choices = (*((d,) for d in dict.fromkeys(discipline or ()) if d not in covered), *(tuple(AREAS[a]) for a in areas))
-    chosen = tuple(d for choice in choices for d in choice)
-    sources = tuple(dict.fromkeys(source or ()))
-    found = app.state.index.search(q, sources, years, n, offset, choices, mode=search.Mode.WITH_WEAKER if with_weaker else search.Mode.RELEVANT, newest_first=sort == "recent", verbatim=verbatim)
+    given = tuple(dict.fromkeys(p.discipline))
+    covered = {d for a in given for d in AREAS.get(a, ())}
+    choices = tuple(tuple(AREAS.get(d, (d,))) for d in given if d not in covered)
+    sources = tuple(dict.fromkeys(p.source))
+    found = app.state.index.search(p.q, sources, years, p.n, p.offset, choices, mode=search.Mode.WITH_WEAKER if with_weaker else search.Mode.RELEVANT, newest_first=p.sort == "recent", verbatim=verbatim)
     cause = request.headers.get("x-cause")
     log(request, "search", {
-        "q": q.replace("\x00", ""),  # Postgres refuses JSON holding a NUL
+        "q": p.q.replace("\x00", ""),  # Postgres refuses JSON holding a NUL
         "source": list(sources),
-        "from": year_from,
-        "to": year_to,
-        "discipline": list(chosen),
-        "n": n,
-        "offset": offset,
+        "from": p.year_from,
+        "to": p.year_to,
+        "discipline": [d for choice in choices for d in choice],
+        "n": p.n,
+        "offset": p.offset,
         "total": found.total,
         "weaker": found.weaker,
         "all": with_weaker,
-        "sort": sort,
+        "sort": p.sort,
         "verbatim": verbatim,
-        "results": [p["id"] for p in found.results],
+        "results": [x["id"] for x in found.results],
         "ms": round((time.perf_counter() - start) * 1000),
         "seq": querylog.number(request.headers.get("x-seq")),
         "shown": querylog.number(request.headers.get("x-shown")),
@@ -345,47 +350,23 @@ def find(
 
 
 @app.get("/api/search")
-def search_projects(
-    request: Request,
-    q: Words = "",
-    source: Sources = None,
-    year_from: From = None,
-    year_to: To = None,
-    discipline: Annotated[list[Literal[(*IDS, *AREAS)]] | None, Query()] = None,
-    sort: Sort = "relevance",
-    n: Count = 10,
-    offset: Offset = 0,
-) -> dict:
-    chosen = discipline or []
-    found = find(request, q, source, year_from, year_to, [d for d in chosen if d not in AREAS], [d for d in chosen if d in AREAS], n, offset, sort)
-    return {"total": found.total, "results": [brief.brief(p) for p in found.results]}
+def search_projects(request: Request, p: Annotated[SearchParams, Query()]) -> dict:
+    found = find(request, p)
+    return {"total": found.total, "results": [brief.brief(x) for x in found.results]}
 
 
-@app.get("/api/site/search")
-def site_search(
-    request: Request,
-    q: Words = "",
-    source: Sources = None,
-    year_from: From = None,
-    year_to: To = None,
-    discipline: Annotated[list[Literal[tuple(IDS)]] | None, Query()] = None,
-    area: Annotated[list[Literal[tuple(AREAS)]] | None, Query()] = None,
-    n: Count = 20,
-    offset: Offset = 0,
-    with_weaker: Annotated[bool, Query(alias="all")] = False,
-    sort: Sort = "relevance",
-    verbatim: bool = False,
-) -> dict:
-    found = find(request, q, source, year_from, year_to, discipline, area, n, offset, sort, with_weaker, verbatim)
-    named = app.state.index.named(q, verbatim) if q.strip() else {}
+@app.get("/api/site/search", include_in_schema=False)
+def site_search(request: Request, p: Annotated[SiteParams, Query()]) -> dict:
+    found = find(request, p, p.with_weaker, p.verbatim)
+    named = app.state.index.named(p.q, p.verbatim) if p.q.strip() else {}
     return {
-        "results": [search.public(p) | {"named": named.get(p["id"], [])} for p in found.results],
+        "results": [search.public(x) | {"named": named.get(x["id"], [])} for x in found.results],
         "total": found.total,
         "weaker": found.weaker,
         "disciplines": found.disciplines,
         "counts": found.counts,
         "filed": found.filed,
-        "read": [{"typed": w, "as": r} for w, r in app.state.index.readings(q)],
+        "read": [{"typed": w, "as": r} for w, r in app.state.index.readings(p.q)],
     }
 
 

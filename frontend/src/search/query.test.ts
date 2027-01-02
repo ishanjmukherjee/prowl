@@ -18,10 +18,9 @@ test('with no query, the order, weaker matches and words as typed are not sent',
   expect(apiParams({ ...query, q: '  ', all: true, sort: 'recent', verbatim: true }).toString()).toBe('n=30&offset=0')
 })
 
-test('a wholly chosen area is sent as the area', () => {
+test('a wholly chosen area is sent as one discipline', () => {
   const [slug, area] = [...AREA][0]
   const params = apiParams({ ...query, disciplines: MEMBERS.get(area)! })
-  expect(params.getAll('area')).toEqual([slug])
-  expect(params.getAll('discipline')).toEqual([])
+  expect(params.getAll('discipline')).toEqual([slug])
   expect(areaSlug(area)).toBe(slug)
 })

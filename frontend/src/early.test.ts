@@ -62,7 +62,7 @@ const PATHS = [
   '/',
   '/?q=sleep+and+memory',
   '/?q=%20caf%C3%A9%20%22a%20b%22&from=2015&to=1066&page=3&sort=recent&all=1&verbatim=1',
-  '/?source=nurj&source=expo&source=none&area=social-sciences&discipline=biology&discipline=biology&discipline=none&page=x',
+  '/?source=nurj&source=expo&source=none&discipline=social-sciences&discipline=biology&discipline=biology&discipline=none&page=x',
   `/?q=${'a'.repeat(2010)}`,
   '/?internal=1',
 ]

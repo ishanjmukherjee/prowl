@@ -836,13 +836,13 @@ test('every field is listed by area, whose name chooses them all', async () => {
   await vi.waitFor(() => expect(options().length).toBeGreaterThan(6 + 37))
   option('Humanities').click()
   await searched(2)
-  expect(asked()[1][0]).toBe('?q=tides&area=humanities&n=30&offset=0')
+  expect(asked()[1][0]).toBe('?q=tides&discipline=humanities&n=30&offset=0')
   option('History').click()
   await searched(3)
   expect(option('Humanities').getAttribute('aria-checked')).toBe('mixed')
   option('Humanities').click()
   await searched(4)
-  expect(asked()[3][0]).toBe('?q=tides&area=humanities&n=30&offset=0')
+  expect(asked()[3][0]).toBe('?q=tides&discipline=humanities&n=30&offset=0')
 })
 
 test('results all of one program say what it is', async () => {

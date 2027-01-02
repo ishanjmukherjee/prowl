@@ -42,11 +42,7 @@ export function readUrl(): Query {
     from: year(p.get('from')),
     to: year(p.get('to')),
     disciplines: [
-      ...new Set(
-        [...p].flatMap(([name, value]) =>
-          name === 'discipline' && DISCIPLINE.has(value) ? [value] : name === 'area' ? (MEMBERS.get(AREA.get(value)!) ?? []) : [],
-        ),
-      ),
+      ...new Set(p.getAll('discipline').flatMap((id) => (DISCIPLINE.has(id) ? [id] : (MEMBERS.get(AREA.get(id)!) ?? [])))),
     ],
     // A page so large its offset loses precision would be sent in exponent form.
     page: page >= 1 && Number.isSafeInteger(page * PAGE) ? page : 1,
@@ -81,7 +77,7 @@ export function apiParams(query: Query) {
 }
 export const apiUrl = (query: Query) => `/api/site/search?${apiParams(query)}`
 
-// A wholly chosen area is named once, as area, in place of each of its
+// A wholly chosen area is named once, by its own id, in place of each of its
 // disciplines.
 function urlParams({ q, sources, from, to, disciplines, all, sort, verbatim }: Query, n: number) {
   const params = new URLSearchParams()
@@ -92,7 +88,7 @@ function urlParams({ q, sources, from, to, disciplines, all, sort, verbatim }: Q
   for (const s of sources) params.append('source', s)
   if (from) params.set('from', from)
   if (to) params.set('to', to)
-  for (const c of choices(disciplines)) params.append(c.area ? 'area' : 'discipline', c.area ? areaSlug(c.area) : c.key)
+  for (const c of choices(disciplines)) params.append('discipline', c.area ? areaSlug(c.area) : c.key)
   if (n > 1) params.set('page', String(n))
   return params
 }

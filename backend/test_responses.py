@@ -74,12 +74,48 @@ def test_an_agents_search_answers_as_an_agent_response(client, params):
     assert resp.text.startswith('{"total":')
 
 
-def test_an_agents_search_finds_what_the_sites_does(client):
-    params = {"q": "music", "from": 2000, "sort": "recent", "n": 20}
-    agents = client.get("/api/search", params=params | {"discipline": ["humanities", "music"]}).json()
-    site = client.get("/api/site/search", params=params | {"discipline": "music", "area": "humanities"}).json()
-    assert agents["total"] == site["total"] > 0
-    assert [p["url"] for p in agents["results"]] == [f"https://prowl.nu/p/{p['share']}" for p in site["results"]]
+# Each of SearchParams' parameters, with a value that changes what this finds.
+ASKED = {"q": "music", "n": 20}
+CHANGES = {
+    "q": "sleep",
+    "source": "theses",
+    "from": 2015,
+    "to": 2010,
+    "discipline": ["humanities", "biology"],
+    "sort": "recent",
+    "n": 5,
+    "offset": 3,
+}
+
+
+def both(client, params) -> tuple[dict, dict]:
+    agents, site = (client.get(path, params=params) for path in ("/api/search", "/api/site/search"))
+    assert agents.status_code == site.status_code == 200
+    return agents.json(), site.json()
+
+
+def test_every_parameter_changes_what_both_searches_find(client):
+    assert CHANGES.keys() == {f.alias or name for name, f in app.SearchParams.model_fields.items()}
+    before = both(client, ASKED)
+    for name, value in CHANGES.items():
+        agents, site = both(client, ASKED | {name: value})
+        assert agents["total"] == site["total"] > 0
+        assert [p["url"] for p in agents["results"]] == [f"https://prowl.nu/p/{p['share']}" for p in site["results"]]
+        assert agents["results"] != before[0]["results"] and site["results"] != before[1]["results"], name
+
+
+def test_an_areas_id_stands_for_its_disciplines(client):
+    def filed(*chosen):
+        return client.get("/api/site/search", params={"q": "music", "discipline": chosen}).json()["filed"]
+
+    assert filed("humanities") is None and filed("humanities", "history") is None
+    assert filed("humanities", "music")["of"] == 2
+
+
+@pytest.mark.parametrize("path, unknown", [("/api/search", "all"), ("/api/search", "verbatim"), ("/api/site/search", "subject")])
+def test_a_parameter_a_search_does_not_take_is_refused(client, path, unknown):
+    resp = client.get(path, params={"q": "music", unknown: "1"})
+    assert resp.status_code == 422 and resp.json()["detail"][0]["loc"] == ["query", unknown]
 
 
 def test_a_result_is_filed_under_the_sources_that_find_it(client):
@@ -134,7 +170,7 @@ def test_the_fixtures_are_current(index):
         {"q": "sleep", "all": "1", "source": "expo", "discipline": ["neuroscience", "psychology"]},
         {"q": "Isabella Spinelli", "from": 2015},
         {"q": '"climate change"', "source": ["surg", "nurj"], "to": 2018},
-        {"source": ["surg", "ay_urg"], "from": 2012, "to": 2016, "area": "humanities"},
+        {"source": ["surg", "ay_urg"], "from": 2012, "to": 2016, "discipline": "humanities"},
     ],
 )
 def test_a_count_is_what_choosing_it_alone_finds(client, params):
@@ -148,4 +184,4 @@ def test_a_count_is_what_choosing_it_alone_finds(client, params):
     counts = find({})["counts"]
     assert list(counts["sources"]) == list(search.FILTERS) and any(counts["sources"].values())
     assert counts["sources"] == {f: matches({"source": f}) for f in search.FILTERS}
-    assert counts["disciplines"] == {d: matches({"discipline": d, "area": []}) for d in app.IDS}
+    assert counts["disciplines"] == {d: matches({"discipline": d}) for d in app.IDS}
