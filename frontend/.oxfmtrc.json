@@ -1,0 +1,7 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "semi": false,
+  "singleQuote": true,
+  "printWidth": 140,
+  "ignorePatterns": ["src/api/schema.json", "src/api/types.ts", "src/result/fixtures.json"]
+}
