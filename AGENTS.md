@@ -10,6 +10,15 @@ Write here and in `docs/` only what the code, `git log` and a search of the repo
 
 Show the user mockups as screenshots, with the options side by side, not as Claude Artifacts.
 
+## Fixing what search gets wrong
+
+Don't trust your own rules.
+
+- Find why a case fails and fix that, not the case. "norse" was read as "noise" because the dictionary lacked it: the fix was a better dictionary, where a minimum word length only hid the gap and stopped "balck" from being corrected.
+- Don't write a rule from the example in front of you. Favoring swapped letters was proposed only so that "fmir" would be read as "fmri" and not as "fair", and over thousands of real misspellings it did no better.
+- Before writing a rule, a threshold or a word list, look for a published list or an established method, and use it whole. If a rule was written to fix one example, or a list keeps needing entries added by hand, stop and find the general cause.
+- Where no such source exists, say that the list or number is ours, and have it attacked by agents who didn't write it before relying on it.
+
 ## Raw data
 
 The pipeline reads only what is saved under `data/raw/<source>/`, never the sites it came from: live pages, Wayback Machine captures and Common Crawl records all disappear. The scripts that download (`backend/pipeline/fetch_*.py`, `scrape_*.py`) skip every file already saved and pin the captures they use, so rerunning one without `--refresh` makes no request.
@@ -71,6 +80,8 @@ Crawlers that run the page's scripts load every filter and page of the search. I
 ## Query log and feedback
 
 Searches, project pages loaded, and clicks, opened abstracts and shares go to the `events` table, feedback to `feedback`, both in the Railway project's Postgres; `backend/querylog.py` and `backend/feedback.py` describe the columns. Both stay private: queries name people and feedback holds email addresses, so never commit an export, and read a logged query before it goes into `data/eval/`.
+
+There is no query log to trust yet: nearly all its rows are crawlers'. Don't decide anything about search by what it says people type.
 
 - A visit is one browser tab, an id in its `sessionStorage`. No cookie is stored.
 - Every event keeps the visitor's IP address, and the `visits` table keeps, once a visit, what its requests say of it: address, User-Agent, where Cloudflare places the address, its network, the browser's own time zone, language, screen and referrer, and its Client Hints (`backend/visitors.py`). Visits before 2026-12-18 have no row and no addresses.
