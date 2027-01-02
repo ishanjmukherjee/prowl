@@ -335,10 +335,19 @@ def unshout(name: str) -> str:
     return re.sub(r"[^\W\d_]+", fix, name)
 
 
+def not_own_advisor(people: list[dict]) -> list[dict]:
+    """These people without any student given again as an advisor, as a few
+    programs print one ("Joshua Inwald / Faculty Advisor: Joshua Inwald"). Only
+    the very same name counts: a student and an advisor may share a surname."""
+    students = {(p["first"], p["last"]) for p in people if p["role"] == "student"}
+    return [p for p in people if p["role"] == "student" or (p["first"], p["last"]) not in students]
+
+
 def write(source: str, records: list[dict]) -> list[dict]:
     """Apply the overrides for data/records/<source>.jsonl, unshout every
-    person's name (see unshout), check every record and write them sorted by
-    id. Returns the records written."""
+    person's name (see unshout), drop students given as their own advisors
+    (see not_own_advisor), check every record and write them sorted by id.
+    Returns the records written."""
     name = f"records/{source}.jsonl"
     for r in records:
         for p in r["people"]:
@@ -352,6 +361,7 @@ def write(source: str, records: list[dict]) -> list[dict]:
     out = [by_id[k] for k in sorted(by_id)]
     for r in out:
         check(r, source)
+        r["people"] = not_own_advisor(r["people"])
     RECORDS_DIR.mkdir(exist_ok=True)
     path = RECORDS_DIR / f"{source}.jsonl"
     path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in out))

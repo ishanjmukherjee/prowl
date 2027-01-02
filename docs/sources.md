@@ -32,6 +32,7 @@ What each indexed source holds, what was looked for and isn't there, and the jud
 - 2006 is a draft program in Word, read from a textutil HTML conversion committed beside it.
 - 2003's program gives most projects no title. Their listings keep `title: null`, and the site shows the `made_title` their poster cards wrote from the description.
 - Left out: creative performances listed without an advisor, mostly ensemble recitals of other composers' music.
+- The 2009 program prints one student, Rohan Kumthekar, as their own faculty advisor, and Expo's 2018 program two, Anam Furrukh and Joshua Inwald. Such an advisor is dropped. Kumthekar's grant names Samuel Stupp; the other two's advisors are in no source here.
 
 ## Expo programs, 2012-2026
 
