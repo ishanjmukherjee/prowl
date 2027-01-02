@@ -7,4 +7,18 @@ User-agent: *
 Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Disallow: /?
 
+# These load a link someone has shared, a search's among them, to draw its
+# preview.
+User-agent: Twitterbot
+User-agent: facebookexternalhit
+User-agent: LinkedInBot
+User-agent: Slackbot
+User-agent: Slackbot-LinkExpanding
+User-agent: Discordbot
+User-agent: TelegramBot
+User-agent: WhatsApp
+User-agent: redditbot
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
+Disallow:
+
 Sitemap: https://prowl.nu/sitemap.xml
