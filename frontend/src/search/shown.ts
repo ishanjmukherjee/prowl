@@ -1,5 +1,5 @@
 import type { Filed, Reading, SearchResponse, SearchResult } from '../api/types.ts'
-import { counted, indexSize, quotePattern } from '../text.ts'
+import { counted, quotePattern } from '../text.ts'
 import { PAGE, type Query, usedQuery } from './query.ts'
 
 // How many results are shown before the rest: they fill a window 1,400 px high
@@ -94,12 +94,9 @@ export function part({ offset, total, weaker, after, filed }: Shown, i: number) 
 }
 
 // The count over the results, or null where nothing matches well and the
-// weaker matches aren't shown. Where the whole index is listed, of the size
-// given, the count is the index's size, and is put as the header above it
-// puts it.
-export function countLine({ total, weaker, after, browsing }: Shown, projects: number) {
+// weaker matches aren't shown.
+export function countLine({ total, weaker, after, browsing }: Shown) {
   if (total === 0 && !after) return null
-  if (browsing && total === projects && projects >= 100) return `${indexSize(projects)} projects`
   const matches = counted(total, browsing ? 'project' : 'result')
   if (!after) return matches
   return `${total > 0 ? `${matches} and ` : ''}${counted(weaker, 'weaker match', 'weaker matches')}`

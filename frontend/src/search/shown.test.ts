@@ -24,19 +24,11 @@ test('the last page with a match is marked only where weaker matches follow', ()
 })
 
 test('the count says what the search found', () => {
-  expect(countLine(view({}, { total: 1 }), 7821)).toBe('1 result')
-  expect(countLine(view({ q: '' }, { total: 1204 }), 7821)).toBe('1,204 projects')
-  expect(countLine(view({ all: true }, { total: 32, weaker: 30 }), 7821)).toBe('2 results and 30 weaker matches')
-  expect(countLine(view({ all: true }, { total: 1, weaker: 1 }), 7821)).toBe('1 weaker match')
-  expect(countLine(view({}, { total: 0, weaker: 30 }), 7821)).toBeNull()
-})
-
-test('the whole index is counted to the hundred, and nothing else is', () => {
-  expect(countLine(view({ q: '' }, { total: 7821 }), 7821)).toBe('7,800 projects')
-  expect(countLine(view({ q: '', disciplines: ['a'] }, { total: 7820 }), 7821)).toBe('7,820 projects')
-  expect(countLine(view({}, { total: 7821 }), 7821)).toBe('7,821 results')
-  // Vite's server doesn't say how many projects there are.
-  expect(countLine(view({ q: '' }, { total: 7821 }), NaN)).toBe('7,821 projects')
+  expect(countLine(view({}, { total: 1 }))).toBe('1 result')
+  expect(countLine(view({ q: '' }, { total: 7821 }))).toBe('7,821 projects')
+  expect(countLine(view({ all: true }, { total: 32, weaker: 30 }))).toBe('2 results and 30 weaker matches')
+  expect(countLine(view({ all: true }, { total: 1, weaker: 1 }))).toBe('1 weaker match')
+  expect(countLine(view({}, { total: 0, weaker: 30 }))).toBeNull()
 })
 
 test('a word that only finishes the one typed is not a reading of it', () => {
