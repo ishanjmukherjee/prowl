@@ -1,0 +1,52 @@
+# Checks every push. It doesn't hold up a deploy: Railway deploys a push to
+# main whether or not this passes, and GitHub emails whoever pushed when it
+# doesn't.
+name: Checks
+
+on: push
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@v7.0.1
+      # Node and Python are the versions the Dockerfile has.
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - run: npm ci
+        working-directory: frontend
+      - run: npx oxfmt --check
+        working-directory: frontend
+      - run: npm run lint
+        working-directory: frontend
+      # Before the backend's tests, some of which are of the built pages.
+      - run: npm run build
+        working-directory: frontend
+      - run: npm test
+        working-directory: frontend
+      - run: uv run --frozen --with pytest pytest
+        working-directory: backend
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:test@localhost:5432/postgres
