@@ -46,6 +46,8 @@ Three of Cloudflare's defenses against bots were turned off on 1 January 2027, f
 - Browser Integrity Check refused Python's `urllib` and Perl's `libwww-perl`, `/llms.txt` included.
 - JavaScript detections put a script in every page for Bot Fight Mode to read.
 
+A custom rule there, "Challenge Chrome/145 Windows crawler", was turned off on 2 January 2027, and kept so it can be turned on again. It challenges everyone whose User-Agent is that one version of Chrome, and by then the crawler it was written for had all but gone: it caught 38 requests in a day. Turn it on if that crawler comes back.
+
 ## Crawlers and agents
 
 The site is drawn by JavaScript, so the server writes plain HTML for whoever runs no scripts (`backend/prerender.py`): each project's page, and `/browse`, which lists every project by year. Both may say only what the site itself shows, from `search.public`. The year pages are for crawlers that follow links rather than read the sitemap, and are deliberately not linked anywhere a visitor sees. The sitemap and the year pages are written when the server starts.
